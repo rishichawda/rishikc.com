@@ -303,6 +303,12 @@ const privacy = defineCollection({
     }),
 })
 
+// The keyboard shortcut list in the shortcuts modal, one group per entry. The key handling itself is in utils/keyboardShortcuts.ts.
+const shortcuts = defineCollection({
+    loader: file("content/about/shortcuts.json", { parser: (text) => JSON.parse(text) }),
+    schema: z.object({ order: z.number(), title: z.string(), items: z.array(z.object({ keys: z.array(z.string()), label: z.string() })) }),
+})
+
 const notebookKinds = defineCollection({
     loader: file("content/about/notebook-kinds.json", { parser: (text) => JSON.parse(text) }),
     schema: z.object({ order: z.number(), label: z.string(), empty: z.string() }),
@@ -372,4 +378,4 @@ const series = defineCollection({
     }),
 });
 
-export const collections = { articles, bits, patterns, patternDomains, quotes, logo, gallery, photo_stories, rooms, footerLines, footerLinks, library, libraryStatuses, changelog, colophonFacts, credentials, statTiles, contactIntents, searchTypes, pageCopy, threads, notFound, darkroomNotice, consent, privacy, notebookKinds, homeActions, doors, profile, services, projects, highlights, series, wikidata, structuredData, shareCards, llms };
+export const collections = { articles, bits, patterns, patternDomains, quotes, logo, gallery, photo_stories, rooms, footerLines, footerLinks, library, libraryStatuses, changelog, colophonFacts, credentials, statTiles, contactIntents, searchTypes, pageCopy, threads, notFound, darkroomNotice, consent, privacy, shortcuts, notebookKinds, homeActions, doors, profile, services, projects, highlights, series, wikidata, structuredData, shareCards, llms };

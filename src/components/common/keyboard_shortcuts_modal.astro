@@ -1,4 +1,7 @@
 ---
+import { getCollection } from "astro:content";
+
+const groups = (await getCollection("shortcuts")).map((group) => group.data).sort((a, b) => a.order - b.order);
 ---
 <div id="shortcuts-modal" class="shortcuts-overlay" role="dialog" aria-modal="true" aria-label="Keyboard shortcuts" aria-hidden="true" inert>
   <div class="shortcuts-backdrop" data-shortcuts-close></div>
@@ -13,36 +16,16 @@
       </button>
     </div>
     <div class="shortcuts-body">
-      <section class="shortcuts-group">
-        <h3 class="shortcuts-group-title">Navigation</h3>
-        <ul class="shortcuts-list">
-          <li class="shortcut-item"><kbd>H</kbd><span>Go to Home</span></li>
-          <li class="shortcut-item"><kbd>G</kbd> <kbd>A</kbd><span>Go to Essays</span></li>
-          <li class="shortcut-item"><kbd>G</kbd> <kbd>P</kbd><span>Go to Bench</span></li>
-          <li class="shortcut-item"><kbd>G</kbd> <kbd>G</kbd><span>Go to Darkroom</span></li>
-          <li class="shortcut-item"><kbd>G</kbd> <kbd>C</kbd><span>Go to Contact</span></li>
-          <li class="shortcut-item"><kbd>G</kbd> <kbd>B</kbd><span>Go to Notebook</span></li>
-          <li class="shortcut-item"><kbd>G</kbd> <kbd>Q</kbd><span>Go to Reads</span></li>
-        </ul>
-      </section>
-      <section class="shortcuts-group">
-        <h3 class="shortcuts-group-title">Actions</h3>
-        <ul class="shortcuts-list">
-          <li class="shortcut-item"><kbd>⌘</kbd> <kbd>K</kbd><span>Open search</span></li>
-          <li class="shortcut-item"><kbd>T</kbd><span>Toggle theme</span></li>
-          <li class="shortcut-item"><kbd>?</kbd><span>Show this modal</span></li>
-          <li class="shortcut-item"><kbd>Esc</kbd><span>Close overlay</span></li>
-        </ul>
-      </section>
-      <section class="shortcuts-group">
-        <h3 class="shortcuts-group-title">Reading</h3>
-        <ul class="shortcuts-list">
-          <li class="shortcut-item"><kbd>J</kbd><span>Scroll to next section</span></li>
-          <li class="shortcut-item"><kbd>K</kbd><span>Scroll to previous section</span></li>
-          <li class="shortcut-item"><kbd>←</kbd><span>Previous article</span></li>
-          <li class="shortcut-item"><kbd>→</kbd><span>Next article</span></li>
-        </ul>
-      </section>
+      {groups.map((group) => (
+        <section class="shortcuts-group">
+          <h3 class="shortcuts-group-title">{group.title}</h3>
+          <ul class="shortcuts-list">
+            {group.items.map((item) => (
+              <li class="shortcut-item">{item.keys.map((key, index) => <>{index > 0 && " "}<kbd>{key}</kbd></>)}<span>{item.label}</span></li>
+            ))}
+          </ul>
+        </section>
+      ))}
     </div>
   </div>
 </div>
