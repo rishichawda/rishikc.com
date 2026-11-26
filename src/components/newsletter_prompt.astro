@@ -1,0 +1,67 @@
+---
+// Renders only when a newsletter provider's form endpoint is configured (PUBLIC_NEWSLETTER_ACTION_URL).
+const action = import.meta.env.PUBLIC_NEWSLETTER_ACTION_URL;
+---
+
+{
+  action && (
+    <section class="newsletter" aria-labelledby="newsletter-title">
+      <h2 id="newsletter-title" class="newsletter-title">New essays by email</h2>
+      <form class="newsletter-form" data-newsletter method="post" action={action}>
+        <label class="newsletter-label" for="newsletter-email">Email address</label>
+        <input class="newsletter-input" id="newsletter-email" name="email" type="email" required autocomplete="email" />
+        <button class="newsletter-button" type="submit">Subscribe</button>
+      </form>
+    </section>
+  )
+}
+
+<style>
+  .newsletter {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 16px 32px;
+    align-items: center;
+    padding: 32px 0;
+    border-top: 2px solid var(--color-text);
+  }
+  .newsletter-title {
+    margin: 0;
+    font-size: 24px;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+  }
+  .newsletter-form {
+    display: flex;
+    flex: 1 1 360px;
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+  .newsletter-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+  }
+  .newsletter-input {
+    flex: 1 1 220px;
+    min-height: 44px;
+    padding: 0 12px;
+    border: 2px solid var(--color-text);
+    background: transparent;
+    color: var(--color-text);
+    font: inherit;
+  }
+  .newsletter-button {
+    min-height: 44px;
+    padding: 0 18px;
+    border: 0;
+    background: var(--color-accent);
+    color: #101412;
+    font-family: var(--font-mono);
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+  }
+</style>

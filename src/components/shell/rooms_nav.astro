@@ -1,0 +1,79 @@
+---
+// The six rooms of the site, as one list of links. `bar` is the desktop header row, `stack` the mobile menu.
+interface Room {
+  label: string;
+  href: string;
+  also?: string[];
+}
+
+interface Props {
+  rooms: Room[];
+  variant?: "bar" | "stack";
+  // The route to mark, when it is not the page's own (the Reads page marks the Library).
+  current?: string;
+}
+
+const { rooms, variant = "bar", current } = Astro.props;
+const path = current ?? Astro.url.pathname;
+const isCurrent = (room: Room) => [room.href, ...(room.also ?? [])].some((prefix) => path === prefix || path.startsWith(prefix));
+---
+
+<ul class:list={["rooms", `rooms-${variant}`]}>
+  {
+    rooms.map((room) => (
+      <li>
+        <a href={room.href} class:list={["room-link", { current: isCurrent(room) }]} aria-current={isCurrent(room) ? "page" : undefined}>
+          {room.label}
+        </a>
+      </li>
+    ))
+  }
+</ul>
+
+<style>
+  .rooms {
+    display: flex;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .rooms-bar {
+    flex-wrap: wrap;
+    gap: 0 24px;
+  }
+  .rooms-stack {
+    flex-direction: column;
+    gap: 4px;
+  }
+  .room-link {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    padding: 0;
+    color: var(--color-text);
+    font-family: var(--font-mono);
+    font-size: 13px;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    text-decoration: none;
+    text-decoration: underline 2px transparent;
+    text-underline-offset: 6px;
+    transition: text-decoration-color 0.15s ease;
+  }
+  .rooms-stack .room-link {
+    font-size: 20px;
+    min-height: 56px;
+  }
+  .room-link:hover {
+    text-decoration-color: var(--color-border-strong);
+  }
+  /* The accent is only ever a fill or an underline, never small text. */
+  .room-link.current {
+    text-decoration-color: var(--color-accent);
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .room-link {
+      transition: none;
+    }
+  }
+</style>

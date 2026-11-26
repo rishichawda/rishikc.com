@@ -9,6 +9,8 @@ import "../styles/global.css";
 import "../styles/tailwind.css";
 import "../styles/animations.css";
 import Footer from "../components/footer.astro";
+import ThemeNotice from "../components/darkroom/theme_notice.astro";
+import ConsentBanner from "../components/consent_banner.astro";
 import { ClientRouter } from "astro:transitions";
 import { LOCALE } from "../utils/topics";
 
@@ -16,6 +18,8 @@ let {
 	page_info: { title, description, image, keywords, type, datePublished, dateModified, tags, noindex, robots, brandSuffix, section, tdmReservation, heroCredited, copyrightYear },
 	activeRoute,
 	pageSchemaEntities,
+	// A page that takes the whole window (the Reads scene) drops the header and the Darkroom notice; the footer, with the licence notice, stays below it.
+	bare = false,
 } = Astro.props;
 
 const gaMeasurementId = import.meta.env.PUBLIC_GA_MEASUREMENT_ID;
@@ -41,31 +45,28 @@ const seo = {
 <html lang={LOCALE}>
 	<head>
 		<SEO page_info={seo} pageSchemaEntities={pageSchemaEntities} />
-		<!-- Preload LCP-critical fonts: Red Hat Display 700 (hero heading = LCP element)
-		     and Inter (body text). Preload hints start the download during HTML parsing,
-		     before CSS is parsed, reducing time-to-font-swap and thus LCP. -->
-		<Font cssVariable="--font-inter" preload={true} />
-		<Font cssVariable="--font-red-hat-display" preload={[{ weight: "700", style: "normal" }]} />
-		<Font cssVariable="--font-montserrat" />
-		<Font cssVariable="--font-jetbrains-mono" />
+		<!-- Preload the display face at the one weight the headlines use (800): headings are the LCP element.
+		     The preload hint starts the download during HTML parsing, before CSS is parsed. -->
+		<Font cssVariable="--font-bricolage" preload={[{ weight: "800", style: "normal" }]} />
+		<Font cssVariable="--font-plex-mono" />
 		<ClientRouter />
 		<script is:inline>
-			// FOUC prevention: set data-theme synchronously before first paint
-			(function() {
-				var isGallery = window.location.pathname.startsWith('/gallery');
-				// Restore previous theme when leaving gallery (handles hard navigations)
-				if (!isGallery) {
-					var galleryPrev = sessionStorage.getItem('gallery-prev-theme');
-					if (galleryPrev) {
-						localStorage.setItem('theme', galleryPrev);
-						sessionStorage.removeItem('gallery-prev-theme');
-						sessionStorage.removeItem('gallery-manual-override');
-					}
-				}
-				var saved = localStorage.getItem('theme');
-				var theme = saved || (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
-				document.documentElement.setAttribute('data-theme', theme);
-			})();
+			// FOUC prevention: set data-theme synchronously before first paint.
+			// The Darkroom (/gallery and everything under it) is dark for viewing photographs, whatever the visitor's own
+			// theme is. That is only a display rule: the visitor's stored theme is never overwritten, so leaving the Darkroom,
+			// closing the tab inside it, or coming back through the back button all land on their own theme.
+			// Choosing a theme with the toggle inside the Darkroom is the visitor's call and holds for the visit
+			// ("gallery-manual-override" in sessionStorage).
+			function resolveTheme(path) {
+				var inDarkroom = path.startsWith('/gallery');
+				if (inDarkroom && sessionStorage.getItem('gallery-manual-override') !== 'true') return 'dark';
+				return localStorage.getItem('theme') || (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+			}
+			document.documentElement.setAttribute('data-theme', resolveTheme(window.location.pathname));
+			// A page restored from the back/forward cache keeps the theme it was frozen with, so settle it again.
+			window.addEventListener('pageshow', function(e) {
+				if (e.persisted) document.documentElement.setAttribute('data-theme', resolveTheme(window.location.pathname));
+			});
 
 			// The theme toggle overrides the system setting, so point the browser's theme-color at the chosen
 			// theme too. The colors stay in the meta tags (written by seo.astro from the site data).
@@ -83,49 +84,24 @@ const seo = {
 			document.addEventListener('DOMContentLoaded', applyThemeColor);
 			document.addEventListener('astro:after-swap', applyThemeColor);
 
-			// Preserve theme across View Transitions (ClientRouter SPA navigation)
+			// Client-side navigation (ClientRouter): the incoming page gets the theme its own route calls for.
 			document.addEventListener('astro:before-swap', function(e) {
-				var newPath = e.newDocument?.querySelector('link[rel="canonical"]')?.getAttribute('href') || '';
-				var isLeavingGallery = window.location.pathname.startsWith('/gallery') && !newPath.includes('/gallery');
-				if (isLeavingGallery) {
-					var galleryPrev = sessionStorage.getItem('gallery-prev-theme');
-					if (galleryPrev) {
-						e.newDocument.documentElement.setAttribute('data-theme', galleryPrev);
-						localStorage.setItem('theme', galleryPrev);
-						sessionStorage.removeItem('gallery-prev-theme');
-						sessionStorage.removeItem('gallery-manual-override');
-						return;
-					}
-				}
-				var theme = document.documentElement.getAttribute('data-theme');
-				if (theme) {
-					e.newDocument.documentElement.setAttribute('data-theme', theme);
-				}
+				e.newDocument.documentElement.setAttribute('data-theme', resolveTheme(e.to.pathname));
 			});
 		</script>
-		<!-- GA4, offloaded to a web worker via Partytown so it doesn't block the main thread -->
-		{gaMeasurementId && (
-			<>
-				<script type="text/partytown" src={`https://www.googletagmanager.com/gtag/js?id=${gaMeasurementId}`}></script>
-				<script type="text/partytown" define:vars={{ gaMeasurementId }}>
-					window.dataLayer = window.dataLayer || [];
-					function gtag() { dataLayer.push(arguments); }
-					gtag('js', new Date());
-					gtag('config', gaMeasurementId);
-				</script>
-			</>
-		)}
 		<slot name="head" />
 	</head>
 	<body class="max-w-screen bg-[var(--color-bg)] text-[var(--color-text)] transition-colors duration-300">
 		<SkipLink />
-		<Navigation activeRoute={activeRoute} />
-		<main id="main-content" class="pt-[var(--nav-height)]" tabindex="-1">
+		{!bare && <Navigation activeRoute={activeRoute} />}
+		{!bare && Astro.url.pathname.startsWith("/gallery") && <ThemeNotice />}
+		<main id="main-content" tabindex="-1">
 			<slot />
 		</main>
 		<Footer heroCredited={heroCredited} copyrightYear={copyrightYear} />
 		<CustomCursor />
 		<KeyboardShortcutsModal />
+		<ConsentBanner measurementId={gaMeasurementId} />
 	</body>
 </html>
 

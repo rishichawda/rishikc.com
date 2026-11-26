@@ -31,10 +31,10 @@ const { items } = Astro.props;
 
 <style>
   .breadcrumbs {
-    max-width: var(--max-content, 1200px);
+    max-width: var(--max-content);
     width: 100%;
     margin: var(--space-4) auto 0;
-    padding: 0 var(--space-6);
+    padding: 0 var(--page-gutter);
   }
   .breadcrumb-list {
     list-style: none;
@@ -55,9 +55,9 @@ const { items } = Astro.props;
     overflow: hidden;
   }
   .breadcrumb-link {
-    font-family: var(--font-ui);
-    font-size: 14px;
-    color: var(--color-text-tertiary);
+    font-family: var(--font-mono);
+    font-size: 12px;
+    color: var(--color-text-secondary);
     text-decoration: none;
     transition: color 200ms;
   }
@@ -65,20 +65,18 @@ const { items } = Astro.props;
     color: var(--color-brand);
   }
   .breadcrumb-sep {
-    font-size: 14px;
-    color: var(--color-text-muted);
-    opacity: 0.5;
+    font-family: var(--font-mono);
+    font-size: 12px;
+    color: var(--color-text-secondary);
+    opacity: 0.6;
   }
   .breadcrumb-current {
-    font-family: var(--font-ui);
-    font-size: 14px;
-    color: var(--color-text-tertiary);
+    font-family: var(--font-mono);
+    font-size: 12px;
+    color: var(--color-text-secondary);
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
   }
 
-  @media (max-width: 767px) {
-    .breadcrumbs { padding: 0 var(--space-4); }
-  }
 </style>
