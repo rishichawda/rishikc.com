@@ -382,6 +382,19 @@ export function buildWebPageEntity(options: {
   return page;
 }
 
+/** One kind of client project the author takes on, offered through the contact page. */
+export function buildServiceEntity(service: { id: string; title: string; description: string }): Record<string, unknown> {
+  return {
+    "@type": "Service",
+    "@id": `${SITE_URL}/#service-${service.id}`,
+    name: service.title,
+    serviceType: service.title,
+    description: service.description,
+    provider: authorRef,
+    url: `${SITE_URL}/contact/`,
+  };
+}
+
 /**
  * Assemble the full @graph array for a page.
  * Base entities (WebSite, Person, BreadcrumbList) + page-specific entities.

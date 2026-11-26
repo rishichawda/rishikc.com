@@ -2,7 +2,7 @@
 import "../styles/global.css";
 import BaseLayout from "../layouts/base_layout.astro";
 import { getCollection, getEntry } from "astro:content";
-import { authorRef, buildWebPageEntity, personRef } from "../utils/jsonLd";
+import { authorRef, buildServiceEntity, buildWebPageEntity, personRef } from "../utils/jsonLd";
 import TendedStrip from "../components/shell/tended_strip.astro";
 import BenchCards from "../components/landing/bench_cards.astro";
 import Stream from "../components/landing/stream.astro";
@@ -72,6 +72,8 @@ const credentialValues: Record<string, string> = {
 const credentials = credentialDefs.map((def) => ({ label: def.label, value: credentialValues[def.id] })).filter((credential) => credential.value);
 const headline = profile.headline ?? profile.intro;
 
+const services = (await getCollection("services")).map((entry) => ({ id: entry.id, ...entry.data })).sort((a, b) => a.order - b.order);
+
 const pageSchemaEntities = [
 	buildWebPageEntity({
 		url: siteUrl,
@@ -79,6 +81,7 @@ const pageSchemaEntities = [
 		description: page_info.description,
 		mainEntity: personRef,
 	}),
+	...services.map(buildServiceEntity),
 ];
 ---
 
