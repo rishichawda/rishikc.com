@@ -3,6 +3,9 @@
  * Rules: additive only, no external libs, respect prefers-reduced-motion, lightweight.
  */
 
+import { pickEntry } from './curious';
+import type { SearchIndex } from './search';
+
 const REDUCED_MOTION = typeof window !== 'undefined'
   && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -158,17 +161,43 @@ function initFeelingCurious(): void {
   ghost.textContent = "I'm feeling curious";
   form.insertAdjacentElement('afterend', ghost);
 
-  const navigateRandom = () => {
-    // Pick from known content paths
-    const paths = [
-      '/articles/', '/bits/', '/gallery/', '/reads/',
-    ];
-    const randomPath = paths[Math.floor(Math.random() * paths.length)];
+  // A random entry from the search index: a content type first, then one entry of that type, skipping this page
+  // and the last few picks. The four index pages are the fallback if the index cannot be read.
+  const FALLBACK_PATHS = ['/articles/', '/bits/', '/gallery/', '/reads/'];
+  const RECENT_PICKS_KEY = 'curious-recent';
+  const readRecentPicks = (): string[] => {
+    try {
+      return JSON.parse(sessionStorage.getItem(RECENT_PICKS_KEY) ?? '[]');
+    } catch {
+      return [];
+    }
+  };
+  const pickTarget = async (): Promise<string> => {
+    try {
+      const response = await fetch('/api/search-index.json', { cache: 'no-cache' });
+      const { items } = (await response.json()) as SearchIndex;
+      const recent = readRecentPicks();
+      const pick = pickEntry(items, { exclude: recent, current: window.location.pathname });
+      if (pick) {
+        try {
+          sessionStorage.setItem(RECENT_PICKS_KEY, JSON.stringify([...recent, pick.href].slice(-5)));
+        } catch {
+          // Without session storage the picks may repeat.
+        }
+        return pick.href;
+      }
+    } catch {
+      // Fall through to an index page.
+    }
+    return FALLBACK_PATHS[Math.floor(Math.random() * FALLBACK_PATHS.length)];
+  };
+  const navigateRandom = async () => {
+    const target = await pickTarget();
 
     // Show toast
     showToast('Here\'s something interesting...');
     setTimeout(() => {
-      window.location.href = randomPath;
+      window.location.href = target;
     }, 600);
   };
 
