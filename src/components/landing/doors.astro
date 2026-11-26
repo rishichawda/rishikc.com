@@ -1,0 +1,82 @@
+---
+// Three doors, one per kind of visitor.
+interface Door {
+  audience: string;
+  title: string;
+  description: string;
+  href: string;
+}
+
+interface Props {
+  doors: Door[];
+}
+
+const { doors } = Astro.props;
+---
+
+<section class="doors" data-doors aria-label="Where to go next">
+  {
+    doors.map((door) => (
+      <a href={door.href} class="door">
+        <span class="door-audience">{door.audience}</span>
+        <span class="door-title">{door.title}</span>
+        <span class="door-description">{door.description}</span>
+      </a>
+    ))
+  }
+</section>
+
+<style>
+  .doors {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr));
+    gap: 0;
+    border-top: 2px solid var(--color-text);
+    border-bottom: 2px solid var(--color-text);
+  }
+  .door {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    padding: 32px 24px;
+    color: inherit;
+    text-decoration: none;
+    border-left: 1px solid var(--color-border);
+    transition: background-color 0.15s ease;
+  }
+  .door:first-child {
+    border-left: 0;
+    padding-left: 0;
+  }
+  .door:hover {
+    background: var(--color-bg-alt);
+  }
+  .door-audience {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--color-text-tertiary);
+  }
+  .door-title {
+    font-size: 34px;
+    font-weight: 800;
+    letter-spacing: -0.03em;
+    line-height: 1.05;
+  }
+  .door:hover .door-title {
+    text-decoration: underline;
+    text-decoration-color: var(--color-accent);
+    text-decoration-thickness: 4px;
+    text-underline-offset: 6px;
+  }
+  .door-description {
+    font-size: 17px;
+    color: var(--color-text-secondary);
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .door {
+      transition: none;
+    }
+  }
+</style>

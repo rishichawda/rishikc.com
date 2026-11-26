@@ -1,0 +1,258 @@
+---
+// The Darkroom on the home page: a slideshow of one photograph from each folder, and the folders as a tree.
+import { Image } from "astro:assets";
+import { getCollection, getEntry } from "astro:content";
+
+const copy = (await getEntry("pageCopy", "home-darkroom"))?.data;
+const galleries = (await getCollection("gallery")).sort((a, b) => (b.data.date?.getTime() ?? 0) - (a.data.date?.getTime() ?? 0));
+const folders = [...galleries].sort((a, b) => a.data.directory.localeCompare(b.data.directory));
+const slides = galleries.map((gallery) => ({
+  image: gallery.data.featured_image,
+  alt: gallery.data.featured_image_alt || gallery.data.title,
+  caption: [gallery.data.featured_image_caption ?? gallery.data.title, gallery.data.featured_image_credit].filter(Boolean).join(" · "),
+}));
+---
+
+{
+  slides.length > 0 && (
+    <section class="band" aria-labelledby="band-title">
+      <div class="slideshow" role="group" aria-roledescription="carousel" aria-label="Photographs from the Darkroom" data-slideshow>
+        <div class="slides" aria-live="off" data-slides>
+          {slides.map((slide, i) => (
+            <figure class="slide" data-slide data-pos={i === 0 ? "active" : "after"} aria-hidden={i === 0 ? undefined : "true"}>
+              <Image
+                src={slide.image}
+                alt={slide.alt}
+                class="plate-img"
+                widths={[400, 800, 1200]}
+                sizes="(max-width: 899px) 100vw, 60vw"
+                loading={i === 0 ? "eager" : "lazy"}
+              />
+              <figcaption class="plate-caption">{slide.caption}</figcaption>
+            </figure>
+          ))}
+        </div>
+        {slides.length > 1 && (
+          <div class="controls" data-controls>
+            <button type="button" class="control" data-prev aria-label="Previous photograph">&lsaquo;</button>
+            <p class="count" data-count aria-hidden="true">1 / {slides.length}</p>
+            <button type="button" class="control" data-next aria-label="Next photograph">&rsaquo;</button>
+            <button type="button" class="control control-pause" data-toggle aria-pressed="false">Pause</button>
+          </div>
+        )}
+      </div>
+      <div class="band-text">
+        <h2 id="band-title" class="band-title"><a href="/gallery/">{copy?.heading}</a></h2>
+        <p class="band-desc">{copy?.intro}</p>
+        <ul class="tree">
+          <li class="tree-root"><span aria-hidden="true">▾ </span>darkroom/</li>
+          {folders.map((folder) => (
+            <li>
+              <a href="/gallery/" class="tree-link"><span aria-hidden="true">▸ </span>{folder.data.directory}/<span class="tree-count">{folder.data.images.length}</span></a>
+            </li>
+          ))}
+        </ul>
+      </div>
+    </section>
+  )
+}
+
+<style>
+  .band {
+    display: grid;
+    grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+    gap: 48px;
+    align-items: center;
+    padding: 24px 0 72px;
+    border-top: 2px solid var(--color-text);
+  }
+  .slideshow {
+    min-width: 0;
+  }
+  /* The slides share one cell and slide sideways: the active one sits in view, the others wait to its left or right. */
+  .slides {
+    display: grid;
+    overflow: hidden;
+  }
+  .slide {
+    grid-area: 1 / 1;
+    margin: 0;
+    visibility: hidden;
+    transform: translateX(100%);
+    transition: transform 0.6s cubic-bezier(0.65, 0, 0.35, 1), visibility 0s linear 0.6s;
+  }
+  .slide[data-pos="before"] {
+    transform: translateX(-100%);
+  }
+  .slide[data-pos="active"] {
+    visibility: visible;
+    transform: none;
+    transition: transform 0.6s cubic-bezier(0.65, 0, 0.35, 1);
+  }
+  .plate-img {
+    display: block;
+    width: 100%;
+    aspect-ratio: 3 / 2;
+    object-fit: contain;
+    background: #0f1311;
+    border: 2px solid var(--color-text);
+  }
+  .controls {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    margin-top: 4px;
+    font-family: var(--font-mono);
+    font-size: 13px;
+  }
+  .count {
+    min-width: 5ch;
+    margin: 0;
+    text-align: center;
+    color: var(--color-text-secondary);
+  }
+  .control {
+    min-width: 44px;
+    min-height: 44px;
+    padding: 0 12px;
+    border: 2px solid var(--color-text);
+    background: transparent;
+    color: var(--color-text);
+    font: inherit;
+    cursor: pointer;
+  }
+  .control:hover {
+    background: var(--color-text);
+    color: var(--color-bg);
+  }
+  .control-pause {
+    margin-left: auto;
+  }
+  .plate-caption {
+    padding: 10px 0 0;
+    font-family: var(--font-mono);
+    font-size: 12px;
+    color: var(--color-text-secondary);
+  }
+  .band-title {
+    margin: 0;
+    font-size: 44px;
+    font-weight: 800;
+    letter-spacing: -0.03em;
+  }
+  .band-title a {
+    color: inherit;
+    text-decoration: none;
+  }
+  .band-title a:hover {
+    text-decoration: underline;
+    text-decoration-color: var(--color-accent);
+    text-decoration-thickness: 4px;
+    text-underline-offset: 6px;
+  }
+  .band-desc {
+    margin: 16px 0 24px;
+    font-size: 19px;
+    line-height: 1.5;
+    color: var(--color-text-secondary);
+  }
+  .tree {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    font-family: var(--font-mono);
+    font-size: 14px;
+  }
+  .tree-root {
+    padding: 4px 0;
+  }
+  .tree li:not(.tree-root) {
+    padding-left: 20px;
+  }
+  .tree-link {
+    display: inline-flex;
+    gap: 12px;
+    align-items: center;
+    min-height: 44px;
+    color: inherit;
+    text-decoration: none;
+  }
+  .tree-link:hover {
+    text-decoration: underline;
+    text-underline-offset: 4px;
+  }
+  .tree-count {
+    color: var(--color-text-tertiary);
+  }
+  @media (max-width: 899px) {
+    .band {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .slide,
+    .slide[data-pos="active"] {
+      transition: none;
+    }
+  }
+</style>
+
+<script>
+  // Advances every INTERVAL ms unless the visitor pauses it or prefers reduced motion; focusing inside pauses it too (hovering does not).
+  const INTERVAL = 2000;
+  function initSlideshow() {
+    const root = document.querySelector<HTMLElement>("[data-slideshow]");
+    if (!root || root.dataset.ready) return;
+    root.dataset.ready = "true";
+    const slides = [...root.querySelectorAll<HTMLElement>("[data-slide]")];
+    if (slides.length < 2) return;
+    const count = root.querySelector<HTMLElement>("[data-count]");
+    const toggle = root.querySelector<HTMLButtonElement>("[data-toggle]");
+    const region = root.querySelector<HTMLElement>("[data-slides]");
+    let index = 0;
+    let paused = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    let held = false;
+    let timer: number | undefined;
+
+    // direction 1 slides the next photograph in from the right, -1 brings the previous one in from the left.
+    const show = (next: number, direction: 1 | -1 = 1) => {
+      const target = (next + slides.length) % slides.length;
+      if (target === index) return;
+      const incoming = slides[target];
+      const outgoing = slides[index];
+      // Park the incoming slide on the side it enters from without animating, then move both.
+      incoming.style.transition = "none";
+      incoming.dataset.pos = direction === 1 ? "after" : "before";
+      void incoming.offsetWidth;
+      incoming.style.transition = "";
+      incoming.dataset.pos = "active";
+      incoming.removeAttribute("aria-hidden");
+      outgoing.dataset.pos = direction === 1 ? "before" : "after";
+      outgoing.setAttribute("aria-hidden", "true");
+      index = target;
+      if (count) count.textContent = `${index + 1} / ${slides.length}`;
+    };
+    const stop = () => window.clearInterval(timer);
+    const start = () => {
+      stop();
+      if (!paused && !held) timer = window.setInterval(() => show(index + 1), INTERVAL);
+    };
+    const render = () => {
+      if (toggle) {
+        toggle.textContent = paused ? "Play" : "Pause";
+        toggle.setAttribute("aria-pressed", String(paused));
+      }
+      region?.setAttribute("aria-live", paused ? "polite" : "off");
+      start();
+    };
+
+    root.querySelector("[data-prev]")?.addEventListener("click", () => { show(index - 1, -1); start(); });
+    root.querySelector("[data-next]")?.addEventListener("click", () => { show(index + 1); start(); });
+    toggle?.addEventListener("click", () => { paused = !paused; render(); });
+    root.addEventListener("focusin", () => { held = true; stop(); });
+    root.addEventListener("focusout", () => { held = false; start(); });
+    render();
+  }
+  document.addEventListener("astro:page-load", initSlideshow);
+  initSlideshow();
+</script>
