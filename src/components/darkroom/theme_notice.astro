@@ -1,0 +1,174 @@
+---
+// Explains, once per visit, why the Darkroom is dark, and offers the way back to light.
+// The theme rules themselves live in the inline script of layouts/base_layout.astro.
+import { getEntry } from "astro:content";
+
+const notice = (await getEntry("darkroomNotice", "notice"))?.data;
+// The live region (role="status") is always in the page and the box inside it is revealed, which a screen reader
+// announces; a region that is itself revealed from `hidden` may stay silent.
+---
+
+{
+  notice && (
+    <div role="status" data-darkroom-notice-live>
+      <div class="notice-collapse" data-darkroom-notice hidden>
+        <div class="notice-clip">
+          <div class="darkroom-notice">
+            <p class="notice-text"><span class="notice-title">{notice.title}</span> {notice.body}</p>
+            <div class="notice-actions">
+              <button type="button" class="notice-button primary" data-darkroom-switch>{notice.switchLabel}</button>
+              <button type="button" class="notice-button" data-darkroom-dismiss>{notice.dismissLabel}</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  )
+}
+
+<style>
+  /* The notice opens and closes by growing from, and shrinking to, zero height (a 0fr to 1fr grid row), so the
+     page below slides with it instead of jumping. `hidden` stays the real state: it is set only after the exit ends. */
+  .notice-collapse {
+    display: grid;
+    grid-template-rows: 0fr;
+    opacity: 0;
+    transition:
+      grid-template-rows 0.4s cubic-bezier(0.22, 1, 0.36, 1),
+      opacity 0.7s ease;
+  }
+  .notice-collapse[hidden] {
+    display: none;
+  }
+  .notice-collapse.is-open {
+    grid-template-rows: 1fr;
+    opacity: 1;
+  }
+  .notice-clip {
+    min-height: 0;
+    overflow: hidden;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .notice-collapse {
+      transition: none;
+    }
+  }
+
+  /* A boxed banner under the header: the explanation first, the two choices at its right. */
+  .darkroom-notice {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px 32px;
+    align-items: center;
+    justify-content: space-between;
+    width: calc(100% - 2 * var(--page-gutter));
+    max-width: var(--content-inner);
+    margin: 16px auto 0;
+    padding: 14px 18px;
+    border: 2px solid var(--color-text);
+  }
+  .notice-text {
+    flex: 1 1 560px;
+    margin: 0;
+    font-size: 17px;
+    line-height: 1.45;
+    color: var(--color-text);
+  }
+  .notice-title {
+    font-weight: 800;
+  }
+  .notice-actions {
+    display: flex;
+    gap: 8px;
+  }
+  .notice-button {
+    min-height: 44px;
+    padding: 8px 16px;
+    border: 2px solid var(--color-text);
+    background: transparent;
+    color: var(--color-text);
+    font-family: var(--font-mono);
+    font-size: 13px;
+    cursor: pointer;
+  }
+  .notice-button.primary,
+  .notice-button:hover {
+    background: var(--color-text);
+    color: var(--color-bg);
+  }
+</style>
+
+<script>
+  // The key says the notice was shown this visit; the override key is the visitor's choice of a theme inside the Darkroom.
+  const NOTICE_SEEN = 'darkroom-notice-seen';
+  const MANUAL_OVERRIDE = 'gallery-manual-override';
+  const NOTICE_DELAY_MS = 500;
+
+  // Open and close ease through the `is-open` class. `hidden` is dropped before the enter (after a reflow, so the
+  // transition has a start) and set only after the exit ends; with reduced motion there is no transition to wait for.
+  const reduced = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  function openNotice(notice: HTMLElement) {
+    notice.hidden = false;
+    void notice.offsetHeight;
+    notice.classList.add('is-open');
+  }
+  function closeNotice(notice: HTMLElement | null) {
+    if (!notice || notice.hidden) return;
+    notice.classList.remove('is-open');
+    if (reduced()) {
+      notice.hidden = true;
+      return;
+    }
+    let done = false;
+    const finish = () => {
+      if (done) return;
+      done = true;
+      if (!notice.classList.contains('is-open')) notice.hidden = true;
+    };
+    notice.addEventListener('transitionend', (e) => e.target === notice && e.propertyName === 'grid-template-rows' && finish());
+    window.setTimeout(finish, 600);
+  }
+
+  // One listener on the document for the whole session: the header and its toggle are rebuilt on every navigation.
+  let listening = false;
+  function listen() {
+    if (listening) return;
+    listening = true;
+    // Escape closes the notice, like its "Got it" button.
+    document.addEventListener('keydown', (event) => {
+      const notice = document.querySelector<HTMLElement>('[data-darkroom-notice]');
+      if (event.key === 'Escape') closeNotice(notice);
+    });
+    document.addEventListener('click', (event) => {
+      const target = event.target as HTMLElement | null;
+      if (!target || !window.location.pathname.startsWith('/gallery')) return;
+      if (target.closest('[data-theme-toggle]')) sessionStorage.setItem(MANUAL_OVERRIDE, 'true');
+      const notice = document.querySelector<HTMLElement>('[data-darkroom-notice]');
+      if (target.closest('[data-darkroom-dismiss]')) closeNotice(notice);
+      if (target.closest('[data-darkroom-switch]')) {
+        document.querySelector<HTMLButtonElement>('[data-theme-toggle]')?.click();
+        closeNotice(notice);
+      }
+    });
+  }
+
+  function showNoticeOnce() {
+    listen();
+    const notice = document.querySelector<HTMLElement>('[data-darkroom-notice]');
+    if (!notice || !window.location.pathname.startsWith('/gallery')) return;
+    if (sessionStorage.getItem(NOTICE_SEEN) || sessionStorage.getItem(MANUAL_OVERRIDE) === 'true') return;
+    // A visitor whose own theme is already dark has nothing to be told.
+    const own = localStorage.getItem('theme') ?? (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+    if (own === 'dark') return;
+    // Wait a beat so the page settles before the notice slides in; both arriving together looks like a glitch.
+    // The visit is marked as told only when the notice opens, and a visitor who has already moved on is not shown it.
+    window.setTimeout(() => {
+      if (!notice.isConnected || !window.location.pathname.startsWith('/gallery')) return;
+      if (sessionStorage.getItem(NOTICE_SEEN)) return;
+      openNotice(notice);
+      sessionStorage.setItem(NOTICE_SEEN, 'true');
+    }, NOTICE_DELAY_MS);
+  }
+
+  document.addEventListener('astro:page-load', showNoticeOnce);
+</script>

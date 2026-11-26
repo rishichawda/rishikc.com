@@ -83,7 +83,7 @@ sections.forEach((section, i) => {
         {locations.map((loc, i) => (
           <a
             href={`#map-section-${loc.index}`}
-            class="map-marker group inline-flex items-center gap-2 px-4 py-2 rounded-full bg-gallery-bg/70 backdrop-blur-sm border border-gallery-text/20 text-sm text-gallery-text/80 transition-all hover:bg-gallery-accent hover:text-white hover:border-gallery-accent"
+            class="map-marker group inline-flex items-center gap-2 px-4 py-2 bg-gallery-bg/70 backdrop-blur-sm border border-gallery-text/20 text-sm text-gallery-text/80 transition-all hover:bg-gallery-accent hover:text-white hover:border-gallery-accent"
             data-marker-index={loc.index}
           >
             <svg class="w-4 h-4 text-gallery-accent group-hover:text-white transition-colors" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
@@ -144,7 +144,7 @@ sections.forEach((section, i) => {
                 <Image
                   src={section.image}
                   alt={section.alt || `Photo ${index + 1}`}
-                  class="w-full h-auto max-h-[70vh] object-cover rounded-lg shadow-lg transition-transform duration-300 group-hover:scale-[1.01]"
+                  class="w-full h-auto max-h-[70vh] object-cover shadow-lg transition-transform duration-300 group-hover:scale-[1.01]"
                   widths={[640, 1024, 1920]}
                   sizes="(max-width: 640px) 100vw, 900px"
                   loading="lazy"
@@ -175,7 +175,7 @@ sections.forEach((section, i) => {
                     <Image
                       src={img.src}
                       alt={img.alt || `Photo ${i + 1}`}
-                      class="w-full h-auto aspect-[4/3] object-cover rounded-lg transition-transform duration-300 group-hover:scale-[1.02]"
+                      class="w-full h-auto aspect-[4/3] object-cover transition-transform duration-300 group-hover:scale-[1.02]"
                       widths={[400, 800, 1200]}
                       sizes="(max-width: 640px) 100vw, 50vw"
                       loading="lazy"
@@ -203,7 +203,7 @@ sections.forEach((section, i) => {
                     <Image
                       src={img.src}
                       alt={img.alt || `Photo ${i + 1}`}
-                      class="w-full h-auto aspect-[3/4] object-cover rounded-lg transition-transform duration-300 group-hover:scale-[1.02]"
+                      class="w-full h-auto aspect-[3/4] object-cover transition-transform duration-300 group-hover:scale-[1.02]"
                       widths={[320, 640]}
                       sizes="(max-width: 640px) 100vw, 33vw"
                       loading="lazy"
@@ -244,7 +244,7 @@ sections.forEach((section, i) => {
                     <Image
                       src={img.src}
                       alt={img.alt || `Photo ${i + 1}`}
-                      class="w-full h-auto aspect-[3/2] object-cover rounded-lg transition-transform duration-300 group-hover:scale-[1.02]"
+                      class="w-full h-auto aspect-[3/2] object-cover transition-transform duration-300 group-hover:scale-[1.02]"
                       widths={[400, 800]}
                       sizes="320px"
                       loading="lazy"

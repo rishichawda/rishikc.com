@@ -12,7 +12,7 @@ const { title, description, featured_image, featured_image_alt, tags } = project
 
 <a
   href={project.data.path}
-  class="gallery-reveal gallery-ripple group relative block aspect-[4/3] overflow-hidden rounded-lg shadow-md hover:shadow-xl transition-shadow duration-300"
+  class="gallery-reveal gallery-ripple group relative block aspect-[4/3] overflow-hidden shadow-md hover:shadow-xl transition-shadow duration-300"
 >
   <Image
     src={featured_image}
@@ -28,7 +28,7 @@ const { title, description, featured_image, featured_image_alt, tags } = project
       {tags && tags.length > 0 && (
         <div class="flex flex-wrap gap-1.5">
           {tags.map((tag) => (
-            <span transition:name={`${project.id}-${tag}`} class="text-xs bg-white/20 text-white/90 px-2.5 py-1 rounded-full tracking-wide font-light">
+            <span transition:name={`${project.id}-${tag}`} class="text-xs bg-white/20 text-white/90 px-2.5 py-1 tracking-wide font-mono border border-white/30">
               {tag}
             </span>
           ))}

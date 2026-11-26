@@ -149,7 +149,7 @@ const textSections = sections.filter(s => s.type === "text" || s.type === "quote
                 <Image
                   src={section.image}
                   alt={section.alt || `Photo ${index + 1}`}
-                  class="w-full h-auto rounded-sm"
+                  class="w-full h-auto"
                   widths={[640, 1024]}
                   sizes="100vw"
                   loading="lazy"
@@ -183,7 +183,7 @@ const textSections = sections.filter(s => s.type === "text" || s.type === "quote
                     <Image
                       src={img.src}
                       alt={img.alt || `Photo ${i + 1}`}
-                      class="w-full h-auto aspect-square object-cover rounded-sm"
+                      class="w-full h-auto aspect-square object-cover"
                       widths={[400, 800]}
                       sizes="50vw"
                       loading="lazy"
