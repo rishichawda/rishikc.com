@@ -10,10 +10,11 @@ const sections = (await getCollection("privacy")).map((entry) => entry.data).sor
 // The analytics choice buttons only mean something when analytics is configured (see components/consent_banner.astro).
 const analyticsConfigured = Boolean(import.meta.env.PUBLIC_GA_MEASUREMENT_ID);
 
-const description = "What data rishikc.com handles, why, and how to change your analytics choice.";
+const heading = copy?.heading ?? "";
+const description = copy?.metaDescription ?? "";
 
 const page_info = {
-    title: "Privacy Policy and Data Use",
+    title: copy?.metaTitle ?? heading,
     brandSuffix: true,
     description,
     keywords: "privacy policy, data protection, gdpr, cookies",
@@ -27,7 +28,7 @@ const siteUrl = new URL(
 const pageSchemaEntities = [
     buildWebPageEntity({
         url: siteUrl,
-        name: "Privacy Policy",
+        name: heading,
         description,
     }),
 ];
@@ -35,10 +36,10 @@ const pageSchemaEntities = [
 
 <BaseLayout page_info={page_info} pageSchemaEntities={pageSchemaEntities}>
     <div class="privacy-page">
-        <Breadcrumbs items={[{ label: "Privacy Policy" }]} />
+        <Breadcrumbs items={[{ label: heading }]} />
 
         <article class="privacy-content">
-            <h1 class="page-title">Privacy Policy</h1>
+            <h1 class="page-title">{heading}</h1>
             {copy?.note && <p class="last-updated">{copy.note}</p>}
             {copy && <p>{copy.intro}</p>}
 
