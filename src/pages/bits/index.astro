@@ -82,6 +82,7 @@ const pageSchemaEntities = [
         <header class="page-header">
             <h1 class="page-title">Notebook</h1>
             {copy && <p class="page-subtitle">{copy.intro}</p>}
+            {copy?.body?.map((line) => <p class="page-subtitle">{line}</p>)}
         </header>
 
         <TendedStrip items={tended} variant="block" note={copy?.note} />
