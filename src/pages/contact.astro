@@ -12,6 +12,7 @@ const profile = profileEntry[0].data as ProfileData;
 const copy = (await getEntry("pageCopy", "contact"))?.data;
 const workCopy = (await getEntry("pageCopy", "contact-work"))?.data;
 const services = (await getCollection("services")).map((service) => service.data).sort((a, b) => a.order - b.order);
+const kinds = new Intl.ListFormat("en", { style: "long", type: "conjunction" }).format(services.map((service) => service.inline));
 const intents = (await getCollection("contactIntents")).map((intent) => ({ id: intent.id, ...intent.data })).sort((a, b) => a.order - b.order);
 
 const page_info = {
@@ -46,18 +47,6 @@ const pageSchemaEntities = [
       <h1 class="page-title">{copy?.heading}</h1>
       {copy && <p class="page-subtitle">{copy.intro}</p>}
     </section>
-
-    {workCopy && (
-      <section class="work-note" aria-labelledby="work-note-title">
-        <h2 class="work-note-title" id="work-note-title">{workCopy.heading}</h2>
-        {workCopy.body?.map((text) => <p class="work-note-text">{text}</p>)}
-        <ul class="work-note-list">
-          {services.map((service) => (
-            <li><strong>{service.title}</strong> {service.description}</li>
-          ))}
-        </ul>
-      </section>
-    )}
 
     <div class="form-container" data-reveal>
       <!-- Progress Steps -->
@@ -189,6 +178,14 @@ const pageSchemaEntities = [
     </div>
 
     <!-- Social links -->
+    {workCopy && (
+      <section class="work-note" aria-labelledby="work-note-title">
+        <h2 class="work-note-title" id="work-note-title">{workCopy.heading}</h2>
+        {workCopy.body?.map((text) => <p class="work-note-text">{text}</p>)}
+        <p class="work-note-text"><span class="work-note-kinds">{workCopy.labels?.kinds}</span> {kinds}.</p>
+      </section>
+    )}
+
     <div class="contact-footer" data-reveal>
       <p class="footer-text">You can also find me on</p>
       <div class="social-links">
@@ -218,25 +215,31 @@ const pageSchemaEntities = [
 
   /* Page Header */
   .work-note {
-    max-width: 720px;
-    margin: 0 0 var(--space-10, 40px);
-    padding: 20px 24px;
+    max-width: 560px;
+    margin: 0 0 var(--space-12);
+    padding: 14px 18px;
     border: 2px solid var(--color-text);
   }
   .work-note-title {
-    margin: 0 0 12px;
-    font-size: 24px;
+    margin: 0 0 8px;
+    font-size: 18px;
     font-weight: 800;
     letter-spacing: -0.02em;
   }
   .work-note-text {
-    margin: 0 0 12px;
-    line-height: 1.6;
+    margin: 0 0 8px;
+    font-size: 15px;
+    line-height: 1.5;
   }
-  .work-note-list {
-    margin: 0;
-    padding-left: 20px;
-    line-height: 1.6;
+  .work-note-text:last-child {
+    margin-bottom: 0;
+  }
+  .work-note-kinds {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--color-text-secondary);
   }
   .page-header {
         margin: 0 auto;
@@ -255,7 +258,7 @@ const pageSchemaEntities = [
 
   /* Form Container */
   .form-container {
-        margin-bottom: var(--space-12);
+        margin-bottom: 20px;
     }
 
   /* Progress */
