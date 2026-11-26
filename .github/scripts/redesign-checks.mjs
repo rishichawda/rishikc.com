@@ -354,15 +354,14 @@ check('reads-full-screen', async (page) => {
   // The back link is a small link, not a boxed button.
   const box = await back.evaluate((el) => { const s = getComputedStyle(el); return { border: s.borderTopWidth, background: s.backgroundColor }; });
   assert(box.border === '0px' && /rgba\(0, 0, 0, 0\)|transparent/.test(box.background), `the back link is boxed (${box.border}, ${box.background})`);
-  // Opened directly (no earlier page of this site), the link goes to the Library.
+  // The link is labelled "Back to the Library", so it goes to the Library wherever the visitor came from.
   await back.click();
   await page.waitForURL('**/library/', { timeout: 5000 });
-  // Opened from a page of this site, it goes back in history.
   await open(page, '/colophon/');
   await page.evaluate(() => { location.href = '/reads/'; });
   await page.waitForURL('**/reads/');
   await page.locator('[data-reads-back]').click();
-  await page.waitForURL('**/colophon/', { timeout: 5000 });
+  await page.waitForURL('**/library/', { timeout: 5000 });
 });
 
 check('essay-toc-stays-reachable', async (page) => {
