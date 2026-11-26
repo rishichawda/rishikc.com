@@ -37,7 +37,7 @@ export const PLACE_IDS = data.places;
 /** The occupation category the author's roles belong to, as an O*NET-SOC code. */
 export const OCCUPATION = data.occupation;
 export const PHOTO_RIGHTS = data.photoRights;
-/** The license of the articles and bits (the photographs are all rights reserved). */
+/** The license of the essays and notes (the photographs are all rights reserved). */
 export const CONTENT_LICENSE = data.contentLicense;
 /** The author's given, middle and family names. Kumar is a middle name, not a second family name. */
 export const NAME_PARTS = data.nameParts;
