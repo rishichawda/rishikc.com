@@ -30,21 +30,17 @@ const copy = (await getEntry("consent", "banner"))?.data;
 }
 
 <style>
-  /* A boxed bar at the foot of the window. The two choices look the same: refusing is as easy as allowing. */
+  /* A small boxed card in the lower right corner. The two choices look the same: refusing is as easy as allowing. */
   .consent {
     position: fixed;
-    right: var(--page-gutter);
+    right: 16px;
     bottom: 16px;
-    left: var(--page-gutter);
     z-index: 60;
     display: flex;
-    flex-wrap: wrap;
-    gap: 12px 32px;
-    align-items: center;
-    justify-content: space-between;
-    max-width: var(--content-inner);
-    margin: 0 auto;
-    padding: 14px 18px;
+    flex-direction: column;
+    gap: 10px;
+    width: min(360px, calc(100vw - 2 * var(--page-gutter)));
+    padding: 12px 14px;
     border: 2px solid var(--color-text);
     background: var(--color-bg);
     color: var(--color-text);
@@ -53,10 +49,9 @@ const copy = (await getEntry("consent", "banner"))?.data;
     display: none;
   }
   .consent-text {
-    flex: 1 1 520px;
     margin: 0;
-    font-size: 16px;
-    line-height: 1.45;
+    font-size: 14px;
+    line-height: 1.4;
   }
   .consent-title {
     font-weight: 800;
@@ -72,13 +67,13 @@ const copy = (await getEntry("consent", "banner"))?.data;
     gap: 8px;
   }
   .consent-button {
-    min-height: 44px;
-    padding: 8px 16px;
+    min-height: 40px;
+    padding: 6px 12px;
     border: 2px solid var(--color-text);
     background: transparent;
     color: var(--color-text);
     font-family: var(--font-mono);
-    font-size: 13px;
+    font-size: 12px;
     cursor: pointer;
   }
   .consent-button:hover {
