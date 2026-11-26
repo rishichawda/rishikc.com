@@ -1,6 +1,6 @@
 ---
 import BaseLayout from "../layouts/base_layout.astro";
-import { getCollection } from "astro:content";
+import { getCollection, getEntry } from "astro:content";
 import { buildWebPageEntity, personRef } from "../utils/jsonLd";
 import Breadcrumbs from "../components/common/breadcrumbs.astro";
 
@@ -9,11 +9,15 @@ interface ProfileData { name: string; socials: Social[]; }
 
 const profileEntry = await getCollection("profile");
 const profile = profileEntry[0].data as ProfileData;
+const copy = (await getEntry("pageCopy", "contact"))?.data;
+const workCopy = (await getEntry("pageCopy", "contact-work"))?.data;
+const services = (await getCollection("services")).map((service) => service.data).sort((a, b) => a.order - b.order);
+const intents = (await getCollection("contactIntents")).map((intent) => ({ id: intent.id, ...intent.data })).sort((a, b) => a.order - b.order);
 
 const page_info = {
-  title: "Get in Touch for Collaborations",
+  title: copy?.metaTitle ?? "Contact",
   brandSuffix: true,
-  description: `Get in touch with ${profile.name} for collaborations, job opportunities, or general inquiries`,
+  description: copy?.metaDescription ?? `Contact ${profile.name}.`,
   keywords: `contact, email, collaboration, ${profile.name}, software engineer`,
 };
 
@@ -36,33 +40,40 @@ const pageSchemaEntities = [
 <BaseLayout page_info={page_info} activeRoute="/contact/" pageSchemaEntities={pageSchemaEntities}>
 
   <div class="contact-page">
-    <Breadcrumbs items={[{ label: "Contact" }]} />
 
     <!-- Page Header -->
-    <section class="page-header" data-reveal>
-      <span class="overline">SAY HELLO</span>
-      <h1 class="page-title">Let's Connect</h1>
-      <p class="page-subtitle">Have a project in mind, want to collaborate, or just want to say hello? I'd love to hear from you.</p>
-      <p class="response-note">I typically respond within 24–48 hours.</p>
+    <section class="page-header">
+      <h1 class="page-title">{copy?.heading}</h1>
+      {copy && <p class="page-subtitle">{copy.intro}</p>}
     </section>
+
+    {workCopy && (
+      <section class="work-note" aria-labelledby="work-note-title">
+        <h2 class="work-note-title" id="work-note-title">{workCopy.heading}</h2>
+        {workCopy.body?.map((text) => <p class="work-note-text">{text}</p>)}
+        <ul class="work-note-list">
+          {services.map((service) => (
+            <li><strong>{service.title}</strong> {service.description}</li>
+          ))}
+        </ul>
+      </section>
+    )}
 
     <div class="form-container" data-reveal>
       <!-- Progress Steps -->
       <div class="progress-bar" role="progressbar" aria-valuenow="1" aria-valuemin="1" aria-valuemax="4" aria-label="Form progress: Step 1 of 4">
-        <div class="progress-steps">
-          <div class="step-dot active" data-step="1"><span>1</span></div>
+        <ol class="steps-list">
+          {["Topic", "About You", "Message", "Review"].map((name, index) => (
+            <li class="step-item">
+              <div class:list={["step-dot", { active: index === 0 }]} data-step={index + 1}><span>{index + 1}</span></div>
+              <span class:list={["step-label", { active: index === 0 }]}>{name}</span>
+            </li>
+          ))}
+        </ol>
+        <div class="step-lines" hidden>
           <div class="step-line"><div class="step-line-fill"></div></div>
-          <div class="step-dot" data-step="2"><span>2</span></div>
           <div class="step-line"><div class="step-line-fill"></div></div>
-          <div class="step-dot" data-step="3"><span>3</span></div>
           <div class="step-line"><div class="step-line-fill"></div></div>
-          <div class="step-dot" data-step="4"><span>4</span></div>
-        </div>
-        <div class="progress-labels">
-          <span class="step-label active">Topic</span>
-          <span class="step-label">About You</span>
-          <span class="step-label">Message</span>
-          <span class="step-label">Review</span>
         </div>
       </div>
 
@@ -78,31 +89,12 @@ const pageSchemaEntities = [
           <h2 class="step-title">What brings you here?</h2>
           <p class="step-desc">Pick the topic that best describes your message.</p>
           <div class="subject-grid" role="radiogroup" aria-label="Select a subject">
-            <button type="button" class="subject-card" data-subject="General Inquiry" role="radio" aria-checked="false" tabindex="0">
-              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
-              <span class="subject-label">General Inquiry</span>
-              <span class="subject-hint">Say hi or ask a question</span>
-            </button>
-            <button type="button" class="subject-card" data-subject="Job Opportunity" role="radio" aria-checked="false" tabindex="-1">
-              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="7" width="20" height="14" rx="2" ry="2"/><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/></svg>
-              <span class="subject-label">Job Opportunity</span>
-              <span class="subject-hint">Discuss a role or position</span>
-            </button>
-            <button type="button" class="subject-card" data-subject="Collaboration" role="radio" aria-checked="false" tabindex="-1">
-              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
-              <span class="subject-label">Collaboration</span>
-              <span class="subject-hint">Work on something together</span>
-            </button>
-            <button type="button" class="subject-card" data-subject="Consulting" role="radio" aria-checked="false" tabindex="-1">
-              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
-              <span class="subject-label">Consulting</span>
-              <span class="subject-hint">Expert advice on a project</span>
-            </button>
-            <button type="button" class="subject-card" data-subject="Other" role="radio" aria-checked="false" tabindex="-1">
-              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
-              <span class="subject-label">Other</span>
-              <span class="subject-hint">Something else entirely</span>
-            </button>
+            {intents.map((intent, index) => (
+              <button type="button" class="subject-card" data-intent={intent.id} data-subject={intent.subject} role="radio" aria-checked="false" tabindex={index === 0 ? 0 : -1}>
+                <span class="subject-label">{intent.label}</span>
+                <span class="subject-hint">{intent.hint}</span>
+              </button>
+            ))}
           </div>
           <input type="hidden" id="subject" name="subject" required />
           <div class="error-text hidden"><span class="error-message"></span></div>
@@ -186,7 +178,7 @@ const pageSchemaEntities = [
           <path class="checkmark-check" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" d="M14 27l7 7 16-16" />
         </svg>
         <h3 class="success-title">Message Sent!</h3>
-        <p class="success-text">Thanks for reaching out. I'll get back to you within 24–48 hours.</p>
+        <p class="success-text">{copy?.success}</p>
         <button type="button" id="send-another" class="send-another-link">Send Another Message</button>
       </div>
 
@@ -221,84 +213,59 @@ const pageSchemaEntities = [
 
 <style>
   .contact-page {
-    max-width: 680px;
-    margin: 0 auto;
-    padding: 0 var(--space-6);
-  }
+        margin: 0 auto;
+    }
 
   /* Page Header */
-  .page-header {
+  .work-note {
     max-width: 720px;
-    margin: 0 auto;
-    padding: var(--space-20) 0 var(--space-8);
-    text-align: center;
+    margin: 0 0 var(--space-10, 40px);
+    padding: 20px 24px;
+    border: 2px solid var(--color-text);
   }
-  .overline {
-    display: block;
-    font-family: var(--font-mono);
-    font-size: var(--text-overline);
-    font-weight: 600;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
-    color: var(--color-text-tertiary);
-    margin-bottom: var(--space-4);
+  .work-note-title {
+    margin: 0 0 12px;
+    font-size: 24px;
+    font-weight: 800;
+    letter-spacing: -0.02em;
   }
-  .page-title {
-    font-family: var(--font-display);
-    font-size: var(--text-display-lg);
-    font-weight: 700;
-    color: var(--color-text);
-    margin: 0 0 var(--space-4);
-    line-height: 1.1;
-    letter-spacing: -0.025em;
-  }
-  .page-subtitle {
-    font-family: var(--font-body);
-    font-size: var(--text-body-lg);
-    color: var(--color-text-secondary);
-    max-width: 560px;
-    margin: 0 auto var(--space-3);
+  .work-note-text {
+    margin: 0 0 12px;
     line-height: 1.6;
   }
-  .response-note {
-    font-family: var(--font-mono);
-    font-size: var(--text-caption);
-    color: var(--color-text-muted);
+  .work-note-list {
     margin: 0;
+    padding-left: 20px;
+    line-height: 1.6;
   }
+  .page-header {
+        margin: 0 auto;
+    }
+  
+  .page-title {
+        font-family: var(--font-display);
+        color: var(--color-text);
+        margin: 0 0 var(--space-4);
+    }
+  .page-subtitle {
+        font-family: var(--font-body);
+        max-width: 560px;
+        line-height: 1.6;
+    }
 
   /* Form Container */
   .form-container {
-    background: var(--color-surface);
-    border: 1px solid var(--color-border);
-    border-radius: 20px;
-    padding: 40px;
-    margin-bottom: var(--space-12);
-  }
+        margin-bottom: var(--space-12);
+    }
 
   /* Progress */
   .progress-bar { margin-bottom: var(--space-10); }
-  .progress-steps {
-    display: flex;
-    align-items: center;
-    gap: 0;
-  }
+  
   .step-dot {
-    width: 32px;
-    height: 32px;
-    border-radius: 50%;
-    background: var(--color-bg-alt);
-    border: 2px solid var(--color-border);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    font-family: var(--font-mono);
-    font-size: 13px;
-    font-weight: 600;
-    color: var(--color-text-muted);
-    transition: all 300ms;
-    flex-shrink: 0;
-  }
+        font-weight: 600;
+        transition: all 300ms;
+        flex-shrink: 0;
+    }
   .step-dot.active {
     background: var(--color-brand);
     border-color: var(--color-brand);
@@ -325,12 +292,7 @@ const pageSchemaEntities = [
     background: var(--color-brand);
     transition: width 400ms ease;
   }
-  .progress-labels {
-    display: flex;
-    justify-content: space-between;
-    margin-top: var(--space-2);
-    padding: 0 2px;
-  }
+  
   .step-label {
     font-family: var(--font-mono);
     font-size: 11px;
@@ -349,14 +311,11 @@ const pageSchemaEntities = [
   }
   .form-step.active { display: block; }
   .step-title {
-    font-family: var(--font-display);
-    font-size: var(--text-h2);
-    font-weight: 600;
-    letter-spacing: -0.015em;
-    color: var(--color-text);
-    margin: 0 0 var(--space-2);
-    line-height: 1.2;
-  }
+        font-family: var(--font-display);
+        color: var(--color-text);
+        margin: 0 0 var(--space-2);
+        line-height: 1.2;
+    }
   .step-desc {
     font-family: var(--font-body);
     font-size: var(--text-body);
@@ -367,32 +326,18 @@ const pageSchemaEntities = [
 
   /* Subject Grid */
   .subject-grid {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: var(--space-4);
-  }
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+    }
   .subject-card {
-    display: flex;
-    flex-direction: column;
-    align-items: flex-start;
-    gap: var(--space-2);
-    padding: var(--space-5);
-    border: 1.5px solid var(--color-border);
-    border-radius: 14px;
-    background: transparent;
-    cursor: pointer;
-    text-align: left;
-    transition: all 200ms;
-    color: var(--color-text);
-  }
-  .subject-card:hover {
-    border-color: var(--color-brand-light);
-    background: var(--color-bg-alt);
-  }
-  .subject-card.selected {
-    border-color: var(--color-brand);
-    background: var(--color-brand-lighter);
-  }
+        display: flex;
+        flex-direction: column;
+        align-items: flex-start;
+        gap: var(--space-2);
+        cursor: pointer;
+        text-align: left;
+    }
+
   .subject-card svg { color: var(--color-brand); flex-shrink: 0; }
   .subject-label {
     font-family: var(--font-ui);
@@ -432,18 +377,17 @@ const pageSchemaEntities = [
     margin-bottom: var(--space-2);
   }
   .form-input {
-    width: 100%;
-    padding: 12px 16px;
-    font-family: var(--font-body);
-    font-size: var(--text-body);
-    color: var(--color-text);
-    background: var(--color-surface);
-    border: 1.5px solid var(--color-border);
-    border-radius: 12px;
-    outline: none;
-    transition: border-color 200ms, box-shadow 200ms;
-    box-sizing: border-box;
-  }
+        width: 100%;
+        padding: 12px 16px;
+        font-family: var(--font-body);
+        font-size: var(--text-body);
+        color: var(--color-text);
+        background: var(--color-surface);
+        border-radius: 12px;
+        outline: none;
+        transition: border-color 200ms, box-shadow 200ms;
+        box-sizing: border-box;
+    }
   .form-input::placeholder { color: var(--color-text-muted); }
   .form-input:focus {
     border-color: var(--color-brand);
@@ -536,21 +480,12 @@ const pageSchemaEntities = [
     cursor: pointer;
     transition: all 200ms;
   }
-  .nav-prev {
-    background: transparent;
-    color: var(--color-text-secondary);
-    border: 1px solid var(--color-border);
-  }
+  
   .nav-prev:hover { border-color: var(--color-text-secondary); }
   .nav-next, .nav-submit {
-    background: var(--btn-bg);
-    color: #fff;
-    margin-left: auto;
-  }
-  .nav-next:hover, .nav-submit:hover {
-    filter: brightness(0.9);
-    transform: translateY(-1px);
-  }
+        margin-left: auto;
+    }
+  
   .nav-submit:disabled { opacity: 0.6; cursor: not-allowed; }
 
   /* Status Messages */
@@ -656,6 +591,251 @@ const pageSchemaEntities = [
     .form-container { padding: 24px; }
     .form-nav { flex-wrap: wrap; }
   }
+
+  /* Bench Notes look: a type-led header, square edges, 2px ink borders. */
+  .page-header {
+    max-width: none;
+    text-align: left;
+  }
+  .page-title {
+    font-size: clamp(48px, 8vw, 96px);
+    font-weight: 800;
+    line-height: 0.95;
+    letter-spacing: -0.045em;
+  }
+  .page-subtitle {
+    margin-left: 0;
+  }
+  .subject-card {
+        transition: background-color 150ms;
+    }
+  .subject-card:hover {
+    border-color: var(--color-text);
+  }
+  .subject-card.selected {
+        border-color: var(--color-text);
+    }
+  .subject-card.selected .subject-label,
+  .subject-card.selected .subject-hint {
+    color: var(--color-bg);
+  }
+  .form-input,
+  .nav-btn,
+  .review-card {
+    border-radius: 0;
+  }
+  .form-input {
+    border: 2px solid var(--color-text);
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .subject-card {
+      transition: none;
+    }
+  }
+
+  /* Canvas layout: the title with the intro to its right, then the step list at the left and the step at the right. */
+  .contact-page {
+    max-width: var(--max-content);
+    padding: 0 var(--page-gutter) var(--space-12);
+  }
+  .page-header {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 16px 48px;
+    align-items: flex-end;
+    justify-content: space-between;
+    padding: 72px 0 40px;
+  }
+  .page-subtitle {
+    flex: 0 1 460px;
+    margin: 0;
+    font-size: 20px;
+    color: var(--color-text-secondary);
+  }
+  .form-container {
+    display: grid;
+    grid-template-columns: 300px minmax(0, 1fr);
+    gap: 0 0;
+    max-width: none;
+    padding: 28px 0 0;
+    border: 0;
+    border-top: 2px solid var(--color-text);
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+  }
+  .progress-bar {
+    grid-column: 1;
+    grid-row: 1 / span 4;
+    margin: 0;
+  }
+  .form-container > :not(.progress-bar) {
+    grid-column: 2;
+  }
+  .steps-list {
+    display: flex;
+    flex-direction: column;
+    max-width: 220px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .step-item {
+    display: flex;
+    gap: 14px;
+    align-items: center;
+    padding: 10px 0;
+    border-bottom: 1px solid var(--color-border-strong);
+  }
+  .step-item:first-child {
+    padding-top: 0;
+    border-bottom-color: var(--color-text);
+  }
+  .step-dot {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    width: 22px;
+    height: 22px;
+    border: 1px solid var(--color-text);
+    border-radius: 0;
+    background: transparent;
+    color: var(--color-text);
+    font-family: var(--font-mono);
+    font-size: 11px;
+  }
+  .step-dot.active,
+  .step-dot.completed {
+    background: var(--color-text);
+    color: var(--color-bg);
+  }
+  .step-label,
+  .step-label.active {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    font-weight: 400;
+    color: var(--color-text);
+  }
+  .step-title {
+    font-size: clamp(32px, 4vw, 44px);
+    font-weight: 800;
+    letter-spacing: -0.03em;
+  }
+  .subject-grid {
+    gap: 12px;
+  }
+  /* Intents are boxed options; the chosen one is filled. */
+  .subject-card {
+    position: relative;
+    padding: 18px 22px;
+    border: 2px solid var(--color-text);
+    border-radius: 0;
+    background: transparent;
+    color: var(--color-text);
+  }
+  .subject-card:hover {
+    background: var(--color-bg-alt);
+  }
+  .subject-card::before {
+    content: "";
+    position: absolute;
+    top: 25px;
+    left: 20px;
+    width: 12px;
+    height: 12px;
+    border: 1px solid currentColor;
+    border-radius: 50%;
+  }
+  .subject-card.selected {
+    background: var(--color-text);
+    color: var(--color-bg);
+  }
+  .subject-card.selected::before {
+    background: var(--color-accent);
+    border-color: var(--color-accent);
+    box-shadow: inset 0 0 0 2px var(--color-text);
+  }
+  .subject-card .subject-label,
+  .subject-card.selected .subject-label {
+    padding-left: 22px;
+    font-family: var(--font-display);
+    font-size: 22px;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+    color: inherit;
+  }
+  .subject-card .subject-hint,
+  .subject-card.selected .subject-hint {
+    font-size: 15px;
+    color: inherit;
+    opacity: 0.85;
+  }
+  .nav-next,
+  .nav-submit {
+    border: 2px solid var(--color-text);
+    border-radius: 0;
+    background: var(--color-text);
+    color: var(--color-bg);
+    font-family: var(--font-body);
+    font-size: 16px;
+    font-weight: 600;
+    transition: background-color 0.15s ease, color 0.15s ease;
+  }
+  .nav-next:hover,
+  .nav-submit:hover {
+    filter: none;
+    transform: none;
+    background: var(--color-accent);
+    border-color: var(--color-accent);
+    color: #101412;
+  }
+  .nav-prev {
+    border: 2px solid var(--color-text);
+    border-radius: 0;
+    background: transparent;
+    color: var(--color-text);
+    font-family: var(--font-body);
+    font-size: 16px;
+    font-weight: 600;
+  }
+  .nav-prev:hover {
+    background: var(--color-text);
+    color: var(--color-bg);
+  }
+  @media (max-width: 899px) {
+    .form-container {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .progress-bar,
+    .form-container > :not(.progress-bar) {
+      grid-column: 1;
+      grid-row: auto;
+    }
+    .progress-bar {
+      margin-bottom: 24px;
+    }
+    .steps-list {
+      flex-direction: row;
+      flex-wrap: nowrap;
+      gap: 8px;
+      max-width: none;
+    }
+    .step-item,
+    .step-item:first-child {
+      flex: 1 1 0;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 6px;
+      min-width: 0;
+      padding: 0 0 8px;
+      border-bottom: 1px solid var(--color-border-strong);
+    }
+    .step-label {
+      font-size: 11px;
+      overflow-wrap: anywhere;
+    }
+  }
 </style>
 
 <script>
@@ -708,7 +888,7 @@ const pageSchemaEntities = [
 
     // Subject card selection
     const subjectCards = Array.from(document.querySelectorAll<HTMLButtonElement>('.subject-card'));
-    function selectSubjectCard(card: HTMLButtonElement) {
+    function selectSubjectCard(card: HTMLButtonElement, { focus = true } = {}) {
       subjectCards.forEach(c => {
         c.classList.remove('selected');
         c.setAttribute('aria-checked', 'false');
@@ -717,7 +897,7 @@ const pageSchemaEntities = [
       card.classList.add('selected');
       card.setAttribute('aria-checked', 'true');
       card.setAttribute('tabindex', '0');
-      card.focus();
+      if (focus) card.focus();
       subjectInput.value = card.getAttribute('data-subject') || '';
       // Clear error
       const errorEl = card.closest('.form-step')?.querySelector('.error-text');
@@ -726,6 +906,11 @@ const pageSchemaEntities = [
     subjectCards.forEach(card => {
       card.addEventListener('click', () => selectSubjectCard(card));
     });
+
+    // A door elsewhere on the site arrives as /contact/?intent=<id>; an unknown id selects nothing.
+    const arrivedWith = new URLSearchParams(window.location.search).get('intent');
+    const preselected = subjectCards.find(card => card.dataset.intent === arrivedWith);
+    if (preselected) selectSubjectCard(preselected, { focus: false });
 
     // Arrow key navigation for radiogroup
     const radioGroup = document.querySelector('.subject-grid[role="radiogroup"]');
@@ -947,6 +1132,7 @@ const pageSchemaEntities = [
         from_name: (document.getElementById("name") as HTMLInputElement).value,
         reply_to: (document.getElementById("email") as HTMLInputElement).value,
         subject: subjectInput.value,
+        intent: document.querySelector<HTMLElement>('.subject-card.selected')?.dataset.intent ?? '',
         message: (document.getElementById("message") as HTMLTextAreaElement).value,
       };
 

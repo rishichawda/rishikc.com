@@ -1,0 +1,54 @@
+---
+// What a role covered and what changed because of it. Renders nothing when the author has written neither.
+interface Props {
+  scope?: string;
+  impact?: string;
+}
+
+const { scope, impact } = Astro.props;
+---
+
+{
+  (scope || impact) && (
+    <dl class="scope-impact" data-scope-impact>
+      {scope && (
+        <div class="item">
+          <dt>Scope</dt>
+          <dd>{scope}</dd>
+        </div>
+      )}
+      {impact && (
+        <div class="item">
+          <dt>Impact</dt>
+          <dd>{impact}</dd>
+        </div>
+      )}
+    </dl>
+  )
+}
+
+<style>
+  .scope-impact {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
+    gap: 16px 32px;
+    margin: 24px 0;
+    padding: 0;
+  }
+  .item {
+    padding-top: 12px;
+    border-top: 1px solid var(--color-text);
+  }
+  .item dt {
+    margin-bottom: 6px;
+    font-family: var(--font-mono);
+    font-size: 12px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--color-text-secondary);
+  }
+  .item dd {
+    margin: 0;
+    line-height: 1.5;
+  }
+</style>
