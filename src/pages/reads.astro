@@ -1,18 +1,20 @@
 ---
+import ThemeToggle from "../components/common/theme_toggle.astro";
 import BaseLayout from "../layouts/base_layout.astro";
-import { getCollection } from "astro:content";
+import { getCollection, getEntry } from "astro:content";
 import { Font } from "astro:assets";
 import backgroundPhoto from "../../content/gallery/landscape-photography/himalayas.jpg";
 import backgroundPhotoDark from "../../content/gallery/landscape-photography/moon-rise-in-himalayas.jpg";
 import { AUTHOR_NAME, buildWebPageEntity } from "../utils/jsonLd";
 
 const quotesData = await getCollection("quotes");
+const copy = (await getEntry("pageCopy", "reads"))?.data;
 const allQuotes = quotesData[1].data;
 
 const page_info = {
-    title: "Reads: Quotes Worth Keeping",
+    title: copy?.metaTitle ?? "Reads",
     brandSuffix: true,
-    description: "A collection of quotes and passages that inspire, provoke thought, or simply resonate with me",
+    description: copy?.metaDescription ?? "",
     keywords: "quotes, books, reading, inspiration, Rishi Chawda",
 };
 
@@ -44,7 +46,7 @@ const pageSchemaEntities = [
 ];
 ---
 
-<BaseLayout page_info={page_info} activeRoute="/reads/" pageSchemaEntities={pageSchemaEntities}>
+<BaseLayout page_info={page_info} activeRoute="/reads/" pageSchemaEntities={pageSchemaEntities} bare>
 
     <Fragment slot="head">
         <Font cssVariable="--font-source-serif-4" />
@@ -56,9 +58,16 @@ const pageSchemaEntities = [
         <!-- On touch screens these strips stay out of the swipe, so the browser's own back gesture still works there. -->
         <div class="stage-edge stage-edge-left" data-edge aria-hidden="true"></div>
         <div class="stage-edge stage-edge-right" data-edge aria-hidden="true"></div>
+        <div class="reads-controls">
+            <a href="/library/" class="reads-back" data-reads-back>
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 18 9 12 15 6"></polyline></svg>
+                <span>Back</span>
+            </a>
+            <ThemeToggle />
+        </div>
         <section class="page-header" data-reveal>
             <h1 class="page-title">Reads</h1>
-            <p class="page-subtitle">A collection of quotes, passages, and ideas that have shaped my thinking.</p>
+            <p class="page-subtitle">{copy?.intro}</p>
         </section>
         <div class="stage-loader" aria-hidden="true">
             <div class="loader-cards"><span></span><span></span><span></span></div>
@@ -139,18 +148,9 @@ const pageSchemaEntities = [
 </script>
 
 <style>
-    /* The nav floats over the stage, so the stage pulls up under it. Over the light photo it keeps dark text until it
-       gets its own background on scroll; in dark theme the stage is dark and the nav keeps its default light text. */
-    :global([data-theme="light"] .site-header:not(.scrolled)) {
-        --color-text: #1c2650;
-        --color-text-secondary: #38446d;
-        --color-text-tertiary: #38446d;
-        --color-brand-dark: #1b2552;
-        --color-brand-lighter: rgba(255, 255, 255, 0.35);
-    }
+    /* The scene takes the whole window: no site header, a back link and the theme switch float over it. */
     .stage {
         position: relative;
-        margin-top: calc(var(--nav-height) * -1);
         height: 100svh;
         min-height: 520px;
         overflow: hidden;
@@ -302,9 +302,44 @@ const pageSchemaEntities = [
         white-space: nowrap;
     }
 
+    .reads-controls {
+        position: absolute;
+        top: 16px;
+        left: 16px;
+        right: 16px;
+        z-index: 5;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        pointer-events: none;
+    }
+    /* The switch comes from another component, so its element carries no scoped attribute: match it globally. */
+    .reads-controls > :global(*) {
+        pointer-events: auto;
+    }
+    .reads-back {
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+        min-height: 44px;
+        padding: 0 8px 0 0;
+        color: #1b2552;
+        font-family: var(--font-mono);
+        font-size: 13px;
+        text-decoration: none;
+        text-shadow: 0 1px 12px rgba(255, 255, 255, 0.7);
+    }
+    .reads-back:hover span {
+        text-decoration: underline;
+        text-underline-offset: 4px;
+    }
+    :global([data-theme="dark"]) .reads-back {
+        color: #f1f3fa;
+        text-shadow: 0 1px 12px rgba(0, 0, 0, 0.7);
+    }
     .page-header {
         position: absolute;
-        top: calc(var(--nav-height) + clamp(16px, 3vh, 40px));
+        top: clamp(16px, 3vh, 40px);
         left: 16px;
         right: 16px;
         text-align: center;
@@ -340,3 +375,18 @@ const pageSchemaEntities = [
         text-shadow: 0 1px 14px rgba(255, 255, 255, 0.7);
     }
 </style>
+
+<script>
+    // The back link goes back in history when the visitor came from this site, and to the Library otherwise.
+    document.addEventListener('astro:page-load', () => {
+        const back = document.querySelector<HTMLAnchorElement>('[data-reads-back]');
+        if (!back) return;
+        back.addEventListener('click', (event) => {
+            const cameFromHere = document.referrer !== '' && new URL(document.referrer).origin === window.location.origin;
+            if (cameFromHere && window.history.length > 1) {
+                event.preventDefault();
+                window.history.back();
+            }
+        });
+    });
+</script>
