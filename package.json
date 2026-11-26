@@ -9,7 +9,8 @@
     "astro": "astro",
     "audit:a11y": "node .github/scripts/a11y-audit.mjs",
     "audit:seo": "node .github/scripts/seo-audit.mjs",
-    "audit:lighthouse": "node .github/scripts/lighthouse-audit.mjs"
+    "audit:lighthouse": "node .github/scripts/lighthouse-audit.mjs",
+    "audit:redesign": "node .github/scripts/redesign-checks.mjs"
   },
   "dependencies": {
     "@astrojs/partytown": "^2.1.9",
@@ -17,10 +18,7 @@
     "@emailjs/browser": "^5.0.3",
     "@playform/compress": "^0.2.2",
     "astro": "^7.4.5",
-    "dompurify": "^3.3.3",
     "gsap": "^3.14.2",
-    "imagesloaded": "^5.0.0",
-    "masonry-layout": "^4.2.2",
     "sharp": "^0.35.4",
     "three": "^0.187.0"
   },

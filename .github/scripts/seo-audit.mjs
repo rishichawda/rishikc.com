@@ -331,7 +331,7 @@ if (await exists(join(dist, 'llms-full.txt')) && shortName(await readFile(join(d
 
 // ── Titles: the brand suffix only on short hub pages; every other name and title is bare ──
 const BRAND = ' | Rishi Kumar Chawda';
-const HUBS = new Set(['/404', '/about/', '/articles/', '/articles/series/', '/bits/', '/career/', '/contact/', '/gallery/', '/license/', '/privacy/', '/projects/', '/reads/', '/search/']);
+const HUBS = new Set(['/404', '/about/', '/articles/', '/articles/series/', '/bits/', '/career/', '/colophon/', '/contact/', '/gallery/', '/library/', '/license/', '/patterns/', '/privacy/', '/projects/', '/reads/', '/search/']);
 for (const page of pages) {
   const suffixed = page.title.endsWith(BRAND);
   if (HUBS.has(page.path)) {

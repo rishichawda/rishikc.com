@@ -74,35 +74,28 @@ export default defineConfig({
   fonts: [
     {
       provider: fontProviders.fontsource(),
-      name: "Inter",
-      cssVariable: "--font-inter",
-      weights: ["100 900"],
+      name: "Bricolage Grotesque",
+      cssVariable: "--font-bricolage",
+      weights: ["200 800"],
       styles: ["normal"],
       fallbacks: ["sans-serif"],
     },
     {
       provider: fontProviders.fontsource(),
-      name: "Red Hat Display",
-      cssVariable: "--font-red-hat-display",
-      weights: [400, 500, 600, 700],
-      styles: ["normal", "italic"],
-      fallbacks: ["sans-serif"],
-    },
-    {
-      provider: fontProviders.fontsource(),
-      name: "Montserrat",
-      cssVariable: "--font-montserrat",
-      weights: ["100 900"],
-      styles: ["normal"],
-      fallbacks: ["sans-serif"],
-    },
-    {
-      provider: fontProviders.fontsource(),
-      name: "JetBrains Mono",
-      cssVariable: "--font-jetbrains-mono",
-      weights: [400, 700],
+      name: "IBM Plex Mono",
+      cssVariable: "--font-plex-mono",
+      weights: [400, 500],
       styles: ["normal"],
       fallbacks: ["monospace"],
+    },
+    // Handwriting for the Notebook's margin stamps; only that page asks for it.
+    {
+      provider: fontProviders.fontsource(),
+      name: "Caveat",
+      cssVariable: "--font-caveat",
+      weights: [600],
+      styles: ["normal"],
+      fallbacks: ["cursive"],
     },
     // The Reads page draws these into its quote-card textures; only that page asks for them.
     {

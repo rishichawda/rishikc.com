@@ -1,0 +1,1081 @@
+// Behavior checks for the site redesign. Run against a built, previewed site:
+//   yarn preview            (in another terminal)
+//   node .github/scripts/redesign-checks.mjs [--only <name>]
+// Each check prints one `PASS name` or `FAIL name: reason` line. Exit code 1 on any failure.
+import { readFile, readdir } from 'node:fs/promises';
+import { join } from 'node:path';
+import { chromium, webkit } from '@playwright/test';
+import AxeBuilder from '@axe-core/playwright';
+
+const baseUrl = process.env.BASE_URL ?? 'http://localhost:4321';
+const checks = [];
+
+/** Register a check. `fn` receives a fresh page and throws to fail. `contextOptions` go to `browser.newContext`. */
+const check = (name, fn, contextOptions = {}) => checks.push({ name, fn, contextOptions });
+
+/** Parse a JSON file from the content folder (a path relative to the repository root). */
+const readContent = async (path) => JSON.parse(await readFile(new URL(`../../${path}`, import.meta.url), 'utf8'));
+
+const url = (path) => new URL(path, baseUrl).href;
+
+/** Throw with `message` unless `condition` is truthy. */
+const assert = (condition, message) => {
+  if (!condition) throw new Error(message);
+};
+
+/** Open `path` and fail unless it answers 200. */
+const open = async (page, path) => {
+  const response = await page.goto(url(path), { waitUntil: 'load' });
+  assert(response?.status() === 200, `${path} returned ${response?.status() ?? 'no response'}`);
+  return response;
+};
+
+check('smoke-home', async (page) => {
+  await open(page, '/');
+  const count = await page.locator('h1').count();
+  assert(count === 1, `expected exactly one <h1> on /, found ${count}`);
+});
+
+check('fonts-tokens', async (page) => {
+  await open(page, '/');
+  const family = await page.locator('h1').first().evaluate((el) => getComputedStyle(el).fontFamily);
+  assert(/^"?Bricolage Grotesque/.test(family), `<h1> font-family is ${family}`);
+  const mono = await page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--font-mono'));
+  assert(mono.includes('IBM Plex Mono'), `--font-mono is ${mono.trim()}`);
+  const background = () => page.evaluate(() => getComputedStyle(document.body).backgroundColor);
+  assert((await background()) === 'rgb(243, 244, 243)', `light body background is ${await background()}`);
+  await page.evaluate(() => document.documentElement.setAttribute('data-theme', 'dark'));
+  // The theme change eases the background, so wait for it to settle instead of reading it mid-transition.
+  await page.waitForFunction(() => getComputedStyle(document.body).backgroundColor === 'rgb(15, 19, 17)', undefined, { timeout: 3000 }).catch(() => {});
+  assert((await background()) === 'rgb(15, 19, 17)', `dark body background is ${await background()}`);
+});
+
+const ROOMS = [
+  ['Notebook', '/bits/'],
+  ['Essays', '/articles/'],
+  ['Bench', '/projects/'],
+  ['Library', '/library/'],
+  ['Darkroom', '/gallery/'],
+  ['About', '/about/'],
+];
+
+check('shell-rooms', async (page) => {
+  for (const path of ['/', '/articles/', '/bits/', '/gallery/', '/contact/']) {
+    await open(page, path);
+    const links = await page.locator('header nav a').evaluateAll((els) => els.map((el) => [el.textContent.trim(), el.getAttribute('href'), el.getAttribute('aria-current')]));
+    for (const [label, href] of ROOMS) {
+      assert(links.some(([text, to]) => text === label && to === href), `${path}: no header link "${label}" -> ${href}`);
+    }
+    const order = ROOMS.map(([label]) => links.findIndex(([text]) => text === label));
+    assert(order.every((at, i) => i === 0 || at > order[i - 1]), `${path}: room links are not in the order ${ROOMS.map(([label]) => label)}`);
+    assert((await page.locator('[aria-label="Quick contact"]').count()) === 0, `${path}: floating contact button is still rendered`);
+    const current = links.filter(([, , aria]) => aria === 'page').map(([text]) => text);
+    const expected = ROOMS.find(([, href]) => path.startsWith(href) && href !== '/')?.[0];
+    assert(expected ? current.length === 1 && current[0] === expected : current.length === 0, `${path}: aria-current is [${current}], expected ${expected ?? 'none'}`);
+  }
+});
+
+check('footer-line', async (page) => {
+  const lines = (await readContent('content/about/footer-lines.json')).map((line) => line.text);
+  assert(lines.length > 0, 'footer-lines.json has no lines');
+  await open(page, '/');
+  await page.waitForFunction(() => document.querySelector('[data-footer-surprise]')?.textContent.trim() !== '', undefined, { timeout: 3000 }).catch(() => {});
+  const shown = (await page.locator('[data-footer-surprise]').textContent()).trim();
+  assert(lines.includes(shown), `footer line "${shown}" is not in footer-lines.json`);
+  assert(!/\p{Extended_Pictographic}/u.test(shown), `footer line has an emoji: ${shown}`);
+});
+
+check('reduced-motion-shell', async (page) => {
+  await open(page, '/');
+  const durations = await page.locator('header nav a').evaluateAll((els) => els.map((el) => getComputedStyle(el).transitionDuration));
+  assert(durations.length >= ROOMS.length, `expected at least ${ROOMS.length} header links, found ${durations.length}`);
+  assert(durations.every((d) => d.split(',').every((part) => parseFloat(part) === 0)), `header link transition-duration is ${[...new Set(durations)]}`);
+}, { reducedMotion: 'reduce' });
+
+check('tended-fallback', async (page) => {
+  await open(page, '/');
+  const items = await page.locator('[data-recently-tended] li').evaluateAll((els) =>
+    els.map((el) => ({ text: el.textContent.replace(/\s+/g, ' ').trim(), href: el.querySelector('a')?.getAttribute('href'), time: el.querySelector('[data-tended]')?.getAttribute('data-tended'), title: el.querySelector('.tended-title')?.textContent.trim(), stamp: el.querySelector('[data-maturity]')?.textContent.trim() ?? null })),
+  );
+  assert(items.length === 2, `expected 2 recently tended items on the home page, found ${items.length}`);
+  for (const item of items) {
+    assert(item.href && item.time && item.title, `item without a link, a date or a title: ${item.text}`);
+    assert(!/undefined|invalid date|null/i.test(item.text), `item text has a placeholder word: ${item.text}`);
+    assert(item.stamp !== null || !/seedling|growing|evergreen/i.test(item.text), `item shows a maturity word without a stamp element: ${item.text}`);
+  }
+  const times = items.map((item) => Date.parse(item.time));
+  assert(times.every((t, i) => i === 0 || t <= times[i - 1]), `dates are not newest first: ${items.map((i) => i.time)}`);
+});
+
+check('home-identity', async (page) => {
+  const { headline } = (await readContent('content/about/profile.json')).data;
+  assert(headline, 'content/about/profile.json has no data.headline');
+  await open(page, '/');
+  const headings = await page.locator('h1').allTextContents();
+  assert(headings.length === 1, `expected one <h1>, found ${headings.length}`);
+  assert(headings[0].trim() === headline, `<h1> is "${headings[0].trim()}", expected the profile headline`);
+});
+
+check('home-doors', async (page) => {
+  await open(page, '/');
+  const hrefs = await page.locator('[data-doors] a').evaluateAll((els) => els.map((el) => el.getAttribute('href')));
+  const expected = (await readContent('content/about/doors.json')).sort((a, b) => a.order - b.order).map((door) => door.href);
+  assert(JSON.stringify(hrefs) === JSON.stringify(expected), `doors link to ${JSON.stringify(hrefs)}, doors.json lists ${JSON.stringify(expected)}`);
+});
+
+check('home-bench', async (page) => {
+  await open(page, '/');
+  const cards = await page.locator('[data-bench-card]').evaluateAll((els) => els.map((el) => el.getAttribute('href')));
+  const featured = (await Promise.all((await readdir(new URL('../../content/articles/', import.meta.url))).map(async (slug) => {
+    const text = await readFile(new URL(`../../content/articles/${slug}/index.mdx`, import.meta.url), 'utf8').catch(() => '');
+    return /^featured:\s*true\s*$/m.test(text.split('---')[1] ?? '');
+  }))).filter(Boolean).length;
+  const expectedCards = Math.min(3, featured);
+  assert(cards.length === expectedCards, `expected ${expectedCards} bench cards (${featured} featured essays, at most 3), found ${cards.length}`);
+  if (expectedCards === 0) assert((await page.locator('#bench-title').count()) === 0, 'the bench heading shows with no featured essay');
+  assert(cards.every((href) => href?.startsWith('/articles/')), `bench cards link to ${cards}`);
+});
+
+check('home-stream', async (page) => {
+  await open(page, '/');
+  const kinds = await page.locator('[data-stream] li').evaluateAll((els) => els.map((el) => el.getAttribute('data-kind')));
+  assert(kinds.length === 8, `expected 8 stream items, found ${kinds.length}`);
+  assert(kinds.includes('quote'), `no quote in the stream: ${kinds}`);
+  const text = await page.locator('[data-stream]').innerText();
+  assert(!/undefined|invalid date|null/i.test(text), 'stream text has a placeholder word');
+});
+
+check('newsletter-off', async (page) => {
+  await open(page, '/');
+  assert((await page.locator('form[data-newsletter]').count()) === 0, 'newsletter form renders although PUBLIC_NEWSLETTER_ACTION_URL is unset');
+});
+
+/** Paths of every essay in the sitemap: /articles/<slug>/, not the index, series pages or tag pages. */
+const essayPaths = async () => {
+  const xml = await (await fetch(url('/sitemap-0.xml'))).text();
+  return [...xml.matchAll(/<loc>\s*([^<\s]+)\s*<\/loc>/g)]
+    .map((match) => new URL(match[1]).pathname)
+    .filter((path) => /^\/articles\/[^/]+\/$/.test(path) && !path.startsWith('/articles/series/'));
+};
+
+check('essays-archive', async (page) => {
+  const expected = await essayPaths();
+  assert(expected.length > 0, 'no essay routes in the sitemap');
+  await open(page, '/articles/');
+  const rows = await page.locator('[data-archive] li').evaluateAll((els) =>
+    els.map((el) => ({ href: el.querySelector('a')?.getAttribute('href'), time: el.querySelector('time')?.getAttribute('datetime') })),
+  );
+  const missing = expected.filter((path) => !rows.some((row) => row.href === path && row.time));
+  assert(missing.length === 0, `archive lacks a dated row for ${missing.length} essays, e.g. ${missing[0]}`);
+});
+
+check('essays-category-filter', async (page) => {
+  await open(page, '/articles/');
+  const chips = page.locator('[data-category-filter] button');
+  assert((await chips.count()) >= 2, 'expected an All chip and at least one category chip');
+  const total = await page.locator('[data-archive] li:not([hidden])').count();
+  await chips.nth(1).click();
+  const shown = await page.locator('[data-archive] li:not([hidden])').count();
+  assert(shown > 0 && shown < total, `a category chip should narrow ${total} rows, got ${shown}`);
+  const category = await chips.nth(1).getAttribute('data-category');
+  const categories = await page.locator('[data-archive] li:not([hidden])').evaluateAll((els) => els.map((el) => el.getAttribute('data-category')));
+  assert(categories.every((c) => c === category), `rows outside "${category}" are still visible: ${[...new Set(categories)]}`);
+});
+
+check('essays-archive-search', async (page) => {
+  await open(page, '/articles/');
+  const input = page.locator('[data-archive-q]');
+  const visible = () => page.locator('[data-archive] li:not([hidden])').count();
+  const total = await visible();
+  await input.fill('redux');
+  const narrowed = await visible();
+  assert(narrowed > 0 && narrowed < total, `searching "redux" should narrow ${total} rows, got ${narrowed}`);
+  const texts = await page.locator('[data-archive] li:not([hidden])').evaluateAll((els) => els.map((el) => el.getAttribute('data-search')));
+  assert(texts.every((text) => text.includes('redux')), 'a visible row does not contain the searched word');
+  assert((await page.locator('[data-archive] li:not([hidden]) mark').count()) > 0, 'the matched word is not marked');
+  const status = (await page.locator('[data-archive-status]').textContent()).trim();
+  assert(status.startsWith(`${narrowed} of ${total}`), `status line is "${status}", expected it to start with "${narrowed} of ${total}"`);
+  assert(new URL(page.url()).searchParams.get('q') === 'redux', 'the address does not carry ?q=redux');
+  const allChip = (await page.locator('[data-category-filter] [data-category="all"] [data-chip-count]').textContent()).trim();
+  assert(allChip === String(narrowed), `the All chip counts ${allChip}, expected ${narrowed}`);
+  // Combined with a category chip, and a no-match search shows the way out.
+  await input.fill('zzzqqq');
+  assert((await visible()) === 0, 'a search with no match still shows rows');
+  assert(await page.locator('#empty-state').isVisible(), 'no empty state for a search with no match');
+  const site = await page.locator('[data-empty-site]').getAttribute('href');
+  assert(site === '/search/?q=zzzqqq', `the site-search link is ${site}`);
+  await page.locator('[data-empty-clear]').click();
+  assert((await visible()) === total, 'Clear search did not restore the list');
+  assert((await input.inputValue()) === '', 'Clear search left text in the field');
+  await input.fill('redux');
+  await input.press('Escape');
+  assert((await visible()) === total && (await input.inputValue()) === '', 'Esc did not clear the search');
+  assert((await page.locator('[data-archive] mark').count()) === 0, 'marks stay after the search is cleared');
+  // The site-search link is its own history entry: Back returns to the archive with the search kept, a second Back to the page before it.
+  await open(page, '/');
+  await page.locator('header nav a[href="/articles/"]').first().click();
+  await page.waitForURL('**/articles/');
+  await page.locator('[data-archive-q]').fill('zzzqqq');
+  await page.locator('[data-empty-site]').click();
+  await page.waitForURL('**/search/?q=zzzqqq');
+  await page.goBack();
+  await page.waitForURL('**/articles/?q=zzzqqq', { timeout: 5000 });
+  await page.locator('#empty-state').waitFor({ state: 'visible', timeout: 5000 }).catch(() => {});
+  assert(await page.locator('#empty-state').isVisible(), 'Back from the site search does not show the archive with its no-match state');
+  await page.goBack();
+  await page.waitForURL((url) => url.pathname === '/', { timeout: 5000 });
+  // A shared address restores the search.
+  await open(page, '/articles/?q=redux');
+  assert((await input.inputValue()) === 'redux' && (await visible()) === narrowed, 'opening ?q=redux does not restore the search');
+});
+
+check('essay-measure', async (page) => {
+  await page.setViewportSize({ width: 1360, height: 900 });
+  await open(page, '/articles/threejs-offscreencanvas-web-worker-pagespeed/');
+  const width = await page.locator('.prose-content').first().evaluate((el) => el.getBoundingClientRect().width);
+  assert(width <= 820, `prose column is ${Math.round(width)}px wide, expected at most 820`);
+});
+
+check('essay-callouts', async (page) => {
+  await open(page, '/articles/threejs-offscreencanvas-web-worker-pagespeed/');
+  const notes = page.locator('blockquote[class*="remark-note"]');
+  const count = await notes.count();
+  assert(count > 0, 'no callouts on the essay page');
+  for (let i = 0; i < count; i++) {
+    const note = notes.nth(i);
+    await note.scrollIntoViewIfNeeded();
+    const label = note.locator('.remark-note-title');
+    assert((await label.count()) === 1 && (await label.textContent()).trim() !== '', `callout ${i} has no label text`);
+    await page.waitForFunction((el) => getComputedStyle(el.querySelector('.remark-note-header')).opacity === '1', await note.elementHandle(), { timeout: 4000 }).catch(() => {});
+    assert(await label.isVisible(), `callout ${i} label is not visible`);
+    const font = await label.evaluate((el) => getComputedStyle(el).fontFamily);
+    assert(/IBM Plex Mono/.test(font), `callout ${i} label is not set in the mono face: ${font}`);
+  }
+});
+
+check('essay-callouts-quiet', async (page) => {
+  await open(page, '/articles/threejs-offscreencanvas-web-worker-pagespeed/');
+  await page.waitForFunction(() => [...document.querySelectorAll('blockquote[class*="remark-note"] .remark-note-header')].every((el) => getComputedStyle(el).opacity === '1'), undefined, { timeout: 6000 }).catch(() => {});
+  const note = page.locator('blockquote[class*="remark-note"]').first();
+  await note.scrollIntoViewIfNeeded();
+  const read = () => note.evaluate((el) => {
+    const header = getComputedStyle(el.querySelector('.remark-note-header'));
+    const box = getComputedStyle(el);
+    return { ground: box.backgroundColor, header: header.backgroundColor, transform: box.transform, shadow: box.boxShadow };
+  });
+  const before = await read();
+  assert(!/rgba\(0, 0, 0, 0\)|transparent/.test(before.ground), `a callout has no tint: ${before.ground}`);
+  assert(before.transform === 'none' && before.shadow === 'none', 'a callout lifts or casts a shadow');
+  await note.hover();
+  await page.waitForTimeout(300);
+  assert(JSON.stringify(await read()) === JSON.stringify(before), 'a callout changes on hover');
+  const loud = await page.locator('blockquote[class*="remark-note"] .remark-note-header').evaluateAll((els) =>
+    els.filter((el) => { const [r, g, b, a = 1] = getComputedStyle(el).backgroundColor.match(/\d*\.?\d+/g).map(Number); return a > 0.5 && ((r > 200 && g < 140 && b < 90) || (r + g + b) / 3 < 60); }).length);
+  assert(loud === 0, `${loud} callout headers are orange or solid black`);
+});
+
+check('essay-reading-progress', async (page) => {
+  await open(page, '/articles/threejs-offscreencanvas-web-worker-pagespeed/');
+  const bar = page.locator('#table-of-contents [role="progressbar"]');
+  assert((await bar.count()) === 1, 'no reading progress box under the contents');
+  const start = Number(await bar.getAttribute('aria-valuenow'));
+  await page.evaluate(() => window.scrollTo(0, document.getElementById('article-body').offsetTop + document.getElementById('article-body').offsetHeight / 2));
+  await page.waitForTimeout(400);
+  const middle = Number(await bar.getAttribute('aria-valuenow'));
+  assert(middle > start + 20, `reading progress went from ${start} to ${middle} at the middle of the article`);
+  const width = await page.locator('[data-reading-progress-fill]').evaluate((el) => parseFloat(el.style.width));
+  assert(Math.abs(width - middle) < 2, `the fill is ${width}% but the value is ${middle}%`);
+});
+
+check('gallery-folder-sheet', async (page) => {
+  await page.setViewportSize({ width: 1360, height: 900 });
+  await open(page, '/gallery/bird-photography/');
+  assert((await page.locator('h1').count()) === 1, 'expected one <h1>');
+  const sheet = page.locator('[data-contact-sheet]');
+  assert((await sheet.count()) === 1, 'no contact sheet on the folder page');
+  const frames = await sheet.locator('[data-frame]').evaluateAll((els) => els.map((el) => ({
+    x: Math.round(el.getBoundingClientRect().left),
+    number: el.querySelector('[data-frame-number]')?.textContent.trim(),
+    name: el.querySelector('[data-frame-name]')?.textContent.trim(),
+  })));
+  assert(frames.length >= 8, `expected the folder's frames, found ${frames.length}`);
+  assert(new Set(frames.map((f) => f.x)).size === 4, `the sheet has ${new Set(frames.map((f) => f.x)).size} columns, expected 4`);
+  frames.forEach((f, i) => {
+    assert(f.number === String(i + 1).padStart(2, '0'), `frame ${i + 1} is numbered "${f.number}"`);
+    assert(/\.(jpe?g|png|webp)$/i.test(f.name ?? ''), `frame ${i + 1} is named "${f.name}"`);
+  });
+  const pills = await page.locator('main .tag-pill').count();
+  assert(pills === 0, 'the old rounded tag pills are still on the folder page');
+});
+
+check('gallery-viewer-rail', async (page) => {
+  await page.setViewportSize({ width: 1360, height: 860 });
+  await open(page, '/gallery/bird-photography/');
+  const total = await page.locator('[data-contact-sheet] [data-frame]').count();
+  await page.locator('[data-contact-sheet] [data-frame]').first().click();
+  const viewer = page.locator('#gallery-lightbox.active');
+  assert((await viewer.count()) === 1, 'the viewer did not open');
+  const counter = (await page.locator('#lightbox-counter').textContent()).trim();
+  assert(counter === `1 / ${total}`, `the counter reads "${counter}", expected "1 / ${total}"`);
+  const rows = await page.locator('#gallery-lightbox [data-rail] dt').allTextContents();
+  assert(rows.length >= 2, `the caption rail has ${rows.length} rows`);
+  assert((await page.locator('#lightbox-caption').textContent()).trim().length > 5, 'the rail shows no caption');
+  // The photograph is shown whole: its box keeps the file's own proportions and sits inside the window.
+  await page.waitForFunction(() => document.getElementById('lightbox-image')?.complete && document.getElementById('lightbox-image').naturalWidth > 0, undefined, { timeout: 8000 });
+  const fit = await page.locator('#lightbox-image').evaluate((img) => {
+    const box = img.getBoundingClientRect();
+    const win = document.querySelector('#gallery-lightbox [data-viewer-window]').getBoundingClientRect();
+    const style = getComputedStyle(img);
+    return { ratio: box.width / box.height, natural: img.naturalWidth / img.naturalHeight, fit: style.objectFit, inside: box.left >= win.left && box.right <= win.right && box.top >= win.top && box.bottom <= win.bottom };
+  });
+  assert(fit.inside, 'the photograph spills out of the viewer window');
+  assert(fit.fit === 'contain' || Math.abs(fit.ratio - fit.natural) / fit.natural < 0.02, `the photograph is cropped: shown at ${fit.ratio.toFixed(2)}, file is ${fit.natural.toFixed(2)}`);
+  await page.keyboard.press('ArrowRight');
+  assert((await page.locator('#lightbox-counter').textContent()).trim() === `2 / ${total}`, 'ArrowRight did not move to frame 2');
+  await page.keyboard.press('Escape');
+  assert((await page.locator('#gallery-lightbox.active').count()) === 0, 'Escape did not close the viewer');
+});
+
+check('reads-full-screen', async (page) => {
+  await page.setViewportSize({ width: 1360, height: 800 });
+  await open(page, '/reads/');
+  assert((await page.locator('[data-header]').count()) === 0, 'the site header is still on the Reads page');
+  assert((await page.locator('footer').count()) === 1, 'the Reads page lost its footer and the licence notice in it');
+  const back = page.locator('[data-reads-back]');
+  assert((await back.count()) === 1, 'no back link on the Reads page');
+  const stage = await page.locator('#reads-stage').evaluate((el) => ({ top: el.getBoundingClientRect().top, height: el.getBoundingClientRect().height }));
+  assert(stage.top === 0 && Math.abs(stage.height - 800) < 2, `the stage is ${Math.round(stage.height)}px tall from ${stage.top}, expected the full 800px window`);
+  // The theme switch is reachable and works.
+  const before = await page.evaluate(() => document.documentElement.dataset.theme);
+  await page.locator('[data-theme-toggle]').click({ timeout: 5000 });
+  await page.waitForFunction((was) => document.documentElement.dataset.theme !== was, before, { timeout: 3000 });
+  await page.locator('[data-theme-toggle]').click({ timeout: 5000 });
+  await page.waitForFunction((was) => document.documentElement.dataset.theme === was, before, { timeout: 3000 });
+  // The back link is a small link, not a boxed button.
+  const box = await back.evaluate((el) => { const s = getComputedStyle(el); return { border: s.borderTopWidth, background: s.backgroundColor }; });
+  assert(box.border === '0px' && /rgba\(0, 0, 0, 0\)|transparent/.test(box.background), `the back link is boxed (${box.border}, ${box.background})`);
+  // Opened directly (no earlier page of this site), the link goes to the Library.
+  await back.click();
+  await page.waitForURL('**/library/', { timeout: 5000 });
+  // Opened from a page of this site, it goes back in history.
+  await open(page, '/colophon/');
+  await page.evaluate(() => { location.href = '/reads/'; });
+  await page.waitForURL('**/reads/');
+  await page.locator('[data-reads-back]').click();
+  await page.waitForURL('**/colophon/', { timeout: 5000 });
+});
+
+check('essay-toc-stays-reachable', async (page) => {
+  await page.setViewportSize({ width: 1360, height: 480 });
+  await open(page, '/articles/threejs-offscreencanvas-web-worker-pagespeed/');
+  await page.evaluate(() => window.scrollTo(0, 1600));
+  await page.waitForTimeout(300);
+  const m = await page.evaluate(() => {
+    const rail = document.getElementById('table-of-contents').getBoundingClientRect();
+    const title = document.querySelector('.toc-title').getBoundingClientRect();
+    const box = document.querySelector('[data-reading-progress]').getBoundingClientRect();
+    const list = document.querySelector('.toc-list');
+    const header = document.querySelector('[data-header]').getBoundingClientRect();
+    return { railBottom: rail.bottom, title: title.top, box: box.bottom, boxTop: box.top, boxVisibleH: box.height, win: window.innerHeight, headerBottom: header.bottom, scrolls: list.scrollHeight > list.clientHeight, listH: list.clientHeight };
+  });
+  assert(m.title >= m.headerBottom - 1, `the contents label (${Math.round(m.title)}) is under the header (${Math.round(m.headerBottom)})`);
+  assert(m.box <= m.win, `the reading-progress box ends at ${Math.round(m.box)}, below the ${m.win}px window`);
+  assert(m.scrolls && m.listH > 40, `the heading list should scroll inside a short window (list ${Math.round(m.listH)}px, scrolls: ${m.scrolls})`);
+  // The last heading is still reachable by scrolling the list itself.
+  const reachable = await page.locator('.toc-list').evaluate((el) => { el.scrollTop = el.scrollHeight; const last = el.querySelector('.toc-item:last-child').getBoundingClientRect(); const box = el.getBoundingClientRect(); return last.bottom <= box.bottom + 1; });
+  assert(reachable, 'the last heading cannot be scrolled into view in the contents');
+});
+
+check('essay-marginalia', async (page) => {
+  await open(page, '/articles/threejs-offscreencanvas-web-worker-pagespeed/');
+  // The site has no footnotes yet, so give the page two the way markdown renders them and run its own script.
+  const result = await page.evaluate(() => {
+    const body = document.getElementById('article-body');
+    const paragraphs = [...body.querySelectorAll('.prose-content > p')];
+    [0, 2].forEach((at, i) => {
+      const sup = document.createElement('sup');
+      sup.innerHTML = `<a href="#user-content-fn-${i + 1}" data-footnote-ref id="user-content-fnref-${i + 1}">${i + 1}</a>`;
+      paragraphs[at].append(sup);
+    });
+    const section = document.createElement('section');
+    section.className = 'footnotes';
+    section.setAttribute('data-footnotes', '');
+    section.innerHTML = '<ol><li id="user-content-fn-1"><p>First note. <a href="#user-content-fnref-1" data-footnote-backref>back</a></p></li><li id="user-content-fn-2"><p>Second note. <a href="#user-content-fnref-2" data-footnote-backref>back</a></p></li></ol>';
+    body.querySelector('.prose-content').append(section);
+    document.dispatchEvent(new Event('astro:page-load'));
+    const notes = [...body.querySelectorAll('.marginalia .margin-note')].map((note) => note.getBoundingClientRect().top + scrollY);
+    const refs = [...body.querySelectorAll('a[data-footnote-ref]')].map((ref) => ref.getBoundingClientRect().top + scrollY);
+    return { notes, refs, columns: body.classList.contains('has-marginalia'), listHidden: section.classList.contains('moved-to-margin') };
+  });
+  assert(result.columns && result.notes.length === 2, `expected two margin notes, found ${result.notes.length}`);
+  result.notes.forEach((top, i) => assert(Math.abs(top - result.refs[i]) < 40, `note ${i + 1} sits ${Math.round(top - result.refs[i])}px from its reference`));
+  assert(result.listHidden, 'the footnote list is still visible beside the margin notes');
+  await page.setViewportSize({ width: 1000, height: 900 });
+  await page.waitForTimeout(300);
+  assert((await page.locator('.marginalia').count()) === 0, 'margin notes stay on a narrow screen');
+});
+
+check('essay-code-editor', async (page) => {
+  await open(page, "/articles/threejs-offscreencanvas-web-worker-pagespeed/");
+  const blocks = await page.locator('.expressive-code figure.frame:not(.is-terminal)').evaluateAll((els) =>
+    els.map((el) => {
+      const lum = (rgb) => { const [r, g, b] = rgb.match(/\d+(\.\d+)?/g).map(Number); return (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255; };
+      const pre = el.querySelector('pre');
+      const colours = new Set([...el.querySelectorAll('pre span')].map((span) => getComputedStyle(span).color));
+      return { title: el.querySelector('figcaption .title')?.textContent.trim() ?? '', ground: lum(getComputedStyle(pre).backgroundColor), colours: colours.size };
+    }),
+  );
+  assert(blocks.length > 0, 'no code blocks on the essay page');
+  for (const [i, block] of blocks.entries()) {
+    assert(block.title !== '', `code block ${i} has no editor tab title`);
+    assert(block.ground < 0.2, `code block ${i} is not on a dark ground in the light theme (${block.ground.toFixed(2)})`);
+    assert(block.colours >= 2, `code block ${i} shows ${block.colours} syntax colours`);
+  }
+});
+
+check('notebook-strip', async (page) => {
+  await open(page, '/bits/');
+  const links = await page.locator('[data-recently-tended] a').count();
+  assert(links >= 3, `expected at least 3 links in the recently tended strip, found ${links}`);
+  const dates = await page.locator('[data-recently-tended] time').evaluateAll((els) => els.map((el) => Date.parse(el.getAttribute('datetime'))));
+  assert(dates.every((t, i) => i === 0 || t <= dates[i - 1]), `strip dates are not newest first: ${dates}`);
+});
+
+check('notebook-empty-links', async (page) => {
+  await open(page, '/bits/');
+  const cards = await page.locator('[data-notebook-card][data-kind="link"]').count();
+  await page.locator('[data-notebook-filter] button[data-kind="link"]').click();
+  const visible = await page.locator('[data-notebook-card]:not([hidden])').count();
+  if (cards === 0) {
+    // No link posts: the chip shows a message instead of an empty list.
+    assert(visible === 0, `${visible} cards still show under the Links chip`);
+    const empty = page.locator('[data-notebook-empty]:not([hidden])');
+    assert((await empty.count()) === 1, 'no empty-state message under the Links chip');
+    assert((await empty.textContent()).trim().length > 10, 'empty-state message is blank');
+    return;
+  }
+  // Link posts exist: the chip shows exactly those, each naming the piece it is about.
+  assert(visible === cards, `${visible} cards show under the Links chip, expected ${cards}`);
+  const kinds = await page.locator('[data-notebook-card]:not([hidden])').evaluateAll((els) => els.map((el) => el.getAttribute('data-kind')));
+  assert(kinds.every((kind) => kind === 'link'), `the Links chip shows other kinds: ${kinds}`);
+  const about = await page.locator('[data-notebook-card][data-kind="link"] .card-about').count();
+  assert(about === cards, `${about} of ${cards} link cards name the piece they are about`);
+  assert((await page.locator('[data-notebook-empty]:not([hidden])').count()) === 0, 'an empty-state message shows beside link posts');
+});
+
+check('notebook-reduced-motion', async (page) => {
+  await open(page, '/bits/');
+  const card = page.locator('[data-notebook-card]').first();
+  assert((await card.count()) === 1, 'no notebook cards');
+  // The wiggle only runs on hover, so hover before reading the animation.
+  await card.hover();
+  const style = await card.evaluate((el) => ({
+    transition: getComputedStyle(el).transitionDuration,
+    tapeAnimation: getComputedStyle(el, '::before').animationName,
+    tapeTransition: getComputedStyle(el, '::before').transitionDuration,
+  }));
+  assert(style.transition.split(',').every((d) => parseFloat(d) === 0), `card transition-duration is ${style.transition}`);
+  assert(style.tapeAnimation === 'none', `tape animation is ${style.tapeAnimation}`);
+  assert(style.tapeTransition.split(',').every((d) => parseFloat(d) === 0), `tape transition-duration is ${style.tapeTransition}`);
+}, { reducedMotion: 'reduce' });
+
+check('bench-stats', async (page) => {
+  const stats = (await readContent('content/projects/projects.json')).open_source_contributions_stats;
+  const expected = {
+    total_contributions: stats.total_contributions,
+    total_pull_requests: stats.total_pull_requests,
+    total_commits: stats.total_commits,
+    total_repositories: stats.total_repositories,
+    account_age_years: Math.floor(Number(stats.account_age_years)),
+  };
+  await open(page, '/projects/');
+  const tiles = await page.locator('[data-stat-tile]').evaluateAll((els) => els.map((el) => [el.getAttribute('data-stat'), el.textContent]));
+  assert(tiles.length === 5, `expected 5 stat tiles, found ${tiles.length}`);
+  for (const [key, text] of tiles) {
+    const shown = Number(text.match(/[\d,]+/)?.[0].replace(/,/g, ''));
+    assert(shown === expected[key], `tile ${key} shows ${shown}, projects.json says ${expected[key]}`);
+  }
+  const years = tiles.find(([key]) => key === 'account_age_years')?.[1] ?? '';
+  assert(/\d\s*\+/.test(years), `years tile should read N+, got "${years.trim()}"`);
+});
+
+check('bench-no-cards', async (page) => {
+  const all = (await readContent('content/projects/projects.json')).open_source_contributions.map((entry) => entry.repository);
+  const highlights = (await readContent('content/projects/highlights.json')).map((entry) => entry.href);
+  assert(highlights.length > 0, 'highlights.json is empty');
+  await open(page, '/projects/');
+  const hrefs = await page.locator('a[href]').evaluateAll((els) => els.map((el) => el.getAttribute('href')));
+  const stray = all.filter((repository) => !highlights.includes(repository) && hrefs.includes(repository));
+  assert(stray.length === 0, `${stray.length} per-repository links remain, e.g. ${stray[0]}`);
+  assert(hrefs.includes(highlights[0]), 'the first highlight is not linked');
+});
+
+check('patterns-empty', async (page) => {
+  const files = (await readdir(new URL('../../content/patterns/', import.meta.url))).filter((name) => /\.mdx?$/.test(name));
+  await open(page, '/patterns/');
+  const text = await page.locator('main').innerText();
+  assert(!/undefined|null/.test(text), 'patterns page text has a placeholder word');
+  if (files.length === 0) {
+    const empty = page.locator('[data-patterns-empty]');
+    assert((await empty.count()) === 1, 'no empty-state message on /patterns/');
+    assert((await empty.textContent()).trim().length > 10, 'empty-state message is blank');
+    return;
+  }
+  assert((await page.locator('[data-patterns-empty]').count()) === 0, 'an empty-state message shows beside patterns');
+  const shown = await page.locator('[data-patterns] .item').count();
+  assert(shown === files.length, `${shown} patterns show, content/patterns has ${files.length}`);
+  // The domain chips filter in place.
+  const domains = await Promise.all(files.map(async (name) => (await readFile(new URL(`../../content/patterns/${name}`, import.meta.url), 'utf8')).match(/^domain:\s*(\S+)/m)?.[1]));
+  const first = domains[0];
+  await page.locator(`[data-domain-filter] button[data-domain="${first}"]`).click();
+  const filtered = await page.locator('[data-patterns] .item:not([hidden])').count();
+  assert(filtered === domains.filter((d) => d === first).length, `${filtered} patterns show for ${first}, expected ${domains.filter((d) => d === first).length}`);
+});
+
+/** Record the theme at DOMContentLoaded on every document this page loads, so a flash of the wrong theme shows up. */
+const recordFirstPaintTheme = (page) =>
+  page.addInitScript(() => {
+    document.addEventListener('DOMContentLoaded', () => {
+      const seen = JSON.parse(sessionStorage.getItem('test-theme-at-dcl') ?? '[]');
+      seen.push(document.documentElement.getAttribute('data-theme'));
+      sessionStorage.setItem('test-theme-at-dcl', JSON.stringify(seen));
+    });
+  });
+const themeAtLoads = (page) => page.evaluate(() => JSON.parse(sessionStorage.getItem('test-theme-at-dcl') ?? '[]'));
+const theme = (page) => page.evaluate(() => document.documentElement.getAttribute('data-theme'));
+const storedTheme = (page) => page.evaluate(() => localStorage.getItem('theme'));
+/** The notice opens about a second after the page and eases in from zero height, so give it time before saying it is not shown. */
+const noticeShown = (page) =>
+  page
+    .waitForFunction(() => {
+      const n = document.querySelector('[data-darkroom-notice]');
+      return !!n && !n.hidden && n.getBoundingClientRect().height > 0;
+    }, undefined, { timeout: 3000 })
+    .then(() => true, () => false);
+/** The notice eases out, so `hidden` lands after its exit transition. */
+const noticeClosed = (page) =>
+  page.waitForFunction(() => document.querySelector('[data-darkroom-notice]')?.hidden === true, undefined, { timeout: 2000 }).then(() => true, () => false);
+
+/** A visitor whose own theme is light, on the home page, ready to walk into the Darkroom. */
+const lightVisitor = async (page) => {
+  await recordFirstPaintTheme(page);
+  await open(page, '/');
+  await page.evaluate(() => {
+    localStorage.setItem('theme', 'light');
+    document.documentElement.setAttribute('data-theme', 'light');
+  });
+};
+
+check('darkroom-dark', async (page) => {
+  await lightVisitor(page);
+  await open(page, '/gallery/');
+  const loads = await themeAtLoads(page);
+  assert(loads.at(-1) === 'dark', `the Darkroom was ${loads.at(-1)} at DOMContentLoaded (a flash of the visitor's theme)`);
+  assert(await noticeShown(page), 'the notice explaining the dark ground is not visible');
+  assert((await storedTheme(page)) === 'light', `entering the Darkroom changed the visitor's stored theme to ${await storedTheme(page)}`);
+  await page.reload({ waitUntil: 'load' });
+  assert(!(await noticeShown(page)), 'the notice came back after a reload');
+  assert((await theme(page)) === 'dark', 'a reload left the Darkroom');
+});
+
+check('darkroom-switch-to-light', async (page) => {
+  await lightVisitor(page);
+  await open(page, '/gallery/');
+  assert(await noticeShown(page), 'the notice is not visible');
+  await page.locator('[data-darkroom-switch]').click();
+  // The toggle eases the change in with a view transition, so wait for it to land.
+  await page.waitForFunction(() => document.documentElement.getAttribute('data-theme') === 'light', undefined, { timeout: 3000 }).catch(() => {});
+  assert((await theme(page)) === 'light', `"Switch to light" left the theme at ${await theme(page)}`);
+  assert(await noticeClosed(page), 'the notice stays after "Switch to light"');
+  await page.reload({ waitUntil: 'load' });
+  assert((await theme(page)) === 'light', 'the choice to switch to light did not survive a reload');
+});
+
+check('darkroom-restore', async (page) => {
+  await lightVisitor(page);
+  await open(page, '/gallery/');
+  assert((await theme(page)) === 'dark', 'the Darkroom is not dark');
+  await page.goto(url('/'), { waitUntil: 'load' });
+  assert((await theme(page)) === 'light', `leaving the Darkroom left the theme at ${await theme(page)}`);
+  await page.goBack({ waitUntil: 'load' });
+  assert((await theme(page)) === 'dark', 'Back into the Darkroom is not dark');
+  await page.goForward({ waitUntil: 'load' });
+  assert((await theme(page)) === 'light', `Forward out of the Darkroom left the theme at ${await theme(page)}`);
+  assert((await storedTheme(page)) === 'light', `the visitor's stored theme became ${await storedTheme(page)}`);
+});
+
+check('darkroom-abandoned', async (page) => {
+  // A visitor who closes the tab inside the Darkroom comes back in a new session: sessionStorage is gone.
+  await lightVisitor(page);
+  await open(page, '/gallery/');
+  await page.evaluate(() => sessionStorage.clear());
+  await page.goto(url('/contact/'), { waitUntil: 'load' });
+  assert((await theme(page)) === 'light', `a new session after the Darkroom opens ${await theme(page)}; the visitor's theme was light`);
+  assert((await storedTheme(page)) === 'light', `the stored theme is ${await storedTheme(page)}`);
+});
+
+check('darkroom-restore-router', async (page) => {
+  // The same walk with the site's own navigation (a router swap, not a page load) in and out of the Darkroom.
+  await lightVisitor(page);
+  await page.locator('header a[href="/gallery/"]').first().click();
+  await page.waitForURL('**/gallery/');
+  await page.waitForFunction(() => document.documentElement.getAttribute('data-theme') === 'dark', null, { timeout: 5000 });
+  await page.locator('header a.nav-name').click();
+  await page.waitForURL((u) => u.pathname === '/');
+  await page.waitForFunction(() => document.documentElement.getAttribute('data-theme') === 'light', null, { timeout: 5000 }).catch(() => {});
+  assert((await theme(page)) === 'light', `leaving the Darkroom through the header left the theme at ${await theme(page)}`);
+  await page.goBack();
+  await page.waitForURL('**/gallery/');
+  await page.waitForFunction(() => document.documentElement.getAttribute('data-theme') === 'dark', null, { timeout: 5000 }).catch(() => {});
+  assert((await theme(page)) === 'dark', 'Back into the Darkroom is not dark after a router swap');
+  await page.goForward();
+  await page.waitForURL((u) => u.pathname === '/');
+  await page.waitForFunction(() => document.documentElement.getAttribute('data-theme') === 'light', null, { timeout: 5000 }).catch(() => {});
+  assert((await theme(page)) === 'light', `Forward out of the Darkroom left the theme at ${await theme(page)}`);
+  assert((await storedTheme(page)) === 'light', `the visitor's stored theme became ${await storedTheme(page)}`);
+});
+check('darkroom-notice-escape', async (page) => {
+  await lightVisitor(page);
+  await open(page, '/gallery/');
+  assert(await noticeShown(page), 'the notice is not shown');
+  assert((await page.locator('[role="status"] [data-darkroom-notice]').count()) === 1, 'the notice is not inside a live region that was already in the page');
+  await page.keyboard.press('Escape');
+  assert(await noticeClosed(page), 'Escape did not close the notice');
+});
+check('darkroom-restore-webkit', async () => {
+  const browser = await webkit.launch();
+  try {
+    const page = await (await browser.newContext()).newPage();
+    await lightVisitor(page);
+    await open(page, '/gallery/');
+    assert((await theme(page)) === 'dark', 'WebKit: the Darkroom is not dark');
+    await page.goto(url('/'), { waitUntil: 'load' });
+    await page.goBack({ waitUntil: 'load' });
+    await page.goForward({ waitUntil: 'load' });
+    assert((await theme(page)) === 'light', `WebKit: Forward out of the Darkroom left the theme at ${await theme(page)}`);
+    assert((await storedTheme(page)) === 'light', `WebKit: the visitor's stored theme became ${await storedTheme(page)}`);
+  } finally {
+    await browser.close();
+  }
+});
+
+check('darkroom-subpages', async (page) => {
+  const xml = await (await fetch(url('/sitemap-0.xml'))).text();
+  const paths = [...xml.matchAll(/<loc>\s*([^<\s]+)\s*<\/loc>/g)].map((match) => new URL(match[1]).pathname).filter((path) => path.startsWith('/gallery/') && path !== '/gallery/');
+  assert(paths.length > 0, 'no gallery sub-pages in the sitemap');
+  const story = paths.find((path) => path.startsWith('/gallery/stories/'));
+  for (const path of [paths.find((p) => !p.startsWith('/gallery/stories/')), story].filter(Boolean)) {
+    await lightVisitor(page);
+    await open(page, path);
+    assert((await theme(page)) === 'dark', `${path} is ${await theme(page)}, expected dark`);
+  }
+});
+
+check('darkroom-two-rows', async (page) => {
+  await open(page, '/gallery/');
+  const region = page.locator('[data-frame-scroll]:visible').first();
+  assert((await region.count()) === 1, 'no scrollable frame region in the open folder');
+  const metrics = await region.evaluate((el) => {
+    const tops = [...new Set([...el.querySelectorAll('[data-frame]')].map((frame) => Math.round(frame.getBoundingClientRect().top)))];
+    return { tops: tops.length, pitch: tops.length > 1 ? tops[1] - tops[0] : 0, height: el.clientHeight, content: el.scrollHeight };
+  });
+  assert(metrics.tops > 2, `this check needs a folder with more than two rows, the open folder has ${metrics.tops}`);
+  assert(metrics.height <= metrics.pitch * 2 + 4, `the frame region is ${metrics.height}px tall, two rows are ${metrics.pitch * 2}px`);
+  assert(metrics.content > metrics.height, 'the frame region does not scroll');
+  const hint = page.locator('[data-scroll-hint]:visible').first();
+  assert((await hint.count()) === 1, 'no hint that the frames scroll');
+  assert(/scroll/i.test(await hint.textContent()), 'the scroll hint does not say scroll');
+  await region.evaluate((el) => { el.scrollTop = el.scrollHeight; el.dispatchEvent(new Event('scroll')); });
+  await page.waitForFunction(() => getComputedStyle(document.querySelector('[data-scroll-hint]')).opacity === '0', undefined, { timeout: 2000 });
+});
+
+check('darkroom-folder', async (page) => {
+  const { readdir } = await import('node:fs/promises');
+  const dirs = (await readdir(new URL('../../content/gallery/', import.meta.url), { withFileTypes: true })).filter((entry) => entry.isDirectory() && entry.name !== 'stories');
+  await open(page, '/gallery/');
+  let checked = 0;
+  for (const dir of dirs) {
+    let gallery;
+    try {
+      gallery = await readContent(`content/gallery/${dir.name}/gallery.json`);
+    } catch {
+      continue;
+    }
+    const folder = page.locator(`[data-folder="${gallery.directory}"]`);
+    assert((await folder.count()) === 1, `no folder button for ${gallery.directory}`);
+    await folder.click();
+    const frames = await page.locator(`[data-folder-panel="${gallery.directory}"]:not([hidden]) [data-frame]`).count();
+    assert(frames === gallery.images.length, `${gallery.directory} lists ${frames} frames, gallery.json has ${gallery.images.length}`);
+    const count = Number((await folder.locator('[data-folder-count]').textContent()).trim());
+    assert(count === gallery.images.length, `${gallery.directory} folder count is ${count}, gallery.json has ${gallery.images.length}`);
+    checked++;
+  }
+  assert(checked > 0, 'no gallery folders were checked');
+  const frame = page.locator('[data-folder-panel]:not([hidden]) [data-frame]').first();
+  await frame.click();
+  const status = (await page.locator('[data-selected-frame]').textContent()).trim();
+  assert(status.length > 10, 'selecting a frame shows nothing in the status bar');
+});
+
+check('library-empty', async (page) => {
+  const books = await readContent('content/library/books.json');
+  assert(Array.isArray(books), 'books.json is not a list');
+  await open(page, '/library/');
+  const text = await page.locator('main').innerText();
+  assert(!/undefined|null/.test(text), 'library page text has a placeholder word');
+  if (books.length === 0) {
+    const empty = page.locator('[data-library-empty]');
+    assert((await empty.count()) === 1, 'no empty-state message for the book list');
+    assert((await empty.textContent()).trim().length > 10, 'the empty-state message is blank');
+    return;
+  }
+  assert((await page.locator('[data-library-empty]').count()) === 0, 'an empty-state message shows beside books');
+  const shown = await page.locator('[data-books] .book').count();
+  assert(shown === books.length, `${shown} books show, books.json has ${books.length}`);
+  // The status chips filter in place.
+  await page.locator('[data-status-filter] button[data-status="read"]').click();
+  const read = await page.locator('[data-books] .book:not([hidden])').count();
+  assert(read === books.filter((book) => book.status === 'read').length, `${read} books show under Read, expected ${books.filter((book) => book.status === 'read').length}`);
+});
+
+check('library-quotes', async (page) => {
+  await open(page, '/library/');
+  const hrefs = await page.locator('main a').evaluateAll((els) => els.map((el) => el.getAttribute('href')));
+  assert(hrefs.includes('/reads/'), 'the Library does not link to /reads/');
+  const quotes = await page.locator('[data-library-quotes] blockquote').count();
+  assert(quotes >= 3, `expected at least 3 quotes under the books, found ${quotes}`);
+  await open(page, '/reads/');
+  assert((await page.locator('a[data-reads-back][href="/library/"]').count()) === 1, 'the Reads page has no back link to the Library');
+});
+
+check('colophon-facts', async (page) => {
+  const facts = await readContent('content/about/colophon-facts.json');
+  assert(facts.length >= 6, `expected the stack facts, found ${facts.length}`);
+  await open(page, '/colophon/');
+  const text = await page.locator('main').innerText();
+  // Labels are set in capitals by CSS, and innerText returns them that way.
+  const missing = facts.filter((fact) => !text.includes(fact.value) || !text.toLowerCase().includes(fact.label.toLowerCase()));
+  assert(missing.length === 0, `colophon lacks ${missing.map((fact) => fact.label)}`);
+  const log = page.locator('[data-changelog] li, [data-changelog-empty]');
+  assert((await log.count()) >= 1, 'the changelog shows neither entries nor an empty state');
+  assert(!/undefined|null/.test(text), 'colophon text has a placeholder word');
+});
+
+check('colophon-writeup', async (page) => {
+  const copy = (await readContent('content/about/page-copy.json')).find((entry) => entry.id === 'colophon');
+  assert(copy.heading && Array.isArray(copy.body) && copy.body.length >= 3, 'page-copy.json has no write-up (heading and at least three paragraphs) for the colophon');
+  await open(page, '/colophon/');
+  const heading = await page.locator('main h2', { hasText: copy.heading }).count();
+  assert(heading === 1, `expected one "${copy.heading}" heading, found ${heading}`);
+  const paragraphs = (await page.locator('[data-colophon-writeup] p').allTextContents()).map((text) => text.trim());
+  assert(JSON.stringify(paragraphs) === JSON.stringify(copy.body), `the write-up paragraphs differ from page-copy.json: ${JSON.stringify(paragraphs)}`);
+});
+
+check('contact-intent', async (page) => {
+  const intents = await readContent('content/about/contact-intents.json');
+  assert(intents.length === 4, `expected four intents in contact-intents.json, found ${intents.length}`);
+  await open(page, '/contact/?intent=work');
+  const radios = await page.locator('[role="radio"]').evaluateAll((els) => els.map((el) => ({ label: el.querySelector('.subject-label')?.textContent.trim(), checked: el.getAttribute('aria-checked') })));
+  assert(radios.length === 4, `expected 4 radios, found ${radios.length}`);
+  const work = intents.find((intent) => intent.id === 'work');
+  const checked = radios.filter((radio) => radio.checked === 'true');
+  assert(checked.length === 1 && checked[0].label === work.label, `checked radio is ${JSON.stringify(checked)}, expected "${work.label}"`);
+  for (const id of ['hire', 'writing', 'hello']) {
+    await open(page, `/contact/?intent=${id}`);
+    const label = await page.locator('[role="radio"][aria-checked="true"] .subject-label').textContent();
+    assert(label.trim() === intents.find((intent) => intent.id === id).label, `?intent=${id} selected "${label.trim()}"`);
+  }
+  await open(page, '/contact/?intent=nonsense');
+  assert((await page.locator('[role="radio"][aria-checked="true"]').count()) === 0, 'an unknown intent selected a radio');
+  await open(page, '/contact/');
+  assert((await page.locator('[role="radio"][aria-checked="true"]').count()) === 0, 'no intent should be preselected');
+});
+
+check('search-types', async (page) => {
+  await open(page, '/search/?q=worker');
+  await page.waitForSelector('[data-result]', { timeout: 8000 });
+  const types = await page.locator('[data-result] [data-result-type]').allTextContents();
+  assert(types.length > 0 && types.every((type) => type.trim().length > 0), 'results have no type labels');
+  assert(types.some((type) => /essay/i.test(type)), `no essay result for "worker": ${[...new Set(types)]}`);
+  assert((await page.locator('[data-result] mark').count()) >= 1, 'no matched word is marked');
+  const marked = (await page.locator('[data-result] mark').allTextContents()).every((text) => /worker/i.test(text));
+  assert(marked, 'a <mark> holds text that is not the query');
+  // The chips narrow the list by type.
+  const chips = page.locator('[data-search-types] button');
+  assert((await chips.count()) >= 3, 'expected type chips');
+  const all = await page.locator('[data-result]:not([hidden])').count();
+  await page.locator('[data-search-types] button[data-type="quote"]').click();
+  const quotes = await page.locator('[data-result]:not([hidden])').count();
+  assert(quotes < all, `the Quotes chip did not narrow ${all} results (${quotes})`);
+  const stillShown = await page.locator('[data-result]:not([hidden]) [data-result-type]').allTextContents();
+  assert(stillShown.every((type) => /quote/i.test(type)), `non-quote results remain: ${[...new Set(stillShown)]}`);
+});
+
+check('search-empty', async (page) => {
+  await open(page, '/search/?q=zzzxqwv');
+  await page.waitForSelector('[data-no-results]:not([hidden])', { timeout: 8000 });
+  assert((await page.locator('[data-result]').count()) === 0, 'a nonsense query returned results');
+  const text = await page.locator('main').innerText();
+  assert(!/undefined|null/.test(text), 'search page text has a placeholder word');
+});
+
+check('about-statement-beliefs', async (page) => {
+  const { beliefs, statement } = (await readContent('content/about/profile.json')).data;
+  assert(typeof statement === 'string' && statement.length > 0, 'profile.json has no statement for the About headline');
+  assert(Array.isArray(beliefs) && beliefs.length === 3, `the About design shows three beliefs, profile.json has ${beliefs?.length ?? 0}`);
+  await open(page, '/about/');
+  assert((await page.locator('h1').count()) === 1, 'expected one <h1>');
+  assert((await page.locator('h1').textContent()).trim() === statement, 'the About <h1> is not the statement in profile.json');
+  const titles = await page.locator('main .belief-title').allTextContents();
+  assert(JSON.stringify(titles.map((t) => t.trim())) === JSON.stringify(beliefs.map((b) => b.title)), `belief titles render as ${JSON.stringify(titles)}`);
+  const heading = await page.locator('main h2').allTextContents();
+  assert(heading.some((text) => /hold to/i.test(text)), `no "What I hold to" heading: ${heading}`);
+  const empty = await page.locator('main section').evaluateAll((els) => els.filter((el) => el.querySelector('h2, h3') && el.textContent.replace(/\s+/g, ' ').trim().length < 20).length);
+  assert(empty === 0, `${empty} sections hold only a heading`);
+});
+
+check('career-scope-impact', async (page) => {
+  const { experience } = (await readContent('content/about/profile.json')).data;
+  const withScope = experience.flatMap((job) => job.positions).filter((position) => position.scope || position.impact);
+  await open(page, '/career/');
+  const rendered = await page.locator('[data-scope-impact]').count();
+  assert(rendered === withScope.length, `${rendered} scope/impact blocks render, profile.json has ${withScope.length} positions with them`);
+  const current = experience[0].positions[0];
+  assert(current.scope && current.impact, 'the current role has no scope and impact in profile.json');
+  const focus = (await page.locator('.role-company').textContent()).trim();
+  assert(current.focus && focus.endsWith(current.focus), `the current role line is "${focus}", expected it to end with "${current.focus}"`);
+  const text = await page.locator('main').innerText();
+  assert(!/undefined|null/.test(text), 'career text has a placeholder word');
+});
+
+check('404-dots', async (page) => {
+  const copy = (await readContent('content/about/not-found.json'))[0];
+  await open(page, '/404.html');
+  assert((await page.locator('#game-dot').count()) === 1, 'the catch-the-dot game is gone');
+  assert((await page.locator('h1').count()) === 1, 'expected one <h1>');
+  assert((await page.locator('h1').textContent()).trim() === copy.heading, `<h1> is "${(await page.locator('h1').textContent()).trim()}", expected "${copy.heading}"`);
+  assert((await page.locator('[data-not-found-text]').textContent().catch(() => '')).trim() === copy.text, 'the 404 text is not the text in not-found.json');
+  const text = await page.locator('main').innerText();
+  assert(!/\p{Extended_Pictographic}/u.test(text), 'the 404 page shows an emoji');
+  // The way in is shown at once, not after an idle wait.
+  assert(await page.locator('#game-prompt').evaluate((el) => getComputedStyle(el).opacity === '1' && el.getBoundingClientRect().width > 0), 'the "arrow keys" prompt is not visible on arrival');
+  assert(/arrow key/i.test(await page.locator('#game-prompt').textContent()), 'the game prompt does not mention the arrow key');
+  await page.keyboard.press('ArrowRight');
+  await page.waitForFunction(() => document.getElementById('game-area')?.classList.contains('active'), undefined, { timeout: 2000 });
+});
+
+/** Every path in the sitemap. */
+const sitemapPaths = async () => {
+  const xml = await (await fetch(url('/sitemap-0.xml'))).text();
+  return [...xml.matchAll(/<loc>\s*([^<\s]+)\s*<\/loc>/g)].map((match) => new URL(match[1]).pathname);
+};
+
+check('routes-in-feeds', async () => {
+  const paths = await sitemapPaths();
+  const llms = await (await fetch(url('/llms.txt'))).text();
+  for (const route of ['/library/', '/patterns/', '/colophon/']) {
+    assert(paths.includes(route), `${route} is not in the sitemap`);
+    assert(llms.includes(route), `${route} is not in llms.txt`);
+  }
+  const rss = await (await fetch(url('/rss.xml'))).text();
+  assert(rss.includes('/bits/'), 'rss.xml has no notes');
+  const patterns = (await readdir(new URL('../../content/patterns/', import.meta.url))).filter((name) => /\.mdx?$/.test(name));
+  if (patterns.length > 0) assert(rss.includes('/patterns/'), 'rss.xml leaves out the patterns that exist');
+});
+
+check('no-orphan-fonts', async () => {
+  const config = await readFile(new URL('../../astro.config.mjs', import.meta.url), 'utf8');
+  const variables = [...config.matchAll(/cssVariable:\s*"(--font-[a-z0-9-]+)"/g)].map((match) => match[1]);
+  assert(variables.length > 0, 'no fonts in astro.config.mjs');
+  const files = [];
+  const walk = async (dir) => {
+    for (const entry of await readdir(dir, { withFileTypes: true })) {
+      const path = join(dir, entry.name);
+      if (entry.isDirectory()) await walk(path);
+      else if (/\.(astro|css|ts|js|mjs)$/.test(entry.name)) files.push(path);
+    }
+  };
+  await walk(new URL('../../src/', import.meta.url).pathname);
+  const sources = (await Promise.all(files.map((file) => readFile(file, 'utf8')))).join('\n');
+  const orphans = variables.filter((variable) => !sources.includes(`var(${variable}`));
+  assert(orphans.length === 0, `fonts loaded but never used: ${orphans}`);
+});
+
+check('mobile-no-hscroll', async (page) => {
+  await page.setViewportSize({ width: 390, height: 800 });
+  const failures = [];
+  for (const path of await sitemapPaths()) {
+    await page.goto(url(path), { waitUntil: 'load' });
+    await page.waitForTimeout(150);
+    // The page clips overflow on body, so scrollWidth stays small even when content runs off the edge. Look for
+    // elements that end past the viewport and are not inside a box that scrolls or clips them on purpose.
+    const { scrollWidth, innerWidth, stray } = await page.evaluate(() => {
+      const width = window.innerWidth;
+      // A scroller is on purpose. A box that clips (hidden or clip) is on purpose only when it sits inside the page:
+      // one that reaches the viewport edge hides whatever runs past it, which is how an overflow went unseen before.
+      const clipped = (el) => {
+        for (let node = el.parentElement; node && node !== document.body && node !== document.documentElement; node = node.parentElement) {
+          const overflowX = getComputedStyle(node).overflowX;
+          if (['auto', 'scroll'].includes(overflowX)) return true;
+          if (['hidden', 'clip'].includes(overflowX) && node.getBoundingClientRect().right < width - 1) return true;
+        }
+        return false;
+      };
+      const stray = [...document.querySelectorAll('main *, header *, footer *')]
+        .filter((el) => {
+          const style = getComputedStyle(el);
+          if (style.position === 'fixed' || style.display === 'none' || style.visibility === 'hidden') return false;
+          const box = el.getBoundingClientRect();
+          return box.width > 0 && box.right > width + 1 && !clipped(el);
+        })
+        .slice(0, 3)
+        .map((el) => `${el.tagName.toLowerCase()}.${String(el.className).split(' ')[0]}`);
+      return { scrollWidth: document.documentElement.scrollWidth, innerWidth: width, stray };
+    });
+    if (scrollWidth > innerWidth) failures.push(`${path} (${scrollWidth} > ${innerWidth})`);
+    else if (stray.length > 0) failures.push(`${path} (${stray.join(', ')})`);
+  }
+  assert(failures.length === 0, `${failures.length} pages scroll sideways at 390px: ${failures.slice(0, 6).join(', ')}`);
+});
+
+check('dark-contrast', async (page) => {
+  const failures = [];
+  for (const path of ['/', '/gallery/', '/bits/', '/articles/', '/projects/', '/library/', '/search/', '/career/']) {
+    await page.goto(url(path), { waitUntil: 'load' });
+    await page.evaluate(() => {
+      sessionStorage.setItem('gallery-manual-override', 'true');
+      document.documentElement.setAttribute('data-theme', 'dark');
+    });
+    await page.waitForTimeout(700);
+    const { violations } = await new AxeBuilder({ page }).withTags(['wcag2aa']).options({ runOnly: ['color-contrast'] }).analyze();
+    for (const violation of violations) failures.push(`${path}: ${violation.nodes.length} nodes, e.g. ${violation.nodes[0].target.join(' ')}`);
+  }
+  assert(failures.length === 0, `dark-theme contrast failures: ${failures.join('; ')}`);
+});
+
+check('search-slash-keeps-query', async (page) => {
+  await open(page, '/search/?q=worker');
+  await page.waitForSelector('[data-result]');
+  await page.locator('[data-result] a').first().focus();
+  await page.keyboard.press('/');
+  await page.waitForTimeout(400);
+  assert(page.url().includes('q=worker'), `pressing / changed the URL to ${page.url()}`);
+  assert((await page.locator('#search-input').inputValue()) === 'worker', 'pressing / cleared the query');
+  await page.keyboard.press('Escape');
+  await page.locator('[data-result] a').first().focus();
+  await page.keyboard.press('Control+k');
+  await page.waitForTimeout(400);
+  assert(page.url().includes('q=worker'), `Ctrl+K changed the URL to ${page.url()}`);
+});
+
+check('search-shows-all', async (page) => {
+  await open(page, '/search/?q=e');
+  await page.waitForSelector('[data-result]');
+  const info = (await page.locator('[data-results-info]').textContent()).match(/(\d+) results?/);
+  assert(info, 'no result count in the status line');
+  const rendered = await page.locator('[data-result]').count();
+  assert(rendered === Number(info[1]), `status says ${info[1]} results, ${rendered} are rendered`);
+});
+
+check('search-a11y', async (page) => {
+  await open(page, '/search/');
+  assert((await page.locator('h1').count()) === 1, `expected one <h1> on /search/, found ${await page.locator('h1').count()}`);
+  await open(page, '/search/?q=zzzxqwv');
+  await page.waitForSelector('[data-no-results]:not([hidden])');
+  const live = await page.locator('[data-results-info]').textContent();
+  assert(/nothing|no results/i.test(live), `the live status line says "${live.trim()}" for a search with no results`);
+});
+
+check('mobile-menu-resize', async (page) => {
+  await page.setViewportSize({ width: 390, height: 800 });
+  await open(page, '/');
+  const button = page.locator('[data-mobile-menu-toggle]');
+  await button.click();
+  assert((await button.getAttribute('aria-label')) === 'Close menu', `the toggle reads "${await button.getAttribute('aria-label')}" while the menu is open`);
+  // Tab must be able to reach the toggle that closes the menu.
+  const reached = new Set();
+  for (let i = 0; i < 14; i++) {
+    await page.keyboard.press('Tab');
+    reached.add(await page.evaluate(() => document.activeElement?.hasAttribute('data-mobile-menu-toggle') ? 'toggle' : 'other'));
+  }
+  assert(reached.has('toggle'), 'the toggle is outside the focus trap: Tab never reaches it');
+  await page.setViewportSize({ width: 1200, height: 800 });
+  await page.waitForTimeout(300);
+  const state = await page.evaluate(() => ({
+    open: document.querySelector('[data-mobile-menu]').classList.contains('open'),
+    overflow: document.body.style.overflow,
+    inert: document.querySelector('#main-content').hasAttribute('inert'),
+  }));
+  assert(!state.open && state.overflow === '' && !state.inert, `the menu is still locking the page after growing to 1200px: ${JSON.stringify(state)}`);
+});
+
+check('darkroom-reentry', async (page) => {
+  await lightVisitor(page);
+  await open(page, '/gallery/');
+  await page.locator('[data-darkroom-switch]').click();
+  await page.waitForFunction(() => document.documentElement.getAttribute('data-theme') === 'light', undefined, { timeout: 3000 });
+  // Client-side navigation out and back in: the visitor's choice for this visit stands.
+  await page.locator('header a[href="/bits/"]').first().click();
+  await page.waitForURL('**/bits/');
+  await page.locator('header a[href="/gallery/"]').first().click();
+  await page.waitForURL('**/gallery/');
+  await page.waitForTimeout(400);
+  assert((await theme(page)) === 'light', `coming back to the Darkroom after choosing light gives ${await theme(page)}`);
+});
+
+check('patterns-room', async (page) => {
+  await open(page, '/patterns/');
+  const current = await page.locator('header nav a[aria-current="page"]').allTextContents();
+  assert(current.map((t) => t.trim()).join() === 'Bench', `the Patterns page marks ${current} (the spec puts Patterns on the Bench)`);
+  await open(page, '/projects/');
+  assert((await page.locator('main a[href="/patterns/"]').count()) >= 1, 'the Bench page does not link to /patterns/');
+});
+
+check('colophon-source', async (page) => {
+  await open(page, '/colophon/');
+  const hrefs = await page.locator('main a').evaluateAll((els) => els.map((el) => el.getAttribute('href')));
+  assert(hrefs.some((href) => href === 'https://github.com/rishichawda/rishikc.com'), 'the Colophon does not link to the site source');
+});
+
+check('labels-in-data', async () => {
+  const files = ['src/components/landing/stream.astro', 'src/components/shell/tended_strip.astro', 'src/pages/bits/index.astro', 'src/pages/library.astro', 'src/pages/index.astro', 'src/pages/projects.astro'];
+  const offenders = [];
+  for (const file of files) {
+    const text = await readFile(new URL(`../../${file}`, import.meta.url), 'utf8');
+    if (/KIND_LABELS|STATUS_LABELS|monthNames|label: "(Role|Team|Before|Open source|Pull requests|Commits|Repositories|Years on GitHub)"/.test(text)) offenders.push(file);
+  }
+  assert(offenders.length === 0, `label tables still in source: ${offenders}`);
+});
+
+const onlyIndex = process.argv.indexOf('--only');
+const only = onlyIndex === -1 ? undefined : process.argv[onlyIndex + 1];
+if (onlyIndex !== -1 && !only) {
+  console.error('--only needs a check name');
+  process.exit(2);
+}
+const selected = only ? checks.filter((c) => c.name === only) : checks;
+if (selected.length === 0) {
+  console.error(`No check named "${only}". Known checks: ${checks.map((c) => c.name).join(', ')}`);
+  process.exit(2);
+}
+
+const browser = await chromium.launch({ channel: 'chrome' });
+let failed = 0;
+try {
+  for (const { name, fn, contextOptions } of selected) {
+    const context = await browser.newContext(contextOptions);
+    const page = await context.newPage();
+    try {
+      await fn(page);
+      console.log(`PASS ${name}`);
+    } catch (error) {
+      failed += 1;
+      console.log(`FAIL ${name}: ${error instanceof Error ? error.message : error}`);
+    } finally {
+      await context.close();
+    }
+  }
+} finally {
+  await browser.close();
+}
+process.exit(failed > 0 ? 1 : 0);
