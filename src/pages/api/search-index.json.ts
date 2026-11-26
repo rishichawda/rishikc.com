@@ -1,88 +1,83 @@
 import type { APIRoute } from "astro";
 import { getCollection } from "astro:content";
-import { getImage } from "astro:assets";
+import { entriesOf } from "../../utils/recentlyTended";
+import type { SearchItem } from "../../utils/search";
 
-// Search results show article banners 240px wide. Twice that width covers high-density screens.
-const SEARCH_THUMB_WIDTH = 480;
+const searchable = (...parts: (string | undefined)[]) => parts.filter(Boolean).join(" ").toLowerCase();
 
 export const GET: APIRoute = async () => {
-    const allArticles = await getCollection("articles");
-    const allBits = await getCollection("bits");
-    const allGallery = await getCollection("gallery");
-    const allQuotes = await getCollection("quotes");
+    const [articles, bits, patterns, books, galleries, quoteEntry] = await Promise.all([
+        getCollection("articles"),
+        getCollection("bits"),
+        entriesOf("patterns"),
+        getCollection("library"),
+        getCollection("gallery"),
+        getCollection("quotes"),
+    ]);
+    const quotes = (quoteEntry.find((entry) => entry.id === "quotes")?.data ?? []) as unknown as { quote: string; info?: string }[];
 
-    const searchIndex = {
-        articles: await Promise.all(allArticles.map(async (article) => ({
+    const items: SearchItem[] = [
+        ...articles.map((article): SearchItem => ({
+            type: "essay",
             title: article.data.title,
             description: article.data.description,
-            tags: article.data.tags || [],
-            path: article.data.path,
+            href: article.data.path,
             date: article.data.date.toISOString(),
-            hero_image: {
-                src: (await getImage({ src: article.data.hero_image, width: SEARCH_THUMB_WIDTH, format: "webp" })).src,
-            },
-            hero_image_alt: article.data.hero_image_alt || article.data.title,
-            searchableContent: [
+            tags: article.data.tags || [],
+            searchableContent: searchable(
                 article.data.title,
                 article.data.description,
                 article.data.subtitle,
                 article.data.keywords,
                 article.data.tags.join(" "),
                 article.data.category,
-            ]
-                .filter(Boolean)
-                .join(" ")
-                .toLowerCase(),
-        }))),
-        bits: allBits.map((bit) => ({
+            ),
+        })),
+        ...bits.map((bit): SearchItem => ({
+            type: bit.data.kind === "link" ? "link" : "note",
             title: bit.data.title,
             description: bit.data.description,
-            tags: bit.data.tags || [],
-            path: bit.data.path,
+            href: bit.data.path,
             date: bit.data.date.toISOString(),
-            searchableContent: [
-                bit.data.title,
-                bit.data.description,
-                bit.data.tags?.join(" "),
-            ]
-                .filter(Boolean)
-                .join(" ")
-                .toLowerCase(),
+            tags: bit.data.tags || [],
+            searchableContent: searchable(bit.data.title, bit.data.description, bit.data.tags?.join(" "), bit.data.link?.title, bit.data.link?.author),
         })),
-        gallery: allGallery.map((gallery) => ({
+        ...patterns.map((pattern): SearchItem => ({
+            type: "pattern",
+            title: pattern.data.title,
+            description: pattern.data.description ?? "",
+            href: pattern.data.path,
+            date: pattern.data.date.toISOString(),
+            tags: pattern.data.tags || [],
+            searchableContent: searchable(pattern.data.title, pattern.data.description, pattern.data.tags?.join(" ")),
+        })),
+        ...books.map((book): SearchItem => ({
+            type: "book",
+            title: book.data.title,
+            description: [book.data.author, book.data.take].filter(Boolean).join(". "),
+            href: "/library/",
+            tags: [],
+            searchableContent: searchable(book.data.title, book.data.author, book.data.take),
+        })),
+        ...galleries.map((gallery): SearchItem => ({
+            type: "photo",
             title: gallery.data.title,
-            description: gallery.data.description || "",
-            location: gallery.data.location || "",
+            description: [gallery.data.description, gallery.data.location, `${gallery.data.images?.length || 0} photos`].filter(Boolean).join(" · "),
+            href: gallery.data.path,
             tags: gallery.data.tags || [],
-            directory: gallery.data.directory,
-            featured_image: gallery.data.featured_image,
-            featured_image_alt:
-                gallery.data.featured_image_alt || gallery.data.title,
-            images_count: gallery.data.images?.length || 0,
-            searchableContent: [
-                gallery.data.title,
-                gallery.data.description,
-                gallery.data.location,
-                gallery.data.tags?.join(" "),
-                gallery.data.directory,
-            ]
-                .filter(Boolean)
-                .join(" ")
-                .toLowerCase(),
+            searchableContent: searchable(gallery.data.title, gallery.data.description, gallery.data.location, gallery.data.tags?.join(" "), gallery.data.directory),
         })),
-        quotes: allQuotes[1]?.data
-            ? allQuotes[1].data.map((quote: any) => ({
-                  quote: quote.quote,
-                  info: quote.info || "",
-                  searchableContent: [quote.quote, quote.info]
-                      .filter(Boolean)
-                      .join(" ")
-                      .toLowerCase(),
-              }))
-            : [],
-    };
+        ...(Array.isArray(quotes) ? quotes : []).map((quote): SearchItem => ({
+            type: "quote",
+            title: quote.quote,
+            description: quote.info || "",
+            href: "/reads/",
+            tags: [],
+            searchableContent: searchable(quote.quote, quote.info),
+        })),
+    ];
 
-    return new Response(JSON.stringify(searchIndex), {
+    return new Response(JSON.stringify({ items }), {
         headers: {
             "Content-Type": "application/json",
             "Cache-Control": "public, max-age=3600",

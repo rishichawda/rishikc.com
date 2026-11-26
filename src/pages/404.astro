@@ -1,5 +1,5 @@
 ---
-import { getCollection } from "astro:content";
+import { getCollection, getEntry } from "astro:content";
 import BaseLayout from "../layouts/base_layout.astro";
 
 const page_info = {
@@ -10,6 +10,13 @@ const page_info = {
     noindex: true,
 };
 
+const copy = (await getEntry("notFound", "copy"))?.data;
+const rooms = (await getCollection("rooms")).map((room) => ({ id: room.id, ...room.data })).sort((a, b) => a.order - b.order);
+// Three rooms and the search page: where a lost visitor is most likely to want to go.
+const tryLinks = [
+    ...["essays", "notebook", "darkroom"].map((id) => rooms.find((room) => room.id === id)).filter((room): room is NonNullable<typeof room> => Boolean(room)),
+    { label: "Search", href: "/search/", blurb: "find anything" },
+];
 const allArticles = await getCollection("articles");
 const latestArticle = allArticles.sort(
     (a, b) => b.data.date.getTime() - a.data.date.getTime(),
@@ -27,10 +34,18 @@ function formatDate(date: Date): string {
 
 <BaseLayout page_info={page_info}>
     <div class="not-found">
-        <div class="content" data-reveal>
-                <!-- Mini-game prompt (appears after 5s idle) -->
-                <div id="game-prompt" class="game-prompt" aria-hidden="true">
-                    <p class="game-prompt-text">Bored? Try pressing the arrow keys...</p>
+        <div class="content">
+            <div class="text">
+                <h1 class="heading">{copy?.heading ?? "Page not found"}</h1>
+                <span class="watermark" aria-hidden="true">404</span>
+                <p class="subtext" data-not-found-text>{copy?.text}</p>
+            </div>
+
+            <div class="play">
+                <span class="rest-dot" aria-hidden="true"></span>
+                <!-- Mini-game prompt: shown from the start; an arrow key starts the game. -->
+                <div id="game-prompt" class="game-prompt">
+                    <p class="game-prompt-text">Press an arrow key to play</p>
                 </div>
                 <!-- Catch the Dot game area -->
                 <div id="game-area" class="game-area" aria-hidden="true">
@@ -40,97 +55,50 @@ function formatDate(date: Date): string {
                     <button id="game-dismiss" class="game-dismiss">I'd rather search</button>
                 </div>
                 <div id="game-win" class="game-win pb-4" aria-hidden="true">
-                    <p>Nice reflexes! Now go read an article 😄</p>
+                    <p>Nice reflexes! Now go read an essay.</p>
                     <a href={latestArticle?.data.path || "/articles/"} class="pill">Read it →</a>
                 </div>
-
-            <span class="watermark">404</span>
-            <h1 class="heading">Page not found</h1>
-            <p class="subtext">The page you're looking for doesn't exist or has been moved. Try searching or explore one of the sections below.</p>
-
-            <nav class="quick-links" aria-label="Quick navigation">
-                <a href="/" class="pill">Home</a>
-                <a href="/articles/" class="pill">Articles</a>
-                <a href="/gallery/" class="pill">Gallery</a>
-                <a href="/projects/" class="pill">Projects</a>
-                <a href="/contact/" class="pill">Contact</a>
-            </nav>
-
-            <form class="search-form" action="/search/" method="get">
-                <input
-                    type="text"
-                    name="q"
-                    placeholder="Search for something..."
-                    class="search-input"
-                    aria-label="Search"
-                />
-            </form>
-
-            {latestArticle && (
-                <div class="latest-article">
-                    <span class="latest-label">Latest from the blog:</span>
-                    <a href={latestArticle.data.path} class="latest-link">{latestArticle.data.title}</a>
-                    <span class="latest-meta">
-                        {formatDate(latestArticle.data.date)}
-                        {latestArticle.data.minutesRead && ` · ${latestArticle.data.minutesRead}`}
-                    </span>
-                </div>
-            )}
+            </div>
         </div>
+
+        <nav class="try" aria-label="Try one of these">
+            <p class="try-label">Try one of these</p>
+            <ul class="try-list">
+                {tryLinks.map((link) => (
+                    <li>
+                        <a href={link.href} class="try-link">
+                            <span class="try-title">{link.label}</span>
+                            <span class="try-blurb">{link.blurb}</span>
+                        </a>
+                    </li>
+                ))}
+            </ul>
+        </nav>
     </div>
 </BaseLayout>
 
 <style>
     .not-found {
-        display: flex;
         align-items: center;
         justify-content: center;
-        min-height: calc(100vh - var(--nav-height, 72px) - 200px);
-        padding: var(--space-10) var(--space-6);
     }
     .content {
-        max-width: 560px;
-        text-align: center;
         position: relative;
     }
     .watermark {
-        font-family: var(--font-display);
-        font-size: 96px;
-        font-weight: 700;
-        color: var(--color-brand);
-        line-height: 1;
         display: block;
         margin-bottom: var(--space-4);
     }
-    .heading {
-        font-family: var(--font-display);
-        font-size: var(--text-display);
-        font-weight: 700;
-        letter-spacing: -0.025em;
-        color: var(--color-text);
-        margin: 0 0 var(--space-4);
-    }
+    
     .subtext {
         font-family: var(--font-body);
-        font-size: var(--text-body-lg);
-        color: var(--color-text-secondary);
-        margin: 0 0 var(--space-8);
-        line-height: 1.6;
     }
-    .quick-links {
-        display: flex;
-        flex-wrap: wrap;
-        gap: var(--space-3);
-        justify-content: center;
-        margin-bottom: var(--space-8);
-    }
+    
     .pill {
-        font-family: var(--font-ui);
         font-size: 14px;
         padding: 8px 16px;
         border-radius: 9999px;
         background: var(--color-surface);
-        border: 1px solid var(--color-border);
         color: var(--color-text);
         text-decoration: none;
         font-weight: 500;
@@ -140,63 +108,16 @@ function formatDate(date: Date): string {
         background: var(--color-brand-lighter);
         color: var(--color-brand);
     }
-    .search-form {
-        margin-bottom: var(--space-8);
-    }
-    .search-input {
-        width: 100%;
-        max-width: 400px;
-        padding: 12px 16px;
-        font-family: var(--font-body);
-        font-size: var(--text-body);
-        color: var(--color-text);
-        background: var(--color-surface);
-        border: 1px solid var(--color-border);
-        border-radius: 12px;
-        outline: none;
-        transition: border-color 200ms, box-shadow 200ms;
-    }
-    .search-input::placeholder {
-        color: var(--color-text-muted);
-    }
-    .search-input:focus {
-        border-color: var(--color-brand);
-        box-shadow: 0 0 0 3px var(--color-brand-lighter);
-    }
-    .latest-article {
-        display: flex;
-        flex-direction: column;
-        gap: var(--space-1);
-        align-items: center;
-    }
-    .latest-label {
-        font-family: var(--font-mono);
-        font-size: var(--text-caption);
-        color: var(--color-text-muted);
-    }
-    .latest-link {
-        font-family: var(--font-body);
-        font-size: var(--text-body);
-        color: var(--color-text);
-        text-decoration: none;
-        font-weight: 500;
-        transition: color 200ms;
-    }
-    .latest-link:hover { color: var(--color-brand); }
-    .latest-meta {
-        font-family: var(--font-mono);
-        font-size: var(--text-caption);
-        color: var(--color-text-tertiary);
-    }
 
     /* Game prompt */
     .game-prompt {
-        margin-top: var(--space-6);
-        opacity: 0;
+        position: absolute;
+        left: 18px;
+        bottom: 14px;
+        margin: 0;
         transition: opacity 300ms ease;
-        margin-bottom: var(--space-6);
     }
-    .game-prompt.visible { opacity: 1; }
+    .game-prompt.is-hidden { opacity: 0; pointer-events: none; }
     .game-prompt-text {
         font-family: var(--font-mono);
         font-size: var(--text-caption);
@@ -284,6 +205,175 @@ function formatDate(date: Date): string {
     @media (max-width: 767px) {
         .game-prompt, .game-area, .game-win { display: none !important; }
     }
+
+    /* Bench Notes look: a big ink numeral, square pills, 2px rules. */
+    .watermark {
+        font-family: var(--font-display);
+    }
+    
+    .pill, .game-dismiss {
+        border-radius: 0;
+    }
+    .pill {
+        border: 2px solid var(--color-text);
+        font-family: var(--font-mono);
+        text-transform: uppercase;
+        letter-spacing: 0.04em;
+    }
+
+    /* Canvas layout: a huge numeral and the line on the left, the game's stage on the right, four ways out below. */
+    .not-found {
+        display: block;
+        max-width: var(--max-content);
+        min-height: 0;
+        margin: 0 auto;
+        padding: 72px var(--page-gutter) var(--space-12);
+    }
+    .content {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) minmax(0, 444px);
+        gap: 48px;
+        max-width: none;
+        text-align: left;
+    }
+    .heading {
+        margin: 0 0 8px;
+        font-family: var(--font-mono);
+        font-size: 13px;
+        font-weight: 400;
+        letter-spacing: 0.04em;
+        text-transform: uppercase;
+        color: var(--color-text-secondary);
+    }
+    .watermark {
+        font-size: clamp(140px, 22vw, 290px);
+        font-weight: 800;
+        letter-spacing: -0.06em;
+        color: var(--color-text);
+        line-height: 0.85;
+        margin: 8px 0 32px;
+    }
+    .subtext {
+        max-width: 24em;
+        margin: 0;
+        font-size: 26px;
+        font-weight: 700;
+        line-height: 1.2;
+        letter-spacing: -0.02em;
+        color: var(--color-text);
+    }
+    /* The stage: a hatched box with its resting dots; when the game starts, the game area takes the whole box. */
+    .play {
+        position: relative;
+        min-height: 440px;
+        border: 2px solid var(--color-text);
+        background: repeating-linear-gradient(135deg, transparent 0 9px, var(--color-border) 9px 10px);
+    }
+    .play::before,
+    .play::after,
+    .rest-dot {
+        content: "";
+        position: absolute;
+        width: 14px;
+        height: 14px;
+        border-radius: 50%;
+        background: var(--color-text);
+    }
+    .play::before {
+        top: 172px;
+        left: 70%;
+    }
+    .play::after {
+        top: 296px;
+        left: 36%;
+    }
+    .rest-dot {
+        top: 104px;
+        left: 20%;
+        background: var(--color-accent);
+    }
+    .play:has(.game-area.active)::before,
+    .play:has(.game-area.active)::after,
+    .play:has(.game-area.active) .rest-dot {
+        display: none;
+    }
+    .play .game-area {
+        height: 436px;
+        margin: 0;
+        border: 0;
+        border-radius: 0;
+        background: transparent;
+    }
+    .try {
+        margin-top: 56px;
+        padding-top: 28px;
+        border-top: 2px solid var(--color-text);
+    }
+    .try-label {
+        margin: 0 0 24px;
+        font-family: var(--font-mono);
+        font-size: 12px;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        color: var(--color-text-secondary);
+    }
+    .try-list {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
+        gap: 16px;
+        margin: 0;
+        padding: 0;
+        list-style: none;
+    }
+    .try-link {
+        display: block;
+        height: 100%;
+        padding: 18px 22px 20px;
+        border: 2px solid var(--color-text);
+        color: inherit;
+        text-decoration: none;
+    }
+    .try-title {
+        display: block;
+        font-size: 26px;
+        font-weight: 800;
+        letter-spacing: -0.02em;
+    }
+    .try-link:hover {
+        background: var(--color-text);
+        color: var(--color-bg);
+    }
+    .try-blurb {
+        display: block;
+        margin-top: 4px;
+        font-size: 16px;
+        color: var(--color-text-secondary);
+    }
+    .try-link:hover .try-blurb {
+        color: inherit;
+    }
+    @media (max-width: 899px) {
+        .content {
+            grid-template-columns: minmax(0, 1fr);
+        }
+        .play {
+            min-height: 200px;
+        }
+        .play::before {
+            top: 90px;
+            left: 70%;
+        }
+        .play::after {
+            top: 140px;
+            left: 36%;
+        }
+        .rest-dot {
+            top: 40px;
+        }
+        .play .game-area {
+            height: 196px;
+        }
+    }
 </style>
 
 <script>
@@ -301,7 +391,6 @@ function formatDate(date: Date): string {
 
         if (!prompt || !area || !player || !dot || !scoreEl || !dismissBtn || !winEl) return;
 
-        let idleTimer: number;
         let gameActive = false;
         let score = 0;
         let playerX = 120;
@@ -310,27 +399,9 @@ function formatDate(date: Date): string {
         const controller = new AbortController();
         const STEP = 12;
 
-        function resetIdleTimer() {
-            clearTimeout(idleTimer);
-            if (gameActive) return;
-            idleTimer = window.setTimeout(() => {
-                prompt.classList.add('visible');
-            }, 5000);
-        }
-
-        // Start idle detection
-        [
-            // 'mousemove',
-        'keydown',
-        // 'scroll',
-        'click'].forEach(evt => {
-            document.addEventListener(evt, resetIdleTimer, { passive: true, signal: controller.signal });
-        });
-        resetIdleTimer();
-
         function startGame() {
             gameActive = true;
-            prompt.classList.remove('visible');
+            prompt.classList.add('is-hidden');
             area.classList.add('active');
             area.setAttribute('aria-hidden', 'false');
             player.style.left = `${playerX}px`;
@@ -385,12 +456,12 @@ function formatDate(date: Date): string {
             clearInterval(dotDriftTimer);
             area.classList.remove('active');
             area.setAttribute('aria-hidden', 'true');
-            prompt.classList.remove('visible');
+            prompt.classList.remove('is-hidden');
             gameActive = false;
         }
 
         document.addEventListener('keydown', (e) => {
-            if (!area.classList.contains('active') && prompt.classList.contains('visible') && ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.key)) {
+            if (!gameActive && !winEl.classList.contains('visible') && ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.key)) {
                 e.preventDefault();
                 startGame();
                 return;
@@ -417,7 +488,6 @@ function formatDate(date: Date): string {
 
         document.addEventListener('astro:before-preparation', () => {
             controller.abort();
-            clearTimeout(idleTimer);
             clearInterval(dotDriftTimer);
         }, { once: true });
     });

@@ -16,7 +16,7 @@ const CATEGORY_ORDER = [
 const PAGES = [
   { title: 'Home', path: '/' },
   { title: 'About', path: '/about/' },
-  { title: 'Articles', path: '/articles/' },
+  { title: 'Essays', path: '/articles/' },
   { title: 'Career', path: '/career/' },
   { title: 'Projects', path: '/projects/' },
   { title: 'Gallery', path: '/gallery/' },
