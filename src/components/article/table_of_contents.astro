@@ -9,7 +9,7 @@ const { headings } = Astro.props;
 let filteredHeadings = headings.filter((heading) => heading.depth <= (headings.length > 10 ? 3 : 4));
 ---
 
-<div class="lg:sticky top-[4.5rem] py-6 max-w-xs hidden lg:block self-start" id="table-of-contents">
+<div class="lg:sticky hidden lg:flex self-start" id="table-of-contents" style="top: calc(var(--nav-height) + 16px);">
     <nav class="toc-nav" aria-label="Table of contents">
         <div class="toc-inner">
             <!-- Header -->
@@ -40,6 +40,15 @@ let filteredHeadings = headings.filter((heading) => heading.depth <= (headings.l
                 }
             </ul>
             
+            <!-- Reading progress: fills as the article is read -->
+            <div class="toc-progress" data-reading-progress>
+                <p class="toc-progress-label">Reading progress</p>
+                <div class="toc-progress-bar" role="progressbar" aria-label="Reading progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+                    <div class="toc-progress-fill" data-reading-progress-fill></div>
+                </div>
+                <p class="toc-progress-value" data-reading-progress-value>0%</p>
+            </div>
+
             <!-- Back to top -->
             <div class="toc-footer">
                 <button id="back-to-top" class="toc-back-top">
@@ -62,9 +71,42 @@ let filteredHeadings = headings.filter((heading) => heading.depth <= (headings.l
         // AbortController to clean up window listeners on navigation
         const controller = new AbortController();
         const { signal } = controller;
+
+        // The box under the contents fills as the article body scrolls past.
+        const progressBox = tocContainer.querySelector<HTMLElement>('[data-reading-progress]');
+        if (progressBox) {
+            const bar = progressBox.querySelector<HTMLElement>('[role="progressbar"]');
+            const fill = progressBox.querySelector<HTMLElement>('[data-reading-progress-fill]');
+            const value = progressBox.querySelector<HTMLElement>('[data-reading-progress-value]');
+            const body = document.getElementById('article-body');
+            const updateProgress = () => {
+                if (!body || !fill || !value || !bar) return;
+                const rect = body.getBoundingClientRect();
+                const total = rect.height - window.innerHeight * 0.5;
+                const read = Math.min(Math.max(-rect.top + window.innerHeight * 0.25, 0), Math.max(total, 1));
+                const percent = Math.round((read / Math.max(total, 1)) * 100);
+                fill.style.width = `${percent}%`;
+                value.textContent = `${percent}%`;
+                bar.setAttribute('aria-valuenow', String(percent));
+            };
+            window.addEventListener('scroll', updateProgress, { passive: true, signal });
+            window.addEventListener('resize', updateProgress, { passive: true, signal });
+            updateProgress();
+        }
         
         const tocLinks = tocContainer.querySelectorAll('.toc-link') as NodeListOf<HTMLAnchorElement>;
         const backToTopBtn = document.getElementById('back-to-top') as HTMLButtonElement;
+
+        // A heading's footnote mark or anchor icon is not part of its name in the contents.
+        tocLinks.forEach((link) => {
+            const heading = document.getElementById(link.dataset.target ?? '');
+            const label = link.querySelector('.toc-text');
+            if (!heading || !label) return;
+            const copy = heading.cloneNode(true) as HTMLElement;
+            copy.querySelectorAll('sup, .heading-anchor, a[data-footnote-ref]').forEach((el) => el.remove());
+            const text = copy.textContent?.trim();
+            if (text) label.textContent = text;
+        });
         
         // Get all headings in the content
         const headings = Array.from(document.querySelectorAll('h2, h3, h4, h5, h6')).filter(heading => heading.id) as HTMLElement[];
@@ -278,120 +320,150 @@ let filteredHeadings = headings.filter((heading) => heading.depth <= (headings.l
 </script>
 
 <style>
-    /* ─── TOC Container ─── */
+    /* The rail: a rule, a mono label, hairline rows, a progress box. The label stays on top and the box at the bottom;
+       only the list between them scrolls, so every heading stays reachable however little room the window has. */
     #table-of-contents {
-        max-height: calc(100vh - 6rem);
-        overflow-y: auto;
-        scrollbar-width: none;
-    }
-    #table-of-contents::-webkit-scrollbar {
-        display: none;
+        width: 241px;
+        flex: none;
+        flex-direction: column;
+        max-height: calc(100vh - var(--nav-height) - 32px);
+        padding: 0;
     }
 
     .toc-nav {
-        border-left: 1px solid var(--color-border);
+        display: flex;
+        flex-direction: column;
+        min-height: 0;
+        border-top: 2px solid var(--color-text);
     }
 
     .toc-inner {
-        padding: 0 0 0 var(--space-5);
+        display: flex;
+        flex-direction: column;
+        min-height: 0;
+        padding: 0;
     }
 
     .toc-header {
-        margin-bottom: var(--space-4);
+        flex: none;
+        margin: 0;
+        padding: 10px 0 12px;
     }
 
     .toc-title {
-        font-family: var(--font-ui);
-        font-size: var(--text-ui-small);
-        font-weight: 600;
-        letter-spacing: 0.06em;
+        margin: 0;
+        font-family: var(--font-mono);
+        font-size: 13px;
+        font-weight: 400;
+        letter-spacing: 0;
         text-transform: uppercase;
-        color: var(--color-text-tertiary);
+        color: var(--color-text);
     }
 
-    /* ─── TOC List ─── */
     .toc-list {
+        flex: 0 1 auto;
+        min-height: 0;
+        overflow-y: auto;
         list-style: none;
         padding: 0;
         margin: 0;
+        scrollbar-width: thin;
     }
 
     .toc-item {
         margin: 0;
+        border-bottom: 1px solid var(--color-border-strong);
     }
 
     .toc-link {
         display: block;
-        padding: 5px 0;
+        padding: 8px 0;
         text-decoration: none;
-        color: var(--color-text-tertiary);
-        border-left: 2px solid transparent;
-        margin-left: -1px;
-        padding-left: var(--space-4);
-        transition: color var(--duration-fast) ease, border-color var(--duration-fast) ease;
+        color: var(--color-text);
     }
 
-    .toc-link:hover {
-        color: var(--color-text-secondary);
-        border-left-color: var(--color-border-strong);
-    }
-
-    .toc-link.active {
-        color: var(--color-brand);
-        border-left-color: var(--color-brand);
+    .toc-link:hover .toc-text {
+        text-decoration: underline;
+        text-decoration-color: var(--color-accent);
+        text-decoration-thickness: 2px;
+        text-underline-offset: 3px;
     }
 
     .toc-text {
-        font-family: var(--font-body);
-        font-size: 13px;
-        line-height: 1.5;
         display: block;
+        font-family: var(--font-mono);
+        font-size: 13px;
+        font-weight: 400;
+        line-height: 1.45;
     }
 
     .toc-text-h2 {
-        font-weight: 500;
-        color: var(--color-text-secondary);
+        font-weight: 400;
     }
 
     .toc-link.active .toc-text,
     .toc-link.active .toc-text-h2 {
-        color: var(--color-brand);
+        font-weight: 600;
+        text-decoration: underline;
+        text-decoration-color: var(--color-accent);
+        text-decoration-thickness: 2px;
+        text-underline-offset: 3px;
+    }
+
+    /* ─── Reading progress ─── */
+    .toc-progress {
+        flex: none;
+        margin-top: var(--space-4);
+        padding: 12px;
+        border: 2px solid var(--color-text);
+        font-family: var(--font-mono);
+        font-size: 13px;
+    }
+    .toc-progress-label,
+    .toc-progress-value {
+        margin: 0;
+        text-transform: uppercase;
+        color: var(--color-text-secondary);
+    }
+    .toc-progress-bar {
+        height: 8px;
+        margin: 10px 0;
+        background: var(--color-border-strong);
+    }
+    .toc-progress-fill {
+        width: 0;
+        height: 100%;
+        background: var(--color-text);
     }
 
     /* ─── Back to Top ─── */
     .toc-footer {
-        margin-top: var(--space-5);
-        padding-top: var(--space-4);
-        border-top: 1px solid var(--color-border);
-        padding-left: var(--space-4);
+        flex: none;
+        margin-top: var(--space-3);
     }
 
     .toc-back-top {
         display: inline-flex;
         align-items: center;
         gap: var(--space-2);
+        min-height: 24px;
         background: none;
         border: none;
         padding: 0;
-        font-family: var(--font-ui);
+        font-family: var(--font-mono);
         font-size: 13px;
-        font-weight: 500;
-        color: var(--color-text-tertiary);
+        color: var(--color-text-secondary);
         cursor: pointer;
-        transition: color var(--duration-fast) ease;
     }
 
     .toc-back-top:hover {
-        color: var(--color-brand);
+        color: var(--color-text);
+        text-decoration: underline;
+        text-underline-offset: 3px;
     }
 
     .toc-back-icon {
         width: 14px;
         height: 14px;
-        transition: transform var(--duration-fast) ease;
-    }
-
-    .toc-back-top:hover .toc-back-icon {
-        transform: translateY(-2px);
     }
 </style>

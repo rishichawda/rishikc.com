@@ -9,6 +9,8 @@
     flex: 1;
     min-width: 0;
     width: 100%;
+    /* The reading measure. */
+    max-width: 820px;
     font-family: var(--font-body);
     font-size: var(--text-body-lg);
     line-height: 1.75;
@@ -58,7 +60,7 @@
     background: color-mix(in srgb, var(--color-brand-lighter) 30%, transparent);
     padding: var(--space-4) var(--space-6);
     margin: var(--space-6) 0;
-    border-radius: 8px;
+    border-radius: 0;
   }
   .prose-content blockquote p:last-child { margin-bottom: 0; }
 
@@ -75,6 +77,8 @@
     padding: 2px 6px;
     border-radius: 4px;
     font-size: 0.875em;
+    /* A long identifier wraps inside the column instead of running past it. */
+    overflow-wrap: anywhere;
   }
   .prose-content :not(pre) > code::before,
   .prose-content :not(pre) > code::after { content: none; }

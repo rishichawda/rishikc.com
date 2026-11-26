@@ -210,64 +210,68 @@ if (post.data.faq && post.data.faq.length > 0) {
 		display: flex;
 		flex-direction: column;
 		align-items: center;
-		padding-top: var(--space-10);
+		padding-top: var(--space-4);
 	}
 
 	.series-nav-wrapper {
-		max-width: 920px;
+		max-width: var(--max-content);
 		width: 100%;
-		padding: 0 var(--space-6);
+		padding: 0 var(--page-gutter);
 		margin: 0 auto;
+		box-sizing: border-box;
 	}
 
-	/* Prev / Next Nav */
+	/* Prev / Next Nav: two square boxes under the stream. */
 	.article-nav {
-		max-width: 720px;
+		max-width: var(--max-content);
 		width: 100%;
 		margin: 0 auto;
-		padding: var(--space-12) var(--space-6) var(--space-20);
+		padding: var(--space-8) var(--page-gutter) var(--space-12);
+		box-sizing: border-box;
 		display: grid;
 		grid-template-columns: 1fr 1fr;
-		gap: var(--space-4);
+		gap: 16px;
 	}
 	.nav-card {
 		display: flex;
 		flex-direction: column;
-		gap: var(--space-2);
-		padding: var(--space-5);
-		background: var(--color-surface);
-		border: 1px solid var(--color-border);
-		border-radius: 12px;
+		gap: 6px;
+		padding: 18px 22px 20px;
+		border: 2px solid var(--color-text);
+		border-radius: 0;
 		text-decoration: none;
 		color: inherit;
-		transition: transform 200ms, box-shadow 200ms;
 	}
 	.nav-card:hover {
-		transform: translateY(-2px);
-		box-shadow: var(--shadow-elevated);
+		background: var(--color-text);
+		color: var(--color-bg);
 	}
 	.nav-card.next { text-align: right; }
 	.nav-label {
 		font-family: var(--font-mono);
-		font-size: var(--text-caption);
-		color: var(--color-text-tertiary);
+		font-size: 12px;
+		letter-spacing: 0.08em;
+		text-transform: uppercase;
+		color: inherit;
+		opacity: 0.75;
 	}
 	.nav-title {
-		font-family: var(--font-body);
-		font-size: var(--text-body);
-		color: var(--color-text);
+		font-family: var(--font-display);
+		font-size: 22px;
+		font-weight: 800;
+		letter-spacing: -0.02em;
+		line-height: 1.15;
+		color: inherit;
 		display: -webkit-box;
 		-webkit-line-clamp: 2;
 		-webkit-box-orient: vertical;
 		overflow: hidden;
-		transition: color 200ms;
 	}
-	.nav-card:hover .nav-title { color: var(--color-brand); }
 
 	@media (max-width: 767px) {
 		.article-nav {
 			grid-template-columns: 1fr;
-			padding: var(--space-8) var(--space-4) var(--space-16);
 		}
+		.nav-card.next { text-align: left; }
 	}
 </style>
