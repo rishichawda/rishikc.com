@@ -300,10 +300,10 @@ export function buildBreadcrumbList(
   const segments = pathname.split("/").filter(Boolean);
 
   const sectionLabels: Record<string, string> = {
-    articles: "Articles",
-    gallery: "Gallery",
-    bits: "Bits",
-    projects: "Projects",
+    articles: "Essays",
+    gallery: "Darkroom",
+    bits: "Notebook",
+    projects: "Bench",
     about: "About",
     career: "Career",
     contact: "Contact",

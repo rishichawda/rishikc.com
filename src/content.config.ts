@@ -1,5 +1,6 @@
-import { defineCollection, z } from 'astro:content';
+import { defineCollection, reference, z } from 'astro:content';
 import { glob, file } from 'astro/loaders';
+import { MATURITIES } from './utils/maturity';
 
 const articles = defineCollection({
     loader: glob({ pattern: "**/*.{md,mdx}", base: "./content/articles" }),
@@ -15,6 +16,8 @@ const articles = defineCollection({
             path: z.string(),
             date: z.coerce.date(),
             dateModified: z.coerce.date().optional(),
+            // A flagship essay: shown as a card in "On the bench" on the home page.
+            featured: z.boolean().default(false),
             keywords: z.string(),
             tags: z.array(z.string()),
             category: z.enum(['General', 'Technology', 'Photography', 'Engineering and Development', 'Philosophy', 'Muse']).optional(),
@@ -40,9 +43,45 @@ const bits = defineCollection({
             hero_image: image().optional(),
             path: z.string(),
             date: z.coerce.date(),
+            // Set when a note is revised; "recently tended" sorts by it.
+            dateModified: z.coerce.date().optional(),
+            maturity: z.enum(MATURITIES).optional(),
+            // A link post is a note about someone else's piece: `link` names it, the body is the commentary.
+            kind: z.enum(['note', 'link']).default('note'),
+            link: z.object({
+                url: z.string().url(),
+                title: z.string(),
+                author: z.string().optional(),
+            }).optional(),
+            tags: z.array(z.string()).optional(),
+        }).refine((bit) => bit.kind !== 'link' || bit.link !== undefined, {
+            message: 'A bit with kind: link needs a `link` (url, title).',
+            path: ['link'],
+        }),
+});
+
+// A pattern: a recurring shape noticed in UI, engineering, photography, science, mathematics or the real world.
+const patterns = defineCollection({
+    loader: glob({ pattern: "*.{md,mdx}", base: "./content/patterns" }),
+    schema: ({ image }) =>
+        z.object({
+            title: z.string(),
+            description: z.string(),
+            path: z.string(),
+            date: z.coerce.date(),
+            dateModified: z.coerce.date().optional(),
+            // The id of an entry in content/about/pattern-domains.json; a name that is not there fails the build.
+            domain: reference('patternDomains'),
+            maturity: z.enum(MATURITIES).optional(),
+            hero_image: image().optional(),
             tags: z.array(z.string()).optional(),
         }),
 });
+
+const patternDomains = defineCollection({
+    loader: file("content/about/pattern-domains.json", { parser: (text) => JSON.parse(text) }),
+    schema: z.object({ order: z.number(), label: z.string() }),
+})
 
 const logo = defineCollection({
     loader: glob({ pattern: "*.{png,svg,jpg}", base: "./content/assets/logo" }),
@@ -146,6 +185,145 @@ const photo_stories = defineCollection({
     },
 });
 
+// Site chrome. Each file is a list whose entries carry an `id`, in display order.
+const rooms = defineCollection({
+    loader: file("content/about/rooms.json", { parser: (text) => JSON.parse(text) }),
+    schema: z.object({
+        // The loader returns entries in id order, so the display order is data.
+        order: z.number(),
+        label: z.string(),
+        href: z.string(),
+        // Other routes that belong to this room, so its nav link stays marked while a visitor is on them.
+        also: z.array(z.string()).optional(),
+        blurb: z.string(),
+    }),
+})
+
+const footerLines = defineCollection({
+    loader: file("content/about/footer-lines.json", { parser: (text) => JSON.parse(text) }),
+    schema: z.object({ text: z.string() }),
+})
+
+const footerLinks = defineCollection({
+    loader: file("content/about/footer-links.json", { parser: (text) => JSON.parse(text) }),
+    schema: z.object({ order: z.number(), label: z.string(), href: z.string() }),
+})
+
+// The Library: books the author lists by hand in content/library/books.json (an empty list is fine).
+const library = defineCollection({
+    loader: file("content/library/books.json", { parser: (text) => JSON.parse(text) }),
+    schema: ({ image }) =>
+        z.object({
+            title: z.string(),
+            author: z.string(),
+            status: z.enum(['reading', 'read']),
+            take: z.string().optional(),
+            cover: image().optional(),
+            // Where to read about the book: a Google Books page.
+            link: z.string().url().optional(),
+        }),
+})
+
+const changelog = defineCollection({
+    loader: file("content/about/changelog.json", { parser: (text) => JSON.parse(text) }),
+    schema: z.object({ version: z.string(), date: z.coerce.date(), summary: z.string() }),
+})
+
+const credentials = defineCollection({
+    loader: file("content/about/credentials.json", { parser: (text) => JSON.parse(text) }),
+    schema: z.object({ order: z.number(), label: z.string(), template: z.string().optional() }),
+})
+
+const statTiles = defineCollection({
+    loader: file("content/projects/stat-tiles.json", { parser: (text) => JSON.parse(text) }),
+    schema: z.object({ order: z.number(), label: z.string() }),
+})
+
+const libraryStatuses = defineCollection({
+    loader: file("content/library/statuses.json", { parser: (text) => JSON.parse(text) }),
+    schema: z.object({ order: z.number(), label: z.string() }),
+})
+
+const colophonFacts = defineCollection({
+    loader: file("content/about/colophon-facts.json", { parser: (text) => JSON.parse(text) }),
+    schema: z.object({ order: z.number(), label: z.string(), value: z.string(), href: z.string().url().optional() }),
+})
+
+// What a visitor is writing about. `subject` is the subject line EmailJS sends; `?intent=<id>` preselects one.
+const contactIntents = defineCollection({
+    loader: file("content/about/contact-intents.json", { parser: (text) => JSON.parse(text) }),
+    schema: z.object({ order: z.number(), label: z.string(), hint: z.string(), subject: z.string() }),
+})
+
+const searchTypes = defineCollection({
+    loader: file("content/about/search-types.json", { parser: (text) => JSON.parse(text) }),
+    schema: z.object({ order: z.number(), label: z.string(), plural: z.string() }),
+})
+
+const notFound = defineCollection({
+    loader: file("content/about/not-found.json", { parser: (text) => JSON.parse(text) }),
+    schema: z.object({ heading: z.string(), text: z.string() }),
+})
+
+// The opening line (and an optional note) under a page's title, as the canvas boards word them.
+const pageCopy = defineCollection({
+    loader: file("content/about/page-copy.json", { parser: (text) => JSON.parse(text) }),
+    schema: z.object({ intro: z.string().optional(), note: z.string().optional(), heading: z.string().optional(), body: z.array(z.string()).optional(), success: z.string().optional(), metaTitle: z.string().optional(), metaDescription: z.string().optional(), cta: z.string().optional(), updatedLabel: z.string().optional() }),
+})
+
+// The four threads of the author's one practice, each pointing at the room it lives in. `line` is the author's own sentence.
+const threads = defineCollection({
+    loader: file("content/about/threads.json", { parser: (text) => JSON.parse(text) }),
+    schema: z.object({ order: z.number(), title: z.string(), destination: z.string(), href: z.string(), line: z.string().optional() }),
+})
+
+const darkroomNotice = defineCollection({
+    loader: file("content/about/darkroom-notice.json", { parser: (text) => JSON.parse(text) }),
+    schema: z.object({ title: z.string(), body: z.string(), switchLabel: z.string(), dismissLabel: z.string() }),
+})
+
+// The analytics consent banner and the status line on the privacy page.
+const consent = defineCollection({
+    loader: file("content/about/consent.json", { parser: (text) => JSON.parse(text) }),
+    schema: z.object({
+        title: z.string(), body: z.string(), regionLabel: z.string(), grantLabel: z.string(), denyLabel: z.string(),
+        privacyLabel: z.string(), privacyHref: z.string(), statusGranted: z.string(), statusDenied: z.string(), statusUnset: z.string(),
+    }),
+})
+
+// The privacy policy, one entry per section, in display order.
+const privacy = defineCollection({
+    loader: file("content/about/privacy.json", { parser: (text) => JSON.parse(text) }),
+    schema: z.object({
+        order: z.number(), title: z.string(), paragraphs: z.array(z.string()),
+        items: z.array(z.object({ label: z.string(), text: z.string() })).optional(),
+        after: z.array(z.string()).optional(),
+        controls: z.boolean().optional(),
+        link: z.object({ text: z.string(), label: z.string(), href: z.string() }).optional(),
+    }),
+})
+
+const notebookKinds = defineCollection({
+    loader: file("content/about/notebook-kinds.json", { parser: (text) => JSON.parse(text) }),
+    schema: z.object({ order: z.number(), label: z.string(), empty: z.string() }),
+})
+
+const homeActions = defineCollection({
+    loader: file("content/about/home-actions.json", { parser: (text) => JSON.parse(text) }),
+    schema: z.object({ order: z.number(), label: z.string(), href: z.string() }),
+})
+
+const doors = defineCollection({
+    loader: file("content/about/doors.json", { parser: (text) => JSON.parse(text) }),
+    schema: z.object({
+        order: z.number(),
+        audience: z.string(),
+        title: z.string(),
+        description: z.string(),
+        href: z.string(),
+    }),
+})
+
 const profile = defineCollection({
     loader: file("content/about/profile.json", { parser: (text) => JSON.parse(text) }),
 })
@@ -169,7 +347,14 @@ const llms = defineCollection({
 })
 
 const services = defineCollection({
-    loader: file("content/about/services.json", { parser: (text) => JSON.parse(text) })
+    loader: file("content/about/services.json", { parser: (text) => JSON.parse(text) }),
+    schema: z.object({ order: z.number(), title: z.string(), description: z.string() }),
+})
+
+// Open-source work worth naming, picked by hand: one entry per repository.
+const highlights = defineCollection({
+    loader: file("content/projects/highlights.json", { parser: (text) => JSON.parse(text) }),
+    schema: z.object({ order: z.number(), name: z.string(), href: z.string().url(), summary: z.string() }),
 })
 
 const projects = defineCollection({
@@ -187,4 +372,4 @@ const series = defineCollection({
     }),
 });
 
-export const collections = { articles, bits, quotes, logo, gallery, photo_stories, profile, services, projects, series, wikidata, structuredData, shareCards, llms };
+export const collections = { articles, bits, patterns, patternDomains, quotes, logo, gallery, photo_stories, rooms, footerLines, footerLinks, library, libraryStatuses, changelog, colophonFacts, credentials, statTiles, contactIntents, searchTypes, pageCopy, threads, notFound, darkroomNotice, consent, privacy, notebookKinds, homeActions, doors, profile, services, projects, highlights, series, wikidata, structuredData, shareCards, llms };
