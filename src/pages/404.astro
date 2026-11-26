@@ -45,7 +45,16 @@ function formatDate(date: Date): string {
                 <span class="rest-dot" aria-hidden="true"></span>
                 <!-- Mini-game prompt: shown from the start; an arrow key starts the game. -->
                 <div id="game-prompt" class="game-prompt">
-                    <p class="game-prompt-text">Press an arrow key to play</p>
+                    <div class="keys" aria-hidden="true">
+                        <span class="key-gap"></span>
+                        <span class="key key-1"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="square" aria-hidden="true"><line x1="12" y1="19" x2="12" y2="5"></line><polyline points="6 11 12 5 18 11"></polyline></svg></span>
+                        <span class="key-gap"></span>
+                        <span class="key key-2"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="square" aria-hidden="true"><line x1="19" y1="12" x2="5" y2="12"></line><polyline points="11 6 5 12 11 18"></polyline></svg></span>
+                        <span class="key key-3"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="square" aria-hidden="true"><line x1="12" y1="5" x2="12" y2="19"></line><polyline points="6 13 12 19 18 13"></polyline></svg></span>
+                        <span class="key key-4"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="square" aria-hidden="true"><line x1="5" y1="12" x2="19" y2="12"></line><polyline points="13 6 19 12 13 18"></polyline></svg></span>
+                    </div>
+                    <p class="game-prompt-text">{copy?.prompt}</p>
+                    <p class="game-prompt-note">{copy?.promptNote}</p>
                 </div>
                 <!-- Catch the Dot game area -->
                 <div id="game-area" class="game-area" aria-hidden="true">
@@ -112,16 +121,59 @@ function formatDate(date: Date): string {
     /* Game prompt */
     .game-prompt {
         position: absolute;
-        left: 18px;
-        bottom: 14px;
+        left: 50%;
+        bottom: 24px;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 12px;
         margin: 0;
+        padding: 18px 24px;
+        border: 2px solid var(--color-text);
+        background: var(--color-bg);
+        text-align: center;
+        z-index: 2;
+        transform: translateX(-50%);
         transition: opacity 300ms ease;
     }
     .game-prompt.is-hidden { opacity: 0; pointer-events: none; }
+    .keys {
+        display: grid;
+        grid-template-columns: repeat(3, 44px);
+        grid-template-rows: repeat(2, 44px);
+        gap: 6px;
+    }
+    .key {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        border: 2px solid var(--color-text);
+        border-bottom-width: 5px;
+        background: var(--color-bg);
+        color: var(--color-text);
+        animation: key-nudge 1.6s ease-in-out infinite;
+    }
+    .key-2 { animation-delay: 0.2s; }
+    .key-3 { animation-delay: 0.4s; }
+    .key-4 { animation-delay: 0.6s; }
+    @keyframes key-nudge {
+        0%, 100% { transform: translateY(0); }
+        50% { transform: translateY(-4px); }
+    }
+    @media (prefers-reduced-motion: reduce) {
+        .key { animation: none; }
+    }
     .game-prompt-text {
+        font-size: 20px;
+        font-weight: 800;
+        letter-spacing: -0.02em;
+        color: var(--color-text);
+        margin: 0;
+    }
+    .game-prompt-note {
         font-family: var(--font-mono);
         font-size: var(--text-caption);
-        color: var(--color-text-muted);
+        color: var(--color-text-secondary);
         margin: 0;
     }
 
