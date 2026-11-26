@@ -1,0 +1,65 @@
+---
+// The head of a link post: someone else's piece, who wrote it, and where to read it. The commentary follows in the page body.
+interface Props {
+  url: string;
+  title: string;
+  author?: string;
+}
+
+const { url, title, author } = Astro.props;
+let host = "";
+try {
+  host = new URL(url).hostname.replace(/^www\./, "");
+} catch {
+  host = "";
+}
+---
+
+<aside class="link-post" aria-label="The piece this note is about">
+  <p class="link-kicker">Link · commentary below</p>
+  <p class="link-title">{title}</p>
+  <p class="link-by">{[author, host].filter(Boolean).join(" · ")}</p>
+  <a class="link-read" href={url} rel="noopener noreferrer" target="_blank">Read the original<span class="sr-only"> (opens in a new tab)</span></a>
+</aside>
+
+<style>
+  .link-post {
+    margin: 0 0 var(--space-8);
+    padding: 20px 22px;
+    border: 2px solid var(--color-text);
+    background: var(--color-bg-alt);
+  }
+  .link-kicker,
+  .link-by {
+    margin: 0;
+    font-family: var(--font-mono);
+    font-size: 12px;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--color-text-tertiary);
+  }
+  .link-title {
+    margin: 10px 0 6px;
+    font-size: 26px;
+    font-weight: 700;
+    line-height: 1.15;
+    letter-spacing: -0.02em;
+    overflow-wrap: anywhere;
+  }
+  .link-read {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    margin-top: 14px;
+    padding: 0 18px;
+    background: var(--color-accent);
+    color: #101412;
+    font-family: var(--font-mono);
+    font-size: 13px;
+    text-decoration: none;
+  }
+  .link-read:hover {
+    text-decoration: underline;
+    text-underline-offset: 4px;
+  }
+</style>
