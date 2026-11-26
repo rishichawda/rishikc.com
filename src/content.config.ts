@@ -262,7 +262,7 @@ const searchTypes = defineCollection({
 
 const notFound = defineCollection({
     loader: file("content/about/not-found.json", { parser: (text) => JSON.parse(text) }),
-    schema: z.object({ heading: z.string(), text: z.string() }),
+    schema: z.object({ heading: z.string(), text: z.string(), prompt: z.string().optional(), promptNote: z.string().optional() }),
 })
 
 // The opening line (and an optional note) under a page's title, as the canvas boards word them.
@@ -354,7 +354,7 @@ const llms = defineCollection({
 
 const services = defineCollection({
     loader: file("content/about/services.json", { parser: (text) => JSON.parse(text) }),
-    schema: z.object({ order: z.number(), title: z.string(), description: z.string() }),
+    schema: z.object({ order: z.number(), title: z.string(), description: z.string(), inline: z.string() }),
 })
 
 // Open-source work worth naming, picked by hand: one entry per repository.
