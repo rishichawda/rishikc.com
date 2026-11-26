@@ -87,11 +87,12 @@ const monthYear = (value: string) => {
   const date = parseDateFromFormat(value);
   return date ? date.toLocaleDateString("en-US", { month: "short", year: "numeric" }) : value;
 };
-const pathAtCurrent = currentRole && currentRole.positions.length > 1
-  ? [...currentRole.positions].reverse().map((position, index, all) =>
-      index === all.length - 1 ? `${position.title} (${monthYear(position.start_date)})` : `${position.title} (${calculateDuration(position.start_date, position.end_date)})`,
-    ).join(" → ")
-  : "";
+const labels_ = copy?.labels ?? {};
+// "Dec 2025 to Present", then the length of the stay for a role that has ended.
+const periodOf = (position: Position) => {
+  const range = `${monthYear(position.start_date)} ${labels_.to} ${position.end_date ? monthYear(position.end_date) : labels_.present}`;
+  return position.end_date ? `${range} · ${calculateDuration(position.start_date, position.end_date)}` : range;
+};
 
 const page_info = {
   title: copy?.metaTitle ?? "Career",
@@ -126,17 +127,24 @@ const pageSchemaEntities = [
     {currentRole && (
       <section class="role" aria-labelledby="current-role">
         <div class="role-when">
-          <p>{currentRole.positions[0]?.end_date ? currentRole.positions[0].period : `${currentRole.positions[0]?.start_date.split("-")[1]} to ${labels.present}`}</p>
+          <p>{currentRole.positions[0]?.end_date ? currentRole.positions[0].period : `${currentRole.positions[0]?.start_date.split("-")[1]} ${labels.to} ${labels.present}`}</p>
           {profile.location && <p>{profile.location.split(",")[0]}</p>}
         </div>
         <div class="role-main">
           <h2 class="role-title" id="current-role">{currentRole.positions[0]?.title}</h2>
           <p class="role-company">{currentRole.company}{currentRole.positions[0]?.focus ? ` · ${currentRole.positions[0].focus}` : ""}</p>
           <ScopeImpact scope={currentRole.positions[0]?.scope} impact={currentRole.positions[0]?.impact} />
-          {pathAtCurrent && (
+          {currentRole && currentRole.positions.length > 1 && (
             <div class="role-path">
               <p class="label">{labels.path} {currentRole.company.split(" ").at(-1)}</p>
-              <p class="path">{pathAtCurrent}</p>
+              <ul class="role-list">
+                {currentRole.positions.map((position) => (
+                  <li>
+                    <span class="role-list-title">{position.title}</span>
+                    <span class="role-list-period">{periodOf(position)}</span>
+                  </li>
+                ))}
+              </ul>
             </div>
           )}
         </div>
@@ -146,21 +154,25 @@ const pageSchemaEntities = [
     {pastExperiences.length > 0 && (
       <section class="earlier" aria-labelledby="earlier-title">
         <div class="role-when"><h2 class="label" id="earlier-title">{labels.earlier}</h2></div>
-        <ol class="earlier-list">
-          {pastExperiences.flatMap((job) =>
-            job.positions.map((position) => (
-              <li class="earlier-item">
-                <div>
-                  <h3 class="earlier-title">{position.title}</h3>
-                  <p class="earlier-company">{job.company}</p>
-                  {position.description && <p class="earlier-detail" data-position-detail>{position.description}</p>}
-                  <ScopeImpact scope={position.scope} impact={position.impact} />
-                </div>
-                <p class="earlier-duration">{calculateDuration(position.start_date, position.end_date)}</p>
-              </li>
-            )),
-          )}
-        </ol>
+        <div class="earlier-groups">
+          {pastExperiences.map((job) => (
+            <section class="earlier-group">
+              <h3 class="earlier-company">{job.company}</h3>
+              <ul class="earlier-list">
+                {job.positions.map((position) => (
+                  <li class="earlier-item">
+                    <div class="earlier-head">
+                      <h4 class="earlier-title">{position.title}</h4>
+                      <p class="earlier-period">{periodOf(position)}</p>
+                    </div>
+                    {position.description && <p class="earlier-detail" data-position-detail>{position.description}</p>}
+                    <ScopeImpact scope={position.scope} impact={position.impact} />
+                  </li>
+                ))}
+              </ul>
+            </section>
+          ))}
+        </div>
       </section>
     )}
 
@@ -249,42 +261,74 @@ const pageSchemaEntities = [
     font-size: 24px;
     color: var(--color-text-secondary);
   }
-  .path {
-    margin: 4px 0 0;
-    max-width: 52ch;
-    font-size: 19px;
-    line-height: 1.45;
-  }
   .role-path {
     margin-top: 24px;
+  }
+  .role-list {
+    margin: 8px 0 0;
+    padding: 0;
+    list-style: none;
+    max-width: 62ch;
+    border-top: 1px solid var(--color-text);
+  }
+  .role-list li {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 16px;
+    justify-content: space-between;
+    align-items: baseline;
+    padding: 10px 0;
+    border-bottom: 1px solid var(--color-border-strong);
+  }
+  .role-list li:first-child .role-list-title {
+    font-weight: 800;
+  }
+  .role-list-title {
+    font-size: 18px;
+  }
+  .role-list-period,
+  .earlier-period {
+    margin: 0;
+    font-family: var(--font-mono);
+    font-size: 12px;
+    white-space: nowrap;
+  }
+  .earlier-groups {
+    display: flex;
+    flex-direction: column;
+    gap: 36px;
+  }
+  .earlier-company {
+    margin: 0 0 8px;
+    font-size: 24px;
+    font-weight: 800;
+    letter-spacing: -0.02em;
   }
   .earlier-list {
     margin: 0;
     padding: 0;
     list-style: none;
-    border-top: 2px solid var(--color-text);
-    border-bottom: 2px solid var(--color-text);
+    border-top: 1px solid var(--color-text);
+    border-bottom: 1px solid var(--color-text);
   }
   .earlier-item {
-    display: flex;
-    gap: 24px;
-    justify-content: space-between;
-    padding: 18px 0;
+    padding: 14px 0;
   }
   .earlier-item + .earlier-item {
     border-top: 1px solid var(--color-border-strong);
   }
+  .earlier-head {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 16px;
+    justify-content: space-between;
+    align-items: baseline;
+  }
   .earlier-title {
     margin: 0;
-    font-size: 30px;
-    font-weight: 700;
+    font-size: 20px;
+    font-weight: 800;
     letter-spacing: -0.02em;
-    line-height: 1.1;
-  }
-  .earlier-company {
-    margin: 4px 0 0;
-    font-size: 17px;
-    color: var(--color-text-secondary);
   }
   .earlier-detail {
     max-width: 62ch;
@@ -292,12 +336,6 @@ const pageSchemaEntities = [
     font-size: 17px;
     line-height: 1.55;
     color: var(--color-text-secondary);
-  }
-  .earlier-duration {
-    margin: 0;
-    font-family: var(--font-mono);
-    font-size: 13px;
-    white-space: nowrap;
   }
   .lists {
     display: grid;
