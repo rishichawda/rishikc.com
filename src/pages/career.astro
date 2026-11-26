@@ -79,6 +79,7 @@ const profileData = profileEntry[0].data as ProfileData;
 const profile = profileData;
 
 const copy = (await getEntry("pageCopy", "career"))?.data;
+const labels = copy?.labels ?? {};
 const currentRole = profile.experience[0];
 const pastExperiences = profile.experience.slice(1);
 // "Senior Software Engineer (1 year 7 months) → … → Principal Software Engineer (Dec 2025)", oldest first.
@@ -95,7 +96,7 @@ const pathAtCurrent = currentRole && currentRole.positions.length > 1
 const page_info = {
   title: copy?.metaTitle ?? "Career",
   brandSuffix: true,
-  description: `${profile.name}'s career as a ${profile.title}: work experience, skills and achievements.`,
+  description: copy?.metaDescription ?? "",
   keywords: `${profile.name}, Career, Software Engineer, Experience, Skills, ${profile.skills.join(', ')}`,
 };
 
@@ -118,14 +119,14 @@ const pageSchemaEntities = [
 <BaseLayout page_info={page_info} activeRoute="/career/" pageSchemaEntities={pageSchemaEntities}>
   <div class="career">
     <header class="page-header">
-      <h1 class="page-title">Career</h1>
+      <h1 class="page-title">{copy?.heading}</h1>
       {copy && <p class="page-subtitle">{copy.intro}</p>}
     </header>
 
     {currentRole && (
       <section class="role" aria-labelledby="current-role">
         <div class="role-when">
-          <p>{currentRole.positions[0]?.end_date ? currentRole.positions[0].period : `${currentRole.positions[0]?.start_date.split("-")[1]} — Present`}</p>
+          <p>{currentRole.positions[0]?.end_date ? currentRole.positions[0].period : `${currentRole.positions[0]?.start_date.split("-")[1]} to ${labels.present}`}</p>
           {profile.location && <p>{profile.location.split(",")[0]}</p>}
         </div>
         <div class="role-main">
@@ -134,7 +135,7 @@ const pageSchemaEntities = [
           <ScopeImpact scope={currentRole.positions[0]?.scope} impact={currentRole.positions[0]?.impact} />
           {pathAtCurrent && (
             <div class="role-path">
-              <p class="label">Path at {currentRole.company.split(" ").at(-1)}</p>
+              <p class="label">{labels.path} {currentRole.company.split(" ").at(-1)}</p>
               <p class="path">{pathAtCurrent}</p>
             </div>
           )}
@@ -144,7 +145,7 @@ const pageSchemaEntities = [
 
     {pastExperiences.length > 0 && (
       <section class="earlier" aria-labelledby="earlier-title">
-        <div class="role-when"><h2 class="label" id="earlier-title">Earlier</h2></div>
+        <div class="role-when"><h2 class="label" id="earlier-title">{labels.earlier}</h2></div>
         <ol class="earlier-list">
           {pastExperiences.flatMap((job) =>
             job.positions.map((position) => (
@@ -165,11 +166,11 @@ const pageSchemaEntities = [
 
     <div class="lists">
       <section aria-labelledby="skills-title">
-        <h2 class="block-title" id="skills-title">Skills</h2>
+        <h2 class="block-title" id="skills-title">{labels.skills}</h2>
         <p class="skills">{profile.skills.join(" · ")}</p>
       </section>
       <section aria-labelledby="education-title">
-        <h2 class="block-title" id="education-title">Education</h2>
+        <h2 class="block-title" id="education-title">{labels.education}</h2>
         <ul class="education">
           {profile.education.map((edu) => (
             <li>

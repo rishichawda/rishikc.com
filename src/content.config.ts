@@ -268,7 +268,7 @@ const notFound = defineCollection({
 // The opening line (and an optional note) under a page's title, as the canvas boards word them.
 const pageCopy = defineCollection({
     loader: file("content/about/page-copy.json", { parser: (text) => JSON.parse(text) }),
-    schema: z.object({ intro: z.string().optional(), note: z.string().optional(), heading: z.string().optional(), body: z.array(z.string()).optional(), success: z.string().optional(), metaTitle: z.string().optional(), metaDescription: z.string().optional(), cta: z.string().optional(), updatedLabel: z.string().optional() }),
+    schema: z.object({ intro: z.string().optional(), note: z.string().optional(), heading: z.string().optional(), body: z.array(z.string()).optional(), success: z.string().optional(), metaTitle: z.string().optional(), metaDescription: z.string().optional(), cta: z.string().optional(), updatedLabel: z.string().optional(), labels: z.record(z.string(), z.string()).optional() }),
 })
 
 // The four threads of the author's one practice, each pointing at the room it lives in. `line` is the author's own sentence.
