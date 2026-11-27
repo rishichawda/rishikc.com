@@ -89,13 +89,19 @@ const pageSchemaEntities = [
       <section class="beliefs-section" aria-labelledby="beliefs-title">
         <h2 class="block-title" id="beliefs-title">What I hold to</h2>
         <ol class="beliefs">
-          {profile.beliefs.map((belief, index) => (
-            <li class="belief">
-              <span class="belief-number">{String(index + 1).padStart(2, "0")}</span>
-              <h3 class="belief-title">{belief.title}</h3>
-              <p class="belief-body">{belief.body}</p>
-            </li>
-          ))}
+          {profile.beliefs.map((belief, index) => {
+            const [lead, ...paragraphs] = belief.body.split("\n").filter(Boolean);
+            return (
+              <li class="belief">
+                <div class="belief-head">
+                  <span class="belief-number">{String(index + 1).padStart(2, "0")}</span>
+                  <h3 class="belief-title">{belief.title}</h3>
+                </div>
+                <p class="belief-lead">{lead}</p>
+                {paragraphs.map((paragraph) => <p class="belief-body">{paragraph}</p>)}
+              </li>
+            );
+          })}
         </ol>
       </section>
     )}
@@ -234,16 +240,34 @@ const pageSchemaEntities = [
     font-size: 12px;
     color: var(--color-text-tertiary);
   }
+  .belief-head {
+    display: flex;
+    align-items: baseline;
+    gap: 12px;
+  }
   .belief-title {
-    margin: 6px 0;
+    margin: 0;
+    font-family: var(--font-mono);
+    font-size: 12px;
+    font-weight: 400;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--color-text-secondary);
+  }
+  .belief-lead {
+    margin: 14px 0 16px;
     font-size: 26px;
     font-weight: 800;
+    line-height: 1.15;
     letter-spacing: -0.02em;
   }
   .belief-body {
-    margin: 0;
+    margin: 0 0 14px;
     font-size: 19px;
-    line-height: 1.45;
+    line-height: 1.5;
+  }
+  .belief-body:last-child {
+    margin-bottom: 0;
   }
   .threads {
     display: grid;
