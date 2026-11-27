@@ -63,25 +63,27 @@ const pageSchemaEntities = [
         <h1 class="hero-title" id="about-title">{profile.statement ?? "About"}</h1>
         <p class="hero-role">{profile.title} · {profile.location}</p>
       </header>
-      <div class="hero-body">
-        <div class="hero-bio">
-          {bioParagraphs.map((paragraph) => <p>{paragraph}</p>)}
+      <div class="hero-flow">
+        <figure class="portrait">
+          <Image src={profileImage} alt={`Profile picture of ${profile.name}`} width={420} class="portrait-img" loading="eager" decoding="async" />
+          <figcaption class="portrait-caption">{profile.name}</figcaption>
+        </figure>
+        <div class="hero-body">
+          <div class="hero-bio">
+            {bioParagraphs.map((paragraph) => <p>{paragraph}</p>)}
+          </div>
+          <ul class="socials">
+            {profile.socials.map((social: Social) => (
+              <li>
+                <a href={social.url} target="_blank" rel="noopener noreferrer" class="social-icon" aria-label={`Visit ${social.platform} profile`}>
+                  <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d={socialIconPaths[social.platform] || ""} fill="currentColor"></path></svg>
+                  <span class="sr-only">{social.platform}</span>
+                </a>
+              </li>
+            ))}
+          </ul>
         </div>
-        <ul class="socials">
-          {profile.socials.map((social: Social) => (
-            <li>
-              <a href={social.url} target="_blank" rel="noopener noreferrer" class="social-icon" aria-label={`Visit ${social.platform} profile`}>
-                <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d={socialIconPaths[social.platform] || ""} fill="currentColor"></path></svg>
-                <span class="sr-only">{social.platform}</span>
-              </a>
-            </li>
-          ))}
-        </ul>
       </div>
-      <figure class="portrait">
-        <Image src={profileImage} alt={`Profile picture of ${profile.name}`} width={420} class="portrait-img" loading="eager" decoding="async" />
-        <figcaption class="portrait-caption">{profile.name}</figcaption>
-      </figure>
     </section>
 
     {/* ─── What I hold to: the author's stated beliefs; the section is absent until profile.json has them ─── */}
@@ -134,21 +136,14 @@ const pageSchemaEntities = [
     padding: 0 var(--page-gutter) var(--space-12);
   }
   .hero {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 360px);
-    gap: 0 64px;
     padding: 72px 0 72px;
   }
-  /* The statement runs the full width; the bio and the portrait sit side by side under it, so neither leaves a gap. */
-  .hero-head {
-    grid-column: 1 / -1;
+  /* The portrait floats right and the bio wraps around it, then runs on beneath it, so a long bio leaves no gap. */
+  .hero-flow {
+    display: flow-root;
   }
   .hero-body {
     min-width: 0;
-  }
-  .portrait {
-    align-self: start;
-    margin-top: 24px;
   }
   .hero-kicker {
     margin: 0 0 16px;
@@ -175,13 +170,14 @@ const pageSchemaEntities = [
     color: var(--color-text-secondary);
   }
   .hero-bio {
-    max-width: 760px;
+    max-width: 1120px;
     margin-top: 24px;
     font-size: 21px;
     line-height: 1.5;
   }
   .hero-bio p {
     margin: 0 0 18px;
+    text-wrap: pretty;
   }
   .socials {
     display: flex;
@@ -202,7 +198,9 @@ const pageSchemaEntities = [
     color: var(--color-text);
   }
   .portrait {
-    margin: 0;
+    float: right;
+    width: 360px;
+    margin: 24px 0 24px 64px;
   }
   .portrait-img {
     display: block;
@@ -322,16 +320,27 @@ const pageSchemaEntities = [
     text-decoration-thickness: 4px;
     text-underline-offset: 8px;
   }
+  /* A narrower portrait keeps the lines beside it from getting short on tablets. */
+  @media (min-width: 900px) and (max-width: 1100px) {
+    .portrait {
+      width: 280px;
+      margin-left: 40px;
+    }
+  }
   @media (max-width: 899px) {
-    .hero {
-      grid-template-columns: minmax(0, 1fr);
-      gap: 0;
+    .hero-flow {
+      display: flex;
+      flex-direction: column;
     }
     .hero-body {
       padding-bottom: 40px;
     }
     .portrait {
+      float: none;
+      order: 2;
+      width: auto;
       max-width: 360px;
+      margin: 0;
     }
   }
 </style>
