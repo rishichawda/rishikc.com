@@ -22,6 +22,8 @@ export interface CardContext {
   labels: ShareCardLabels;
   /** The site name shown in card footers, such as "rishikc.com". */
   site: string;
+  /** The key in `icons` of the drawing on each series card. */
+  seriesIcon: string;
 }
 
 export interface HubCardInput {
@@ -100,7 +102,7 @@ export function hubTree(input: HubCardInput, ctx: CardContext): SatoriNode {
     : el({ fontSize: 30, fontWeight: 700, letterSpacing: "-0.02em" }, ctx.wordmark);
   const body = el({ flex: 1, position: "relative", flexDirection: "column", justifyContent: "center", gap: 22 }, [
     icon ? el({ position: "absolute", right: 0, bottom: 0, width: icon.width, height: icon.height }, img(icon.src, icon.width, icon.height)) : null,
-    el({ display: "block", fontSize: input.home ? 150 : titleSize("hub", input.title), fontWeight: 800, lineHeight: input.home ? 0.96 : 0.92, letterSpacing: "-0.05em", color: p.text, lineClamp: 2, ...patch }, input.title),
+    el({ display: "block", fontSize: input.home ? 150 : titleSize("hub", input.title), fontWeight: 800, lineHeight: input.home ? 0.96 : 0.92, letterSpacing: "-0.05em", color: p.text, lineClamp: 2, ...(icon ? { maxWidth: 740 } : {}), ...patch }, input.title),
     el({ display: "block", fontSize: input.home ? 40 : 42, fontWeight: 500, lineHeight: 1.2, color: p.secondary, maxWidth: icon ? 700 : input.home ? 1088 : 900, lineClamp: 2, ...patch }, input.subtitle),
   ].filter(Boolean));
   const strip = el(
@@ -121,6 +123,8 @@ export function hubTree(input: HubCardInput, ctx: CardContext): SatoriNode {
 }
 
 const ARTICLE_TILE = 380;
+/** The series drawing is smaller than a hub icon because the series title runs long. */
+const SERIES_ICON = 170;
 
 /** The frame shared by the article, series, bit and pattern cards: header, a body that fills the middle, a footer. */
 const page = (right: string, wordmark: string, children: SatoriNode[], extra: Style = {}): SatoriNode =>
@@ -153,10 +157,12 @@ export function articleTree(input: ArticleCardInput, ctx: CardContext): SatoriNo
 
 /** The card for an essay series: its title and description over a footer that counts the parts. */
 export function seriesTree(input: SeriesCardInput, ctx: CardContext): SatoriNode {
-  const body = el({ flex: 1, flexDirection: "column", justifyContent: "center", gap: 24 }, [
-    el({ display: "block", fontSize: titleSize("series", input.title), fontWeight: 800, lineHeight: 1, letterSpacing: "-0.04em", maxWidth: 1040, lineClamp: 3 }, input.title),
-    el({ display: "block", fontSize: 30, fontWeight: 500, lineHeight: 1.3, color: COLORS.secondary, maxWidth: 1000, lineClamp: 3 }, input.description),
-  ]);
+  const icon = ctx.icons[ctx.seriesIcon];
+  const body = el({ flex: 1, position: "relative", flexDirection: "column", justifyContent: "center", gap: 24 }, [
+    icon ? el({ position: "absolute", right: 0, bottom: 0, width: SERIES_ICON, height: SERIES_ICON }, img(icon.src, SERIES_ICON, SERIES_ICON)) : null,
+    el({ display: "block", fontSize: titleSize("series", input.title), fontWeight: 800, lineHeight: 1, letterSpacing: "-0.04em", maxWidth: 800, lineClamp: 3 }, input.title),
+    el({ display: "block", fontSize: 30, fontWeight: 500, lineHeight: 1.3, color: COLORS.secondary, maxWidth: 800, lineClamp: 3 }, input.description),
+  ].filter(Boolean));
   const strip = el({ height: 52, border: `2px solid ${COLORS.ink}`, ...mono(20) }, [
     el({ flex: "none", alignItems: "center", padding: "0 28px", background: COLORS.accent, color: COLORS.ink }, countLabel(input.parts, ctx.labels.parts).toUpperCase()),
     el({ flex: 1, alignItems: "center", justifyContent: "flex-end", paddingRight: 18, borderLeft: `2px solid ${COLORS.ink}`, color: COLORS.secondary }, `${ctx.site}${ctx.labels.sections.series}`.toUpperCase()),

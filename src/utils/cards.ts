@@ -149,7 +149,7 @@ async function loadSvg(file: string): Promise<CardIcon> {
   if (!size) throw new Error(`${file} needs width and height attributes on its <svg> element`);
   return { src: `data:image/svg+xml;base64,${Buffer.from(text).toString("base64")}`, width: Number(size[1]), height: Number(size[2]) };
 }
-const iconFiles = [...new Set(Object.values(source.pages).flatMap((card) => (card.icon ? [card.icon] : [])))];
+const iconFiles = [...new Set([source.seriesIcon, ...Object.values(source.pages).flatMap((card) => (card.icon ? [card.icon] : []))])];
 const context: CardContext = {
   wordmark: AUTHOR_NAME,
   rooms: (await getCollection("rooms")).sort((a, b) => a.data.order - b.data.order).map((room) => ({ id: room.id, label: room.data.label })),
@@ -157,6 +157,7 @@ const context: CardContext = {
   motifs: { dots: (await loadSvg("motif-dots.svg")).src },
   labels: source.labels,
   site: source.footer,
+  seriesIcon: source.seriesIcon,
 };
 
 // A card whose `room` is not in rooms.json would show a room strip with nothing marked, so it fails the build instead.

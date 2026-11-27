@@ -20,7 +20,7 @@ test('hub titles step down with length', () => {
 });
 
 test('series, bit, pattern and photo titles step down at their own limits', () => {
-  assert.deepEqual([40, 41, 70, 71].map((n) => titleSize('series', chars(n))), [88, 72, 72, 56]);
+  assert.deepEqual([28, 29, 40, 41, 70, 71].map((n) => titleSize('series', chars(n))), [88, 72, 72, 60, 60, 48]);
   assert.deepEqual([24, 25, 50, 51].map((n) => titleSize('bit', chars(n))), [120, 96, 96, 72]);
   assert.deepEqual([32, 33, 60, 61].map((n) => titleSize('pattern', chars(n))), [104, 84, 84, 64]);
   assert.deepEqual([14, 15, 50, 51].map((n) => titleSize('photo', chars(n))), [40, 27, 27, 22]);

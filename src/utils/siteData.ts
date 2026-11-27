@@ -91,6 +91,8 @@ export interface ShareCards {
   default: Card;
   bit: Pick<Card, "kicker" | "subtitle">;
   labels: ShareCardLabels;
+  /** A file under content/assets/share-icons/, drawn small on each series card. */
+  seriesIcon: string;
   pages: Record<string, Card>;
 }
 

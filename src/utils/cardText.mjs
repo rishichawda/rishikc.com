@@ -8,7 +8,7 @@
 const SIZES = {
   article: [[40, 76], [70, 64], [110, 52], [Infinity, 44]],
   hub: [[7, 190], [10, 170], [Infinity, 120]],
-  series: [[40, 88], [70, 72], [Infinity, 56]],
+  series: [[28, 88], [40, 72], [70, 60], [Infinity, 48]],
   bit: [[24, 120], [50, 96], [Infinity, 72]],
   pattern: [[32, 104], [60, 84], [Infinity, 64]],
   photo: [[14, 40], [50, 27], [Infinity, 22]],

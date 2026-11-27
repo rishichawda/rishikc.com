@@ -1116,6 +1116,33 @@ check('og-cards-pages', async () => {
   assert(photo.status === 404, `/og/articles/grays-and-whites.png returned ${photo.status}, expected 404`);
 });
 
+/** How many pixels in a rectangle of an encoded image differ from `ground` by more than `tolerance` in any channel. */
+const inkedPixels = async (buffer, { left, top, width, height }, ground = [0xf3, 0xf4, 0xf3], tolerance = 12) => {
+  const { data, info } = await sharp(buffer).removeAlpha().raw().toBuffer({ resolveWithObject: true });
+  let count = 0;
+  for (let y = top; y < top + height; y++) {
+    for (let x = left; x < left + width; x++) {
+      const at = (y * info.width + x) * info.channels;
+      if (ground.some((value, i) => Math.abs(data[at + i] - value) > tolerance)) count += 1;
+    }
+  }
+  return count;
+};
+
+check('og-cards-icons', async () => {
+  // Each page below draws a 250 px icon at the bottom right of the card body, clear of the 740 px title column.
+  const pages = ['/about/', '/career/', '/contact/', '/privacy/', '/license/', '/colophon/', '/reads/', '/search/', '/404.html', '/articles/series/'];
+  for (const path of pages) {
+    const image = await ogImage(path);
+    const inked = await inkedPixels(image.buffer, { left: 850, top: 290, width: 230, height: 230 });
+    assert(inked > 3000, `${path}: only ${inked} drawn pixels where the icon goes, expected an icon`);
+  }
+  // A series card carries a smaller (170 px) icon, with its title and description kept to 800 px.
+  const series = await ogImage('/articles/series/web-accessibility-a-developer-s-guide/');
+  const inked = await inkedPixels(series.buffer, { left: 930, top: 370, width: 150, height: 150 });
+  assert(inked > 1500, `series card: only ${inked} drawn pixels where the icon goes, expected an icon`);
+});
+
 check('og-cards-photos', async () => {
   // Photograph pages share a small, lossy crop from /previews/, never the photograph itself.
   for (const path of ['/gallery/monochrome/', '/articles/grays-and-whites/']) {
