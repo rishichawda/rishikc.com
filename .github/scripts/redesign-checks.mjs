@@ -6,6 +6,7 @@ import { readFile, readdir } from 'node:fs/promises';
 import { join } from 'node:path';
 import { chromium, webkit } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
+import sharp from 'sharp';
 
 const baseUrl = process.env.BASE_URL ?? 'http://localhost:4321';
 const checks = [];
@@ -387,9 +388,12 @@ check('essay-toc-stays-reachable', async (page) => {
 
 check('essay-marginalia', async (page) => {
   await open(page, '/articles/threejs-offscreencanvas-web-worker-pagespeed/');
-  // The site has no footnotes yet, so give the page two the way markdown renders them and run its own script.
+  // Give the page two footnotes the way markdown renders them and run its own script. The essay already has real
+  // ones now, so they go first: the check pins the placement of exactly these two.
   const result = await page.evaluate(() => {
     const body = document.getElementById('article-body');
+    body.querySelectorAll('.marginalia, section[data-footnotes]').forEach((el) => el.remove());
+    body.querySelectorAll('a[data-footnote-ref]').forEach((ref) => (ref.closest('sup') ?? ref).remove());
     const paragraphs = [...body.querySelectorAll('.prose-content > p')];
     [0, 2].forEach((at, i) => {
       const sup = document.createElement('sup');
@@ -1044,6 +1048,109 @@ check('labels-in-data', async () => {
     if (/KIND_LABELS|STATUS_LABELS|monthNames|label: "(Role|Team|Before|Open source|Pull requests|Commits|Repositories|Years on GitHub)"/.test(text)) offenders.push(file);
   }
   assert(offenders.length === 0, `label tables still in source: ${offenders}`);
+});
+
+/** The share image a page declares: its path, declared type, size in bytes and pixel size. */
+const ogImage = async (path) => {
+  const html = await (await fetch(url(path))).text();
+  // The dev server writes `property` first; the built, minified page writes `content` first and may drop the quotes.
+  const meta = (property) => {
+    for (const tag of html.match(/<meta\b[^>]*>/g) ?? []) {
+      if (new RegExp(`property=["']?${property}["']?(?=[\\s>/])`).test(tag)) return tag.match(/content=(?:"([^"]*)"|'([^']*)'|([^\s>]+))/)?.slice(1).find((value) => value !== undefined);
+    }
+  };
+  const declared = meta('og:image');
+  assert(declared, `${path} has no og:image`);
+  const src = new URL(declared).pathname;
+  const response = await fetch(url(src));
+  assert(response.status === 200, `${src} (from ${path}) returned ${response.status}`);
+  const bytes = Buffer.from(await response.arrayBuffer());
+  const { width, height } = await sharp(bytes).metadata();
+  return { src, declaredType: meta('og:image:type'), type: response.headers.get('content-type'), bytes: bytes.length, width, height, buffer: bytes };
+};
+
+const CARD_BUDGET = 300 * 1024;
+
+check('og-cards-sizes', async () => {
+  const cards = (await readContent('content/about/share-cards.json')).data;
+  for (const path of ['/', ...Object.keys(cards.pages)]) {
+    const image = await ogImage(path);
+    assert(image.width === 1200 && image.height === 630, `${path}: share card is ${image.width}x${image.height}, expected 1200x630`);
+    assert(image.bytes <= CARD_BUDGET, `${path}: share card is ${image.bytes} bytes, over ${CARD_BUDGET}`);
+    assert(image.type === image.declaredType, `${path}: og:image:type is ${image.declaredType} but the file is ${image.type}`);
+  }
+});
+
+check('og-cards-dedicated', async () => {
+  for (const path of ['/library/', '/colophon/', '/license/', '/patterns/', '/reads/', '/404.html']) {
+    const { src } = await ogImage(path);
+    assert(src !== '/og/default.png', `${path} still shares the generic default card`);
+  }
+});
+
+check('og-cards-pages', async () => {
+  const pages = {
+    '/articles/accessible-web-forms/': '/og/articles/',
+    '/articles/series/web-accessibility-a-developer-s-guide/': '/og/series/',
+    '/patterns/pin-the-name-that-cannot-move/': '/og/patterns/',
+    '/bits/code-for-humans/': '/og/bits/',
+  };
+  for (const [path, prefix] of Object.entries(pages)) {
+    const image = await ogImage(path);
+    assert(image.src.startsWith(prefix), `${path}: share image is ${image.src}, expected under ${prefix}`);
+    assert(image.width === 1200 && image.height === 630, `${path}: share card is ${image.width}x${image.height}, expected 1200x630`);
+    assert(image.bytes <= CARD_BUDGET, `${path}: share card is ${image.bytes} bytes, over ${CARD_BUDGET}`);
+  }
+  // Every article either shares its card (and the card fits the budget; one with a busy banner tile was 385 KB before
+  // it was palette-encoded) or, with a photograph hero, shares a preview. Nothing else is allowed.
+  for (const entry of await readdir(new URL('../../content/articles/', import.meta.url), { withFileTypes: true })) {
+    if (!entry.isDirectory()) continue;
+    if ((await fetch(url(`/articles/${entry.name}/`))).status === 404) continue; // a folder without a published article
+    const image = await ogImage(`/articles/${entry.name}/`);
+    if (image.src.startsWith('/previews/')) continue;
+    assert(image.src === `/og/articles/${entry.name}.png`, `/articles/${entry.name}/ shares ${image.src}, expected its card`);
+    assert(image.bytes <= CARD_BUDGET, `${image.src} is ${image.bytes} bytes, over ${CARD_BUDGET}`);
+  }
+  // A photograph hero never becomes an article card: its share image is a preview.
+  const photo = await fetch(url('/og/articles/grays-and-whites.png'));
+  assert(photo.status === 404, `/og/articles/grays-and-whites.png returned ${photo.status}, expected 404`);
+});
+
+check('og-cards-photos', async () => {
+  // Photograph pages share a small, lossy crop from /previews/, never the photograph itself.
+  for (const path of ['/gallery/monochrome/', '/articles/grays-and-whites/']) {
+    const image = await ogImage(path);
+    assert(image.src.startsWith('/previews/'), `${path}: share image is ${image.src}, expected under /previews/`);
+    assert(image.type === 'image/jpeg', `${path}: preview is ${image.type}, expected image/jpeg`);
+    assert(image.width === 600 && image.height === 315, `${path}: preview is ${image.width}x${image.height}, expected 600x315`);
+    assert(image.bytes <= 100 * 1024, `${path}: preview is ${image.bytes} bytes, over 100 KB`);
+    // The rights strip is solid ink along the bottom 28px, clear of the text at its left end.
+    for (const x of [420, 500, 590]) {
+      const strip = await pixel(image.buffer, x, 308);
+      assert(near(strip, [0x10, 0x14, 0x12], 14), `${path}: rights strip at x=${x} is rgb(${strip}), expected ink #101412`);
+    }
+  }
+});
+
+/** The [r, g, b] of one pixel of an encoded image. */
+const pixel = async (buffer, x, y) => {
+  const { data, info } = await sharp(buffer).removeAlpha().raw().toBuffer({ resolveWithObject: true });
+  const at = (y * info.width + x) * info.channels;
+  return [data[at], data[at + 1], data[at + 2]];
+};
+const near = (actual, expected, tolerance = 1) => actual.every((value, i) => Math.abs(value - expected[i]) <= tolerance);
+
+check('og-cards-new-look', async () => {
+  // Ground colours: the light cards sit on #F3F4F3, the Darkroom card on ink #101412.
+  const essays = await ogImage('/articles/');
+  const ground = await pixel(essays.buffer, 10, 10);
+  assert(near(ground, [0xf3, 0xf4, 0xf3]), `/articles/ card ground is rgb(${ground}), expected #F3F4F3`);
+  const darkroom = await ogImage('/gallery/');
+  const dark = await pixel(darkroom.buffer, 10, 10);
+  assert(near(dark, [0x10, 0x14, 0x12]), `/gallery/ card ground is rgb(${dark}), expected #101412`);
+  // The room strip fills the current room orange: Essays is the second of six cells.
+  const cell = await pixel(essays.buffer, 250, 570);
+  assert(near(cell, [0xff, 0x5a, 0x1f]), `/articles/ room strip cell is rgb(${cell}), expected orange #FF5A1F`);
 });
 
 const onlyIndex = process.argv.indexOf('--only');

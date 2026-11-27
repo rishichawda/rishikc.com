@@ -599,7 +599,7 @@ for (const page of pages) {
 }
 const seriesPages = pages.filter((p) => p.path.startsWith('/articles/series/') && p.path !== '/articles/series/');
 for (const page of seriesPages) {
-  if (page.meta('og:image')?.includes('/og/')) fail(page.path, 'series page uses a card; it should use the hero of part 1');
+  if (!page.meta('og:image')?.includes('/og/series/')) fail(page.path, 'series page does not use its series card');
 }
 
 // ── A <time> element's visible date matches its datetime attribute (both read in UTC) ──

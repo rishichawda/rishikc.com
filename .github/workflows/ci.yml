@@ -75,6 +75,8 @@ jobs:
         run: yarn install --immutable
         env:
           YARN_ENABLE_SCRIPTS: "false"
+      - name: Test the share card text rules
+        run: yarn test:cards
       - name: Build the site
         run: yarn build
       - name: Upload the built site
