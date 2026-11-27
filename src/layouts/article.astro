@@ -546,6 +546,23 @@ const isoDate = content.date ? new Date(content.date).toISOString() : "";
 	.margin-note-number {
 		color: var(--color-text);
 	}
+	.margin-note:focus {
+		outline: none;
+	}
+	/* A short highlight on the note a footnote mark was clicked for. */
+	.margin-note.is-active {
+		animation: margin-note-flash 1.6s ease-out;
+	}
+	@keyframes margin-note-flash {
+		from { background: color-mix(in srgb, var(--color-accent) 18%, transparent); }
+		to { background: transparent; }
+	}
+	@media (prefers-reduced-motion: reduce) {
+		.margin-note.is-active {
+			animation: none;
+			background: color-mix(in srgb, var(--color-accent) 18%, transparent);
+		}
+	}
 	/* Kept for screen readers and for narrow screens; hidden from sight while the notes sit in the margin. */
 	.footnotes.moved-to-margin {
 		position: absolute;
@@ -594,6 +611,8 @@ const isoDate = content.date ? new Date(content.date).toISOString() : "";
 				if (!target) return;
 				const note = document.createElement('div');
 				note.className = 'margin-note';
+				note.tabIndex = -1;
+				note.dataset.fn = target.id;
 				const number = document.createElement('span');
 				number.className = 'margin-note-number';
 				number.textContent = `${index + 1}. `;
@@ -611,6 +630,20 @@ const isoDate = content.date ? new Date(content.date).toISOString() : "";
 			});
 			section!.classList.add('moved-to-margin');
 		}
+
+		// While the notes sit in the margin, the list they came from is hidden, so a footnote mark goes to its margin note.
+		wrapper.addEventListener('click', (event) => {
+			const ref = (event.target as Element).closest<HTMLAnchorElement>('a[data-footnote-ref]');
+			if (!ref || !wrapper.classList.contains('has-marginalia')) return;
+			const id = (ref.getAttribute('href') ?? '').slice(1);
+			const note = Array.from(wrapper.querySelectorAll<HTMLElement>('.margin-note')).find((n) => n.dataset.fn === id);
+			if (!note) return;
+			event.preventDefault();
+			note.focus();
+			note.classList.remove('is-active');
+			void note.offsetWidth;
+			note.classList.add('is-active');
+		}, { signal });
 
 		build();
 		wide.addEventListener('change', build, { signal });
