@@ -524,6 +524,36 @@ const isoDate = content.date ? new Date(content.date).toISOString() : "";
 		text-transform: uppercase;
 		color: var(--color-text);
 	}
+	/* Says what the empty column is for until the first note scrolls into view. The space stays reserved so nothing shifts when it fades. */
+	.marginalia-hint {
+		margin: 4px 0 0;
+		font-family: var(--font-mono);
+		font-size: 12px;
+		line-height: 1.6;
+		color: var(--color-text-secondary);
+		transition: opacity 0.4s ease, visibility 0.4s;
+	}
+	.marginalia-hint.is-seen {
+		opacity: 0;
+		visibility: hidden;
+	}
+	@media (prefers-reduced-motion: reduce) {
+		.marginalia-hint { transition: none; }
+	}
+	/* While notes sit in the margin, each footnote mark reads as an accent bracket: [3]. */
+	.has-marginalia a[data-footnote-ref] {
+		color: var(--color-accent);
+		font-family: var(--font-mono);
+		text-decoration: none;
+	}
+	.has-marginalia a[data-footnote-ref]::before {
+		content: '[';
+		content: '[' / '';
+	}
+	.has-marginalia a[data-footnote-ref]::after {
+		content: ']';
+		content: ']' / '';
+	}
 	.margin-note {
 		position: absolute;
 		left: 0;
@@ -583,8 +613,11 @@ const isoDate = content.date ? new Date(content.date).toISOString() : "";
 		const controller = new AbortController();
 		const { signal } = controller;
 		const wide = window.matchMedia('(min-width: 1200px)');
+		let seen: IntersectionObserver | undefined;
+		let hintSeen = false;
 
 		function remove() {
+			seen?.disconnect();
 			wrapper!.querySelector('.marginalia')?.remove();
 			wrapper!.classList.remove('has-marginalia');
 			section!.classList.remove('moved-to-margin');
@@ -598,14 +631,18 @@ const isoDate = content.date ? new Date(content.date).toISOString() : "";
 			aside.setAttribute('aria-label', 'Margin notes');
 			const label = document.createElement('p');
 			label.className = 'marginalia-label';
-			label.textContent = 'Marginalia';
-			aside.append(label);
+			const refs = Array.from(wrapper!.querySelectorAll<HTMLAnchorElement>('a[data-footnote-ref]'));
+			const count = refs.filter((ref) => section!.querySelector(ref.getAttribute('href') ?? '')).length;
+			label.textContent = `Marginalia · ${count} ${count === 1 ? 'note' : 'notes'}`;
+			const hint = document.createElement('p');
+			hint.className = 'marginalia-hint';
+			hint.textContent = 'Notes appear beside the passage they cite.';
+			aside.append(label, hint);
 			wrapper!.append(aside);
 			wrapper!.classList.add('has-marginalia');
 
 			const asideTop = aside.getBoundingClientRect().top + window.scrollY;
-			let bottom = label.offsetHeight + 24;
-			const refs = Array.from(wrapper!.querySelectorAll<HTMLAnchorElement>('a[data-footnote-ref]'));
+			let bottom = hint.offsetTop + hint.offsetHeight + 24;
 			refs.forEach((ref, index) => {
 				const target = section!.querySelector<HTMLElement>(ref.getAttribute('href') ?? '');
 				if (!target) return;
@@ -629,6 +666,19 @@ const isoDate = content.date ? new Date(content.date).toISOString() : "";
 				bottom = top + note.offsetHeight + 12;
 			});
 			section!.classList.add('moved-to-margin');
+
+			// The hint goes once a first note has been on screen.
+			const first = aside.querySelector('.margin-note');
+			if (hintSeen) hint.classList.add('is-seen');
+			else if (first) {
+				seen = new IntersectionObserver((entries) => {
+					if (!entries.some((entry) => entry.isIntersecting)) return;
+					hintSeen = true;
+					hint.classList.add('is-seen');
+					seen?.disconnect();
+				});
+				seen.observe(first);
+			}
 		}
 
 		// While the notes sit in the margin, the list they came from is hidden, so a footnote mark goes to its margin note.
@@ -647,6 +697,6 @@ const isoDate = content.date ? new Date(content.date).toISOString() : "";
 
 		build();
 		wide.addEventListener('change', build, { signal });
-		document.addEventListener('astro:before-preparation', () => controller.abort(), { once: true });
+		document.addEventListener('astro:before-preparation', () => { controller.abort(); seen?.disconnect(); }, { once: true });
 	});
 </script>
