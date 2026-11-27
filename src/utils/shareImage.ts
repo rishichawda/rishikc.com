@@ -6,7 +6,7 @@
  */
 import type { ImageMetadata } from "astro";
 import sharp from "sharp";
-import { renderCreditStrip } from "./cards";
+import { renderOverlay } from "./cards";
 import { rightsNotice } from "./jsonLd";
 import { shareCards } from "./siteData";
 
@@ -49,10 +49,9 @@ export async function shareResponse(image: ImageMetadata): Promise<Response> {
 }
 
 // Previews are small on purpose: link previews show them at a few hundred pixels, and a small, lossy
-// crop with the credit across it is of little use to anyone who saves it.
+// crop with the rights strip across it is of little use to anyone who saves it.
 const WIDTH = 600;
 const HEIGHT = 315;
-const STRIP_HEIGHT = 28;
 
 /**
  * True for an image from the gallery folder. The build moves these to /_astro/photos/, which robots.txt
@@ -72,15 +71,18 @@ export const previewImage = (path: string, alt?: string): ShareImage => ({
   alt,
 });
 
-/** A 600x315 JPEG crop of a photograph with the rights line across its bottom edge, as an endpoint response. */
-export async function previewResponse(photo: ImageMetadata): Promise<Response> {
+/** What the preview card says over the crop: the page kind and, when there is one, the page title. */
+export interface PreviewOverlay { label: string; title?: string }
+
+/** A 600x315 JPEG crop of a photograph with the card overlay (label, title plate, rights strip) over it, as an endpoint response. */
+export async function previewResponse(photo: ImageMetadata, overlay: PreviewOverlay): Promise<Response> {
   // Astro defines the source path on every imported image; it is not an enumerable property.
   const fsPath = (photo as ImageMetadata & { fsPath?: string }).fsPath;
   if (!fsPath) throw new Error(`No source path for the photograph ${photo.src}`);
-  const strip = await renderCreditStrip(`${rightsNotice()} · ${shareCards.footer}`, WIDTH, STRIP_HEIGHT);
+  const card = await renderOverlay({ ...overlay, rights: `${rightsNotice()} · ${shareCards.footer}` }, WIDTH, HEIGHT);
   const jpeg = await sharp(fsPath.split("?")[0])
     .resize(WIDTH, HEIGHT, { fit: "cover", position: "attention" })
-    .composite([{ input: Buffer.from(strip), gravity: "south" }])
+    .composite([{ input: Buffer.from(card) }])
     .jpeg({ quality: 55, mozjpeg: true })
     .toBuffer();
   return new Response(new Uint8Array(jpeg), { headers: { "Content-Type": "image/jpeg" } });

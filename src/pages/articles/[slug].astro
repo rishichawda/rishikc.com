@@ -12,7 +12,8 @@ import { AUTHOR_NAME, authorRef, blogRef, buildWebPageEntity, photoRights, websi
 import { CONTENT_LICENSE, LOCALE, ROBOTS, TAG_TOPIC_IDS, entity } from "../../utils/topics";
 import { findMentions } from "../../utils/mentions";
 import { getImage } from "astro:assets";
-import { isPhotograph, previewImage, shareImage } from "../../utils/shareImage";
+import { isPhotograph, previewImage } from "../../utils/shareImage";
+import { articleCardAlt, articleCardImage } from "../../utils/cards";
 import "remark-notes-plugin/styles.css";
 
 export async function getStaticPaths() {
@@ -48,7 +49,7 @@ const articleUrl = new URL(
 const hero = post.data.hero_image;
 const share = isPhotograph(hero)
 	? previewImage(`/previews/articles/${post.id}.jpg`, post.data.hero_image_alt)
-	: hero ? shareImage(`/shares/articles/${post.id}.jpg`, post.data.hero_image_alt) : undefined;
+	: articleCardImage(post.id, articleCardAlt(post.data.title));
 const imageUrl = share ? new URL(share.src, Astro.site || "https://rishikc.com").toString() : "";
 const isoDate = post.data.date ? post.data.date.toISOString() : "";
 const isoDateModified = post.data.dateModified ? new Date(post.data.dateModified).toISOString() : isoDate;

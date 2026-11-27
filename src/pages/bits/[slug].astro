@@ -52,7 +52,7 @@ const pageUrl = new URL(
 // A hero that is a gallery photograph is blocked by robots.txt, so it is not used as the share image.
 // A bit with no usable hero gets a generated card carrying its title.
 const hero = bit.data.hero_image;
-const share = hero && !isPhotograph(hero) ? shareImage(`/shares/bits/${bit.id}.jpg`, bit.data.title) : bitCardImage(bit.id, bit.data.title);
+const share = hero && !isPhotograph(hero) ? shareImage(`/shares/bits/${bit.id}.jpg`, bit.data.title) : bitCardImage(bit.id, bit.data.title, bit.data.description);
 const isoDate = bit.data.date.toISOString();
 // A note revised after it was written reports the revision as its modified date.
 const modified = bit.data.dateModified ?? bit.data.date;

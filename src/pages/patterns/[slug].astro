@@ -6,6 +6,7 @@ import Prose from "../../components/article/prose.astro";
 import ExternalLink from "../../components/article/ExternalLink.astro";
 import Breadcrumbs from "../../components/common/breadcrumbs.astro";
 import { authorRef, buildWebPageEntity } from "../../utils/jsonLd";
+import { patternCardImage } from "../../utils/cards";
 import "remark-notes-plugin/styles.css";
 
 export async function getStaticPaths() {
@@ -48,6 +49,7 @@ const pageSchemaEntities = [
         title: pattern.data.title,
         description: pattern.data.description,
         keywords: (pattern.data.tags ?? [pattern.data.title]).join(", "),
+        image: patternCardImage(pattern.id, `${pattern.data.title}. ${pattern.data.description}`),
         type: "article",
         datePublished: pattern.data.date.toISOString(),
         dateModified: modified.toISOString(),

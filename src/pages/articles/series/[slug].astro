@@ -2,7 +2,7 @@
 import { getCollection } from "astro:content";
 import BaseLayout from "../../../layouts/base_layout.astro";
 import { buildWebPageEntity } from "../../../utils/jsonLd";
-import { isPhotograph, shareImage } from "../../../utils/shareImage";
+import { seriesCardAlt, seriesCardImage } from "../../../utils/cards";
 import { getAllSeries, getSeriesData, getSeriesSlug } from "../../../utils/seriesUtils";
 import Breadcrumbs from "../../../components/common/breadcrumbs.astro";
 
@@ -31,13 +31,10 @@ const profile = profileEntry[0].data as ProfileData;
 
 const description = seriesData.data.description;
 
-// The series shares the hero of its first part; a photograph hero is blocked, so the page falls back to a card.
-const firstHero = series.articles[0]?.data.hero_image;
-
 const page_info = {
     title: seriesData.data.shortTitle ?? series.seriesTitle,
     description,
-    image: firstHero && !isPhotograph(firstHero) ? shareImage(`/shares/articles/${series.articles[0].id}.jpg`, series.articles[0].data.hero_image_alt) : undefined,
+    image: seriesCardImage(Astro.params.slug!, seriesCardAlt(series.seriesTitle, description)),
     keywords: seriesData.data.keywords || series.seriesTitle.toLowerCase(),
 };
 

@@ -1,6 +1,7 @@
 ---
 import { getCollection, getEntry } from "astro:content";
 import BaseLayout from "../layouts/base_layout.astro";
+import { cardImage } from "../utils/cards";
 
 const page_info = {
     title: "Page Not Found",
@@ -8,6 +9,8 @@ const page_info = {
     description: "The page you're looking for doesn't exist or has been moved.",
     keywords: "404, page not found, error, Rishi Chawda",
     noindex: true,
+    // The page is served at whatever address was missing, so the card is named by the page, not by the address.
+    image: cardImage("/404/"),
 };
 
 const copy = (await getEntry("notFound", "copy"))?.data;
