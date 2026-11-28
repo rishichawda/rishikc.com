@@ -1,5 +1,6 @@
 // Related content for an essay: which other essays, notes, links and patterns to point a reader to.
-// The score rewards a shared series, shared tags and keywords (rare ones count more) and a shared category.
+// The score rewards shared tags and keywords (rare ones count more) and a shared category. Items of the same
+// series are left out: the series list on the page already shows them.
 // Lead-cluster tags lift a candidate that is already related. Ties go to body-text similarity, then newest.
 
 export type RelatedType = 'essay' | 'note' | 'link' | 'pattern';
@@ -17,10 +18,9 @@ export interface RelatedItem {
   body: string;
 }
 
-export const SERIES_WEIGHT = 10;
 export const CATEGORY_WEIGHT = 1;
 export const LEAD_TAG_BOOST = 2;
-// The lead-tag boost needs a topical overlap: a shared series, or shared tags and keywords worth this much together.
+// The lead-tag boost needs a topical overlap: shared tags and keywords worth this much together.
 // ln(N / df) is 2 for a term on about a seventh of the items: "ai" or "testing" qualify, "web development" (about
 // a third of the essays, notes and patterns) and "frontend" do not.
 export const LEAD_TAG_MIN_OVERLAP = 2;
@@ -87,10 +87,10 @@ export function createRelated(corpus: RelatedItem[], leadTags: string[], stopWor
     const mine = termSets.get(current) ?? termsOf(current);
     const myVector = vectors.get(current) ?? { weights: new Map(), norm: 0 };
     const scored = corpus
-      .filter((candidate) => candidate !== current && candidate.path !== current.path)
+      // The siblings in the essay's own series are already listed on the page, so they are not repeated here.
+      .filter((candidate) => candidate !== current && candidate.path !== current.path && !(current.series && current.series === candidate.series))
       .map((candidate) => {
         let overlap = 0;
-        if (current.series && current.series === candidate.series) overlap += SERIES_WEIGHT;
         for (const term of termSets.get(candidate) ?? termsOf(candidate)) {
           if (mine.has(term)) overlap += Math.log(size / (frequency.get(term) ?? size));
         }

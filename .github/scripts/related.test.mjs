@@ -13,12 +13,20 @@ const item = (overrides = {}) => {
 const fillers = (count, overrides = {}) => Array.from({ length: count }, () => item(overrides));
 const paths = (list) => list.map((entry) => entry.path);
 
-test('a series sibling outranks a candidate that only shares a tag', () => {
+test('an item of the same series is not listed, even when it shares tags', () => {
+  // The series list on the page already shows the siblings.
   const current = item({ series: 'Series A', tags: ['alpha'] });
-  const sibling = item({ series: 'Series A' });
-  const tagOnly = item({ tags: ['alpha'] });
-  const related = createRelated([current, sibling, tagOnly, ...fillers(3)], [], STOP)(current);
-  assert.deepEqual(paths(related), [sibling.path, tagOnly.path]);
+  const sibling = item({ series: 'Series A', tags: ['alpha'] });
+  const otherSeries = item({ series: 'Series B', tags: ['alpha'], date: new Date(Date.UTC(2020, 0, 1)) });
+  const noSeries = item({ tags: ['alpha'], date: new Date(Date.UTC(2026, 0, 1)) });
+  const related = createRelated([current, sibling, otherSeries, noSeries, ...fillers(3)], [], STOP)(current);
+  assert.deepEqual(paths(related), [noSeries.path, otherSeries.path]);
+});
+
+test('an item without a series is never treated as a sibling of another item without one', () => {
+  const current = item({ tags: ['alpha'] });
+  const other = item({ tags: ['alpha'] });
+  assert.deepEqual(paths(createRelated([current, other, ...fillers(3)], [], STOP)(current)), [other.path]);
 });
 
 test('a rare shared tag outranks a common shared tag', () => {
