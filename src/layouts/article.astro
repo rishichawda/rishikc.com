@@ -603,8 +603,8 @@ const isoDate = content.date ? new Date(content.date).toISOString() : "";
 		white-space: nowrap;
 	}
 
-	/* Below 1200px the notes stay in a list at the end of the article. It reads as its own block: a rule and a label,
-	   smaller text than the essay, an accent bar per note, and a link back to the passage that cites it. */
+	/* Below 1200px the notes stay in a list at the end of the article. It reads as its own block, set like the margin notes:
+	   a rule and a label, small mono text, an accent bar per note, and a link back to the passage that cites it. */
 	.prose-content .footnotes:not(.moved-to-margin) {
 		margin-top: var(--space-12);
 		padding-top: 12px;
@@ -643,8 +643,9 @@ const isoDate = content.date ? new Date(content.date).toISOString() : "";
 		padding-left: 12px;
 		border-left: 2px solid var(--color-accent);
 		counter-increment: footnote;
-		font-size: 15px;
-		line-height: 1.65;
+		font-family: var(--font-mono);
+		font-size: 12px;
+		line-height: 1.6;
 		color: var(--color-text-secondary);
 	}
 	.prose-content .footnotes:not(.moved-to-margin) li p {
@@ -658,6 +659,16 @@ const isoDate = content.date ? new Date(content.date).toISOString() : "";
 	}
 	.prose-content .footnotes:not(.moved-to-margin) li a {
 		color: var(--color-text);
+		text-decoration: underline;
+		text-underline-offset: 3px;
+	}
+	/* Code inside a note is plain mono like the rest of the note, as in the margin notes. */
+	.prose-content .footnotes:not(.moved-to-margin) li code {
+		padding: 0;
+		border: 0;
+		background: none;
+		font: inherit;
+		color: inherit;
 	}
 	/* The return mark becomes a labelled link; its aria-label ("Back to reference 1") still names it for screen readers. */
 	.prose-content .footnotes:not(.moved-to-margin) a[data-footnote-backref] {
