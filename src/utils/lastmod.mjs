@@ -49,6 +49,8 @@ export function lastModified(contentDir = 'content') {
       newest['/articles/series/'] = Math.max(newest['/articles/series/'], date.getTime());
     }
   }
+  // The home page lists the newest essays, notes and patterns, so it is as fresh as the newest of them.
+  newest['/'] = Math.max(newest['/articles/'], newest['/bits/'], newest['/patterns/']);
   for (const [path, time] of Object.entries(newest)) if (time) dates.set(path, new Date(time).toISOString());
   return dates;
 }
