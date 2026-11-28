@@ -63,6 +63,28 @@ let filteredHeadings = headings.filter((heading) => heading.slug !== 'footnote-l
     </nav>
 </div>
 
+{/* Below 1024px the rail is not shown, so long essays get a button that opens the same list as a sheet from the bottom. The script fills the list from the rail. */}
+{
+    filteredHeadings.length >= 6 && (
+        <div class="lg:hidden" data-toc-sheet-root hidden>
+            <button type="button" class="toc-fab" data-toc-open aria-haspopup="dialog" aria-expanded="false" aria-controls="toc-sheet">
+                <svg class="toc-fab-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square" aria-hidden="true">
+                    <path d="M4 6h16M4 12h16M4 18h10" />
+                </svg>
+                Contents
+            </button>
+            <div class="toc-scrim" data-toc-scrim hidden></div>
+            <div id="toc-sheet" class="toc-sheet" role="dialog" aria-modal="true" aria-labelledby="toc-sheet-title" data-toc-sheet hidden>
+                <div class="toc-sheet-head">
+                    <h2 id="toc-sheet-title" class="toc-title">Contents</h2>
+                    <button type="button" class="toc-sheet-close" data-toc-close>Close<kbd>Esc</kbd></button>
+                </div>
+                <ul class="toc-sheet-list" data-toc-sheet-list></ul>
+            </div>
+        </div>
+    )
+}
+
 <script>
     document.addEventListener('astro:page-load', () => {
         // Initialize Table of Contents functionality
@@ -319,6 +341,92 @@ let filteredHeadings = headings.filter((heading) => heading.slug !== 'footnote-l
             }
         }, { once: true });
     });
+
+    // The contents sheet for screens without the rail: the list is copied from the rail each time it opens, so the two never differ.
+    document.addEventListener('astro:page-load', () => {
+        const root = document.querySelector<HTMLElement>('[data-toc-sheet-root]');
+        const rail = document.querySelector<HTMLElement>('#table-of-contents .toc-list');
+        const opener = root?.querySelector<HTMLButtonElement>('[data-toc-open]');
+        const sheet = root?.querySelector<HTMLElement>('[data-toc-sheet]');
+        const scrim = root?.querySelector<HTMLElement>('[data-toc-scrim]');
+        const list = root?.querySelector<HTMLElement>('[data-toc-sheet-list]');
+        const closer = root?.querySelector<HTMLButtonElement>('[data-toc-close]');
+        if (!root || !rail || !opener || !sheet || !scrim || !list || !closer) return;
+
+        const controller = new AbortController();
+        const { signal } = controller;
+        const wide = window.matchMedia('(min-width: 1024px)');
+        const calm = window.matchMedia('(prefers-reduced-motion: reduce)');
+        let open = false;
+        root.hidden = false;
+
+        const focusable = () => Array.from(sheet.querySelectorAll<HTMLElement>('a[href], button:not([disabled])'));
+
+        function setOpen(next: boolean, returnFocus = true) {
+            if (next === open) return;
+            open = next;
+            opener!.setAttribute('aria-expanded', String(next));
+            document.documentElement.style.overflow = next ? 'hidden' : '';
+            if (next) {
+                list!.replaceChildren(...Array.from(rail!.children).map((item) => item.cloneNode(true)));
+                // The entry the rail has marked is the section being read.
+                const current = rail!.querySelector<HTMLElement>('.toc-link.active')?.dataset.target;
+                const mark = current ? list!.querySelector<HTMLElement>(`.toc-link[data-target="${CSS.escape(current)}"]`) : null;
+                mark?.classList.add('active');
+                mark?.setAttribute('aria-current', 'location');
+                sheet!.hidden = false;
+                scrim!.hidden = false;
+                void sheet!.offsetWidth;
+                sheet!.classList.add('is-open');
+                scrim!.classList.add('is-open');
+                (mark ?? closer!).focus({ preventScroll: true });
+                mark?.scrollIntoView({ block: 'center' });
+                return;
+            }
+            sheet!.classList.remove('is-open');
+            scrim!.classList.remove('is-open');
+            const finish = () => {
+                if (open) return;
+                sheet!.hidden = true;
+                scrim!.hidden = true;
+            };
+            if (calm.matches) finish();
+            else window.setTimeout(finish, 260);
+            if (returnFocus) opener!.focus({ preventScroll: true });
+        }
+
+        opener.addEventListener('click', () => setOpen(true), { signal });
+        closer.addEventListener('click', () => setOpen(false), { signal });
+        scrim.addEventListener('click', () => setOpen(false), { signal });
+        wide.addEventListener('change', () => { if (wide.matches) setOpen(false, false); }, { signal });
+
+        sheet.addEventListener('click', (event) => {
+            const link = (event.target as Element).closest<HTMLAnchorElement>('.toc-link');
+            if (!link) return;
+            event.preventDefault();
+            const target = document.getElementById(link.dataset.target ?? '');
+            setOpen(false, false);
+            // The page's scroll-padding keeps the heading clear of the sticky header.
+            target?.scrollIntoView({ behavior: calm.matches ? 'auto' : 'smooth', block: 'start' });
+        }, { signal });
+
+        // Escape closes. Focus that lands outside the sheet while it is open goes back in, so Tab cannot wander into the page behind it.
+        document.addEventListener('keydown', (event) => {
+            if (open && event.key === 'Escape') {
+                event.preventDefault();
+                setOpen(false);
+            }
+        }, { signal });
+        document.addEventListener('focusin', (event) => {
+            if (!open || sheet.contains(event.target as Node)) return;
+            focusable()[0]?.focus({ preventScroll: true });
+        }, { signal });
+
+        document.addEventListener('astro:before-preparation', () => {
+            document.documentElement.style.overflow = '';
+            controller.abort();
+        }, { once: true });
+    });
 </script>
 
 <style>
@@ -467,5 +575,111 @@ let filteredHeadings = headings.filter((heading) => heading.slug !== 'footnote-l
     .toc-back-icon {
         width: 14px;
         height: 14px;
+    }
+
+    /* ─── Contents sheet (below 1024px) ─── */
+    .toc-fab {
+        position: fixed;
+        left: 12px;
+        bottom: max(16px, env(safe-area-inset-bottom));
+        z-index: 55;
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        min-height: 44px;
+        padding: 0 10px;
+        border: 2px solid var(--color-text);
+        background: var(--color-bg);
+        color: var(--color-text);
+        font-family: var(--font-mono);
+        font-size: 12px;
+        text-transform: uppercase;
+        cursor: pointer;
+    }
+    .toc-fab-icon {
+        width: 16px;
+        height: 16px;
+    }
+    /* The analytics card takes the same corner area until the reader answers it. */
+    :global(body:has([data-consent-banner]:not([hidden]))) .toc-fab {
+        display: none;
+    }
+    .toc-scrim {
+        position: fixed;
+        inset: 0;
+        z-index: 70;
+        background: color-mix(in srgb, var(--color-text) 45%, transparent);
+        opacity: 0;
+        transition: opacity 0.25s ease;
+    }
+    .toc-scrim.is-open {
+        opacity: 1;
+    }
+    .toc-sheet {
+        position: fixed;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        z-index: 71;
+        display: flex;
+        flex-direction: column;
+        max-height: min(75dvh, 560px);
+        padding: 0 var(--page-gutter) max(16px, env(safe-area-inset-bottom));
+        border-top: 2px solid var(--color-text);
+        background: var(--color-bg);
+        transform: translateY(100%);
+        transition: transform 0.25s ease;
+    }
+    .toc-sheet.is-open {
+        transform: translateY(0);
+    }
+    .toc-sheet[hidden],
+    .toc-scrim[hidden],
+    [data-toc-sheet-root][hidden] {
+        display: none;
+    }
+    .toc-sheet-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        flex: none;
+        padding: 12px 0;
+    }
+    .toc-sheet-close {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        min-height: 44px;
+        padding: 0 4px;
+        border: none;
+        background: none;
+        color: var(--color-text);
+        font-family: var(--font-mono);
+        font-size: 13px;
+        text-transform: uppercase;
+        cursor: pointer;
+    }
+    .toc-sheet-close kbd {
+        padding: 1px 5px;
+        border: 1px solid var(--color-border-strong);
+        font: inherit;
+        font-size: 11px;
+        color: var(--color-text-secondary);
+    }
+    .toc-sheet-list {
+        min-height: 0;
+        overflow-y: auto;
+        list-style: none;
+        padding: 0;
+        margin: 0;
+    }
+    .toc-sheet-list .toc-link {
+        padding: 12px 0;
+    }
+    @media (prefers-reduced-motion: reduce) {
+        .toc-sheet,
+        .toc-scrim {
+            transition: none;
+        }
     }
 </style>
