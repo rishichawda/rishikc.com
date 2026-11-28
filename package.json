@@ -11,8 +11,10 @@
     "audit:seo": "node .github/scripts/seo-audit.mjs",
     "audit:lighthouse": "node .github/scripts/lighthouse-audit.mjs",
     "audit:redesign": "node .github/scripts/redesign-checks.mjs",
+    "audit:search": "node .github/scripts/search-audit.mjs",
     "test:cards": "TZ=Asia/Kolkata node --test .github/scripts/card-text.test.mjs",
-    "test:patterns": "node --test .github/scripts/pattern-contents.test.mjs"
+    "test:patterns": "node --test .github/scripts/pattern-contents.test.mjs",
+    "test:ranking": "node --test .github/scripts/plain-text.test.mjs .github/scripts/related.test.mjs .github/scripts/search-engine.test.mjs"
   },
   "dependencies": {
     "@astrojs/partytown": "^2.1.9",
