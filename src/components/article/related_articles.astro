@@ -1,42 +1,16 @@
 ---
 import type { CollectionEntry } from "astro:content";
+import { getRelated } from "../../utils/relatedCorpus";
+import { getTypeLabels } from "../../utils/labels";
 
 interface Props {
   currentArticle: CollectionEntry<"articles">;
-  allArticles: CollectionEntry<"articles">[];
 }
 
-const { currentArticle, allArticles } = Astro.props;
+const { currentArticle } = Astro.props;
 
-function calculateSimilarity(article1: CollectionEntry<"articles">, article2: CollectionEntry<"articles">): number {
-  if (article1.id === article2.id) return 0;
-
-  let score = 0;
-  
-  const commonTags = article1.data.tags.filter(tag => article2.data.tags.includes(tag));
-  score += commonTags.length * 2;
-
-  const keywords1 = article1.data.keywords.split(",").map(k => k.trim());
-  const keywords2 = article2.data.keywords.split(",").map(k => k.trim());
-  const commonKeywords = keywords1.filter(k => keywords2.includes(k));
-  score += commonKeywords.length;
-
-  if (article1.data.category && article2.data.category && article1.data.category === article2.data.category) {
-    score += 2;
-  }
-
-  return score;
-}
-
-// Get related articles
-const relatedArticles = allArticles
-  .map(article => ({
-    article,
-    similarity: calculateSimilarity(currentArticle, article)
-  }))
-  .sort((a, b) => b.similarity - a.similarity)
-  .slice(0, 3)
-  .map(({ article }) => article);
+const relatedItems = await getRelated(currentArticle.data.path);
+const typeLabels = await getTypeLabels();
 
 function formatDate(date: Date): string {
   return new Date(date).toLocaleDateString("en-US", {
@@ -48,6 +22,7 @@ function formatDate(date: Date): string {
 }
 ---
 
+{relatedItems.length > 0 && (
 <section class="related" aria-labelledby="related-title">
   <div class="related-head">
     <h2 id="related-title" class="related-label">Next in the stream</h2>
@@ -55,18 +30,19 @@ function formatDate(date: Date): string {
   </div>
   <ul class="related-list">
     {
-      relatedArticles.map((article) => (
+      relatedItems.map((item) => (
         <li class="related-row">
-          <a href={article.data.path} class="related-link">
-            <time class="related-date" datetime={article.data.date.toISOString().slice(0, 10)}>{formatDate(article.data.date)}</time>
-            <span class="related-title">{article.data.title}</span>
-            {article.data.category && <span class="related-cat">{article.data.category}</span>}
+          <a href={item.path} class="related-link">
+            <time class="related-date" datetime={item.date.toISOString().slice(0, 10)}>{formatDate(item.date)}</time>
+            <span class="related-title">{item.title}</span>
+            <span class="related-cat">{typeLabels[item.type] ?? item.type}</span>
           </a>
         </li>
       ))
     }
   </ul>
 </section>
+)}
 
 <style>
   .related {

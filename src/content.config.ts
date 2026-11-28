@@ -336,6 +336,14 @@ const doors = defineCollection({
     }),
 })
 
+// Tags that mark lead-cluster content: related content lifts a candidate that carries one and is already related.
+const leadCluster = defineCollection({
+    loader: file("content/about/lead-cluster.json", { parser: (text) => JSON.parse(text) }),
+    schema: z.object({
+        tags: z.array(z.string()).min(1),
+    }),
+})
+
 // Words too common to search or relate by, as one list per use: "search" for queries and the search index,
 // "related" for comparing essay bodies.
 const stopWords = defineCollection({
@@ -395,4 +403,4 @@ const series = defineCollection({
     }),
 });
 
-export const collections = { articles, stopWords, bits, patterns, patternDomains, quotes, logo, gallery, photo_stories, rooms, footerLines, footerLinks, library, libraryStatuses, changelog, colophonFacts, credentials, statTiles, contactIntents, searchTypes, pageCopy, threads, notFound, darkroomNotice, consent, privacy, shortcuts, notebookKinds, maturityKinds, homeActions, doors, profile, services, projects, highlights, series, wikidata, structuredData, shareCards, llms };
+export const collections = { articles, leadCluster, stopWords, bits, patterns, patternDomains, quotes, logo, gallery, photo_stories, rooms, footerLines, footerLinks, library, libraryStatuses, changelog, colophonFacts, credentials, statTiles, contactIntents, searchTypes, pageCopy, threads, notFound, darkroomNotice, consent, privacy, shortcuts, notebookKinds, maturityKinds, homeActions, doors, profile, services, projects, highlights, series, wikidata, structuredData, shareCards, llms };
