@@ -1,0 +1,84 @@
+---
+// What holds a notebook card to the page, which says its kind: a thumbtack for a note, a paper clip for a link, a drafting ruler for a pattern.
+// Placed and tilted by the page that lays the cards out (the `.hold` rules in pages/bits/index.astro).
+interface Props {
+  kind: "note" | "link" | "pattern";
+}
+
+const { kind } = Astro.props;
+---
+
+{kind === "note" && (
+  <svg class="hold hold-pin" viewBox="0 0 32 32" fill="none" aria-hidden="true" focusable="false">
+    <ellipse cx="17" cy="27" rx="6" ry="2" fill="currentColor" opacity=".18" />
+    <path d="M14 17l-5 11" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
+    <circle cx="16" cy="12" r="9" fill="var(--color-accent)" stroke="currentColor" stroke-width="2" />
+    <path d="M11.5 9.5a5.5 5.5 0 0 1 4-2.5" stroke="#fff" stroke-width="2" stroke-linecap="round" />
+  </svg>
+)}
+{kind === "link" && (
+  <svg class="hold hold-clip" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+    <path d="m21.44 11.05-9.19 9.19a6 6 0 0 1-8.49-8.49l8.57-8.57A4 4 0 1 1 18 8.84l-8.59 8.57a2 2 0 0 1-2.83-2.83l8.49-8.48" />
+  </svg>
+)}
+{kind === "pattern" && <span class="hold hold-ruler" aria-hidden="true"></span>}
+
+<style>
+  .hold {
+    position: absolute;
+    color: var(--color-text);
+    transform: rotate(var(--hold-tilt));
+    transition: transform 0.25s ease;
+    pointer-events: none;
+  }
+  .hold-pin {
+    --hold-tilt: 0deg;
+    top: -14px;
+    left: 26px;
+    width: 36px;
+    height: 36px;
+  }
+  .hold-clip {
+    --hold-tilt: 12deg;
+    top: -22px;
+    left: 30px;
+    width: 34px;
+    height: 34px;
+  }
+  /* A drafting ruler: a ruled edge with a tick every 6px and a longer one every 30px. */
+  .hold-ruler {
+    --hold-tilt: -2.5deg;
+    top: -13px;
+    left: 22px;
+    width: 132px;
+    height: 24px;
+    box-sizing: border-box;
+    border: 2px solid var(--color-text);
+    background-color: var(--card);
+    background-image:
+      repeating-linear-gradient(to right, var(--color-text) 0, var(--color-text) 1px, transparent 1px, transparent 6px),
+      repeating-linear-gradient(to right, var(--color-text) 0, var(--color-text) 1px, transparent 1px, transparent 30px);
+    background-size: 100% 7px, 100% 12px;
+    background-repeat: repeat-x;
+    background-position: 0 100%, 0 100%;
+  }
+  :global(.sheet:hover) .hold,
+  :global(.sheet:focus-visible) .hold {
+    animation: wiggle 0.5s ease 1;
+  }
+  @keyframes wiggle {
+    0% { transform: rotate(var(--hold-tilt)); }
+    30% { transform: rotate(calc(var(--hold-tilt) - 5deg)); }
+    60% { transform: rotate(calc(var(--hold-tilt) + 4deg)); }
+    100% { transform: rotate(var(--hold-tilt)); }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .hold {
+      transition: none;
+    }
+    :global(.sheet:hover) .hold,
+    :global(.sheet:focus-visible) .hold {
+      animation: none;
+    }
+  }
+</style>

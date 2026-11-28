@@ -1,0 +1,43 @@
+---
+// The drawing for a maturity stamp: a seedling, a taller plant, a conifer. Decorative; the word beside it carries the meaning.
+import type { Maturity } from "../../utils/maturity";
+
+interface Props {
+  maturity: Maturity;
+}
+
+const { maturity } = Astro.props;
+---
+
+<svg class="maturity-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+  {maturity === "seedling" && (
+    <>
+      <path d="M12 21V13" />
+      <path d="M12 13c0-4-3-6-7-6 0 4 3 6 7 6z" />
+      <path d="M12 11c0-3 2-5 6-5 0 3-2 5-6 5z" />
+    </>
+  )}
+  {maturity === "growing" && (
+    <>
+      <path d="M12 21V4" />
+      <path d="M12 17c0-3.5-3-5-6.5-5 0 3.5 3 5 6.5 5z" />
+      <path d="M12 17c0-3.5 3-5 6.5-5 0 3.5-3 5-6.5 5z" />
+      <path d="M12 10c0-3-2.5-4.5-5.5-4.5 0 3 2.5 4.5 5.5 4.5z" />
+      <path d="M12 10c0-3 2.5-4.5 5.5-4.5 0 3-2.5 4.5-5.5 4.5z" />
+    </>
+  )}
+  {maturity === "evergreen" && (
+    <>
+      <path d="M12 3l-5 7h3l-4.5 7h13L14 10h3z" />
+      <path d="M12 17v4" />
+    </>
+  )}
+</svg>
+
+<style>
+  .maturity-icon {
+    width: var(--icon-size, 20px);
+    height: var(--icon-size, 20px);
+    flex: none;
+  }
+</style>

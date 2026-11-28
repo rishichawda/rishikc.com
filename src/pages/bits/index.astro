@@ -7,6 +7,9 @@ import TendedStrip from "../../components/shell/tended_strip.astro";
 import { getRecentlyTended } from "../../utils/recentlyTended";
 import { getTypeLabels } from "../../utils/labels";
 import { getNotebookItems } from "../../utils/notebook";
+import CardHold from "../../components/notebook/card_hold.astro";
+import MaturityIcon from "../../components/notebook/maturity_icon.astro";
+import { isMaturity, type Maturity } from "../../utils/maturity";
 
 const metaCopy = (await getEntry("pageCopy", "notebook"))?.data;
 const page_info = {
@@ -21,6 +24,7 @@ const tended = await getRecentlyTended(4);
 const copy = (await getEntry("pageCopy", "notebook"))?.data;
 const items = await getNotebookItems();
 const kinds = (await getCollection("notebookKinds")).map((kind) => ({ id: kind.id, ...kind.data })).sort((a, b) => a.order - b.order);
+const maturities = (await getCollection("maturityKinds")).map((m) => ({ id: m.id, ...m.data })).filter((m) => isMaturity(m.id)).sort((a, b) => a.order - b.order);
 const typeLabels = await getTypeLabels();
 const sortedBits = allBits.sort(
     (a, b) => b.data.date.getTime() - a.data.date.getTime(),
@@ -82,10 +86,24 @@ const pageSchemaEntities = [
         <header class="page-header">
             <h1 class="page-title">Notebook</h1>
             {copy && <p class="page-subtitle">{copy.intro}</p>}
-            {copy?.body?.map((line) => <p class="page-subtitle">{line}</p>)}
         </header>
 
         <TendedStrip items={tended} variant="block" note={copy?.note} />
+
+        <section class="maturity-key" aria-labelledby="maturity-key-label" data-maturity-key>
+            <p class="maturity-key-label" id="maturity-key-label">{copy?.labels?.maturityKey}</p>
+            <ul class="maturity-key-list">
+                {maturities.map((m) => (
+                    <li class="maturity-key-item" data-maturity={m.id}>
+                        <MaturityIcon maturity={m.id as Maturity} />
+                        <div>
+                            <p class="maturity-key-name">{m.label}</p>
+                            <p class="maturity-key-desc">{m.description}</p>
+                        </div>
+                    </li>
+                ))}
+            </ul>
+        </section>
 
         <div class="kind-filter" role="group" aria-label="Filter the notebook by type" data-notebook-filter>
             {kinds.map((kind) => (
@@ -97,6 +115,7 @@ const pageSchemaEntities = [
             {items.map((item, index) => (
                 <li class="cell" style={`--tilt: ${(index % 3) - 1}`}>
                     <a href={item.href} class="sheet" data-notebook-card data-kind={item.kind}>
+                        <CardHold kind={item.kind} />
                         <p class="card-kind">
                             {typeLabels[item.kind]}
                             {item.link?.author && <span> · {item.link.author}</span>}
@@ -104,9 +123,12 @@ const pageSchemaEntities = [
                         </p>
                         <h2 class="card-title">{item.title}</h2>
                         {item.link && <p class="card-about">On: {item.link.title}</p>}
-                        {item.kind !== "note" && <p class="card-desc">{item.description}</p>}
+                        {item.description && <p class="card-desc">{item.description}</p>}
                         {item.maturity && (
-                            <p class="card-foot"><span class="card-stamp" data-maturity={item.maturity}>{item.maturity}</span></p>
+                            <p class="card-foot">
+                                <MaturityIcon maturity={item.maturity} />
+                                <span class="card-stamp" data-maturity={item.maturity}>{item.maturity}</span>
+                            </p>
                         )}
                     </a>
                 </li>
@@ -173,70 +195,58 @@ const pageSchemaEntities = [
         background: var(--color-text);
         color: var(--color-bg);
     }
+    /* Up to three columns, at least 280px each. A grid, not CSS columns: columns clip a tilted card at the column edge. */
     .cards {
-        columns: 3 280px;
-        column-gap: 32px;
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(max(280px, calc((100% - 64px) / 3)), 1fr));
+        gap: 10px 32px;
+        align-items: start;
         margin: 0;
-        padding: 0;
+        padding: 0 0 8px;
         list-style: none;
     }
     .cell {
-        break-inside: avoid;
-        margin: 0 0 32px;
-        padding-top: 14px;
+        padding-top: 22px;
     }
     .cell[hidden] {
         display: none;
     }
-    /* A card is a sheet taped to the page: a white card, a hard edge, a little off true, a strip of tape on top. */
-    .sheet {
+    /* The same sheet for every kind: a white card, a hard edge, a little off true. What holds it says the kind
+       (a thumbtack, a paper clip, a ruler: see CardHold); the paper is how it is filed (lined, plain, graph). */
+    .notebook {
         --card: #fff;
+    }
+    :global([data-theme="dark"]) .notebook {
+        --card: #161b18;
+    }
+    .sheet {
         position: relative;
         display: block;
-        padding: 26px 22px 20px;
+        padding: 28px 22px 14px;
         border: 2px solid var(--color-text);
-        background: var(--card);
-        color: #101412;
+        background-color: var(--card);
+        color: var(--color-text);
         text-decoration: none;
         transform: rotate(calc(var(--tilt) * 0.6deg));
         transition: transform 0.2s ease;
-    }
-    :global([data-theme="dark"]) .sheet {
-        --card: #161b18;
-        color: var(--color-text);
-    }
-    .sheet::before {
-        content: "";
-        position: absolute;
-        top: -9px;
-        left: 28px;
-        width: 72px;
-        height: 28px;
-        background: var(--color-accent);
-        transform: rotate(calc(var(--tilt) * -4deg - 4deg));
-        transition: transform 0.25s ease;
     }
     .sheet:hover,
     .sheet:focus-visible {
         transform: rotate(0deg) translateY(-3px);
     }
-    .sheet:hover::before,
-    .sheet:focus-visible::before {
-        animation: wiggle 0.5s ease 1;
+    /* Notes and patterns set every line on a 28px beat so the paper's rules sit under the text. */
+    .sheet[data-kind="note"],
+    .sheet[data-kind="pattern"] {
+        --beat: 28px;
     }
-    @keyframes wiggle {
-        0% { transform: rotate(-4deg); }
-        30% { transform: rotate(-9deg); }
-        60% { transform: rotate(1deg); }
-        100% { transform: rotate(-4deg); }
+    .sheet[data-kind="note"] {
+        background-image: repeating-linear-gradient(to bottom, transparent 0, transparent 27px, var(--color-border) 27px, var(--color-border) 28px);
+        background-position: 0 28px;
     }
     .sheet[data-kind="pattern"] {
-        border-color: var(--color-accent);
-        background: var(--color-accent);
-        color: #101412;
-    }
-    .sheet[data-kind="pattern"]::before {
-        display: none;
+        --grid: color-mix(in srgb, var(--color-text) 10%, transparent);
+        background-image: linear-gradient(to right, var(--grid) 1px, transparent 1px), linear-gradient(to bottom, var(--grid) 1px, transparent 1px);
+        background-size: 20px 20px;
     }
     .sheet[data-kind="link"] {
         border-style: dashed;
@@ -249,16 +259,16 @@ const pageSchemaEntities = [
         text-transform: uppercase;
         color: var(--color-text-secondary);
     }
-    :global([data-theme="dark"]) .sheet:not([data-kind="pattern"]) .card-desc,
-    :global([data-theme="dark"]) .sheet:not([data-kind="pattern"]) .card-kind {
-        color: var(--color-text-secondary);
-    }
-    .sheet[data-kind="pattern"] .card-kind,
     .sheet[data-kind="link"] .card-kind {
         display: inline-block;
         padding: 3px 8px;
-        background: #101412;
-        color: #edefec;
+        background: var(--color-text);
+        color: var(--color-bg);
+    }
+    .sheet[data-kind="note"] .card-kind,
+    .sheet[data-kind="pattern"] .card-kind {
+        margin: 0;
+        line-height: var(--beat);
     }
     .card-title {
         margin: 0;
@@ -268,8 +278,10 @@ const pageSchemaEntities = [
         letter-spacing: -0.02em;
         overflow-wrap: anywhere;
     }
+    .sheet[data-kind="note"] .card-title,
     .sheet[data-kind="pattern"] .card-title {
-        font-weight: 800;
+        font-size: 25px;
+        line-height: var(--beat);
     }
     .card-about {
         margin: 8px 0 0;
@@ -283,32 +295,83 @@ const pageSchemaEntities = [
         padding-top: 10px;
         border-top: 1px solid var(--color-border);
         font-size: 17px;
-        color: #4a524d;
+        color: var(--color-text-secondary);
         line-height: 1.5;
     }
+    .sheet[data-kind="note"] .card-desc,
     .sheet[data-kind="pattern"] .card-desc {
-        color: #101412;
-        border-top-color: rgba(16, 20, 18, 0.3);
+        margin: 0;
+        padding: 0;
+        border: 0;
+        line-height: var(--beat);
+    }
+    /* A note's description stops at three lines; the note itself holds the rest. */
+    .sheet[data-kind="note"] .card-desc {
+        display: -webkit-box;
+        -webkit-line-clamp: 3;
+        -webkit-box-orient: vertical;
+        overflow: hidden;
     }
     .card-foot {
         display: flex;
-        flex-direction: column;
-        gap: 2px;
+        align-items: center;
+        gap: 8px;
         margin: 12px 0 0;
-        font-family: var(--font-mono);
-        font-size: 12px;
         color: var(--color-text-secondary);
+    }
+    .sheet[data-kind="note"] .card-foot,
+    .sheet[data-kind="pattern"] .card-foot {
+        margin: 0;
+        height: var(--beat);
     }
     .card-stamp {
         font-family: var(--font-caveat), cursive;
         font-size: 24px;
         font-weight: 400;
         line-height: 1.1;
-        color: var(--color-text-secondary);
         text-transform: none;
     }
-    .sheet[data-kind="pattern"] .card-stamp {
-        color: #101412;
+    /* The key to the stamps: what each maturity means and what to expect of a note at that stage. */
+    .maturity-key {
+        margin: 0 0 40px;
+    }
+    .maturity-key-label {
+        margin: 0 0 12px;
+        font-family: var(--font-mono);
+        font-size: 12px;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        color: var(--color-text-secondary);
+    }
+    .maturity-key-list {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+        gap: 16px;
+        margin: 0;
+        padding: 0;
+        list-style: none;
+    }
+    .maturity-key-item {
+        --icon-size: 40px;
+        display: flex;
+        align-items: center;
+        gap: 16px;
+        padding: 16px 20px;
+        border: 2px solid var(--color-text);
+        background: var(--card);
+        color: var(--color-text);
+    }
+    .maturity-key-name {
+        margin: 0;
+        font-family: var(--font-caveat), cursive;
+        font-size: 28px;
+        line-height: 1;
+    }
+    .maturity-key-desc {
+        margin: 4px 0 0;
+        font-size: 15px;
+        line-height: 1.4;
+        color: var(--color-text-secondary);
     }
     .empty {
         max-width: 60ch;
@@ -322,18 +385,12 @@ const pageSchemaEntities = [
         display: none;
     }
     @media (prefers-reduced-motion: reduce) {
-        .sheet,
-        .sheet::before {
+        .sheet {
             transition: none;
-            animation: none;
         }
         .sheet:hover,
         .sheet:focus-visible {
             transform: rotate(calc(var(--tilt) * 0.6deg));
-        }
-        .sheet:hover::before,
-        .sheet:focus-visible::before {
-            animation: none;
         }
     }
 </style>

@@ -466,21 +466,49 @@ check('notebook-empty-links', async (page) => {
   assert((await page.locator('[data-notebook-empty]:not([hidden])').count()) === 0, 'an empty-state message shows beside link posts');
 });
 
+check('notebook-cards-not-clipped', async (page) => {
+  await open(page, '/bits/');
+  // A card tilts a little, so its corners reach past its cell. The list must leave room for that, or the last card is cut off.
+  const clipped = await page.evaluate(() => {
+    const list = document.querySelector('[data-notebook-cards]').getBoundingClientRect();
+    return [...document.querySelectorAll('[data-notebook-card]')]
+      .map((card) => ({ title: card.querySelector('.card-title')?.textContent, rect: card.getBoundingClientRect() }))
+      .filter(({ rect }) => rect.top < list.top - 0.5 || rect.bottom > list.bottom + 0.5 || rect.left < list.left - 3 || rect.right > list.right + 3)
+      .map(({ title }) => title);
+  });
+  assert(clipped.length === 0, `${clipped.length} cards reach outside the list and can be clipped: ${clipped.slice(0, 3).join('; ')}`);
+});
+
 check('notebook-reduced-motion', async (page) => {
   await open(page, '/bits/');
   const card = page.locator('[data-notebook-card]').first();
   assert((await card.count()) === 1, 'no notebook cards');
   // The wiggle only runs on hover, so hover before reading the animation.
   await card.hover();
-  const style = await card.evaluate((el) => ({
-    transition: getComputedStyle(el).transitionDuration,
-    tapeAnimation: getComputedStyle(el, '::before').animationName,
-    tapeTransition: getComputedStyle(el, '::before').transitionDuration,
-  }));
+  const style = await card.evaluate((el) => {
+    const hold = el.querySelector('.hold');
+    return {
+      transition: getComputedStyle(el).transitionDuration,
+      holdAnimation: hold ? getComputedStyle(hold).animationName : null,
+      holdTransition: hold ? getComputedStyle(hold).transitionDuration : null,
+    };
+  });
+  assert(style.holdAnimation !== null, 'the card has no pin, clip or ruler');
   assert(style.transition.split(',').every((d) => parseFloat(d) === 0), `card transition-duration is ${style.transition}`);
-  assert(style.tapeAnimation === 'none', `tape animation is ${style.tapeAnimation}`);
-  assert(style.tapeTransition.split(',').every((d) => parseFloat(d) === 0), `tape transition-duration is ${style.tapeTransition}`);
+  assert(style.holdAnimation === 'none', `pin, clip or ruler animation is ${style.holdAnimation}`);
+  assert(style.holdTransition.split(',').every((d) => parseFloat(d) === 0), `pin, clip or ruler transition-duration is ${style.holdTransition}`);
 }, { reducedMotion: 'reduce' });
+
+check('notebook-maturity-key', async (page) => {
+  const stages = (await readContent('content/about/maturity.json')).length;
+  await open(page, '/bits/');
+  const items = await page.locator('[data-maturity-key] li').evaluateAll((els) => els.map((el) => ({ id: el.getAttribute('data-maturity'), icon: el.querySelectorAll('svg[aria-hidden="true"] path').length, name: el.querySelector('.maturity-key-name')?.textContent.trim(), desc: el.querySelector('.maturity-key-desc')?.textContent.trim() })));
+  assert(items.length === stages, `the key shows ${items.length} stages, maturity.json has ${stages}`);
+  for (const item of items) assert(item.icon > 0 && item.name && item.desc, `key entry is missing its icon, name or line: ${JSON.stringify(item)}`);
+  // Every stamp on a card carries the same drawing as the key.
+  const bare = await page.locator('[data-notebook-card] .card-stamp').evaluateAll((els) => els.filter((el) => !el.parentElement.querySelector('svg path')).length);
+  assert(bare === 0, `${bare} card stamps have no icon`);
+});
 
 check('bench-stats', async (page) => {
   const stats = (await readContent('content/projects/projects.json')).open_source_contributions_stats;

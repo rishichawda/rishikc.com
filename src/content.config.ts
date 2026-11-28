@@ -314,6 +314,12 @@ const notebookKinds = defineCollection({
     schema: z.object({ order: z.number(), label: z.string(), empty: z.string() }),
 })
 
+// The three maturity stamps, in order, with the line that says what to expect from a note at that stage.
+const maturityKinds = defineCollection({
+    loader: file("content/about/maturity.json", { parser: (text) => JSON.parse(text) }),
+    schema: z.object({ order: z.number(), label: z.string(), description: z.string() }),
+})
+
 const homeActions = defineCollection({
     loader: file("content/about/home-actions.json", { parser: (text) => JSON.parse(text) }),
     schema: z.object({ order: z.number(), label: z.string(), href: z.string() }),
@@ -378,4 +384,4 @@ const series = defineCollection({
     }),
 });
 
-export const collections = { articles, bits, patterns, patternDomains, quotes, logo, gallery, photo_stories, rooms, footerLines, footerLinks, library, libraryStatuses, changelog, colophonFacts, credentials, statTiles, contactIntents, searchTypes, pageCopy, threads, notFound, darkroomNotice, consent, privacy, shortcuts, notebookKinds, homeActions, doors, profile, services, projects, highlights, series, wikidata, structuredData, shareCards, llms };
+export const collections = { articles, bits, patterns, patternDomains, quotes, logo, gallery, photo_stories, rooms, footerLines, footerLinks, library, libraryStatuses, changelog, colophonFacts, credentials, statTiles, contactIntents, searchTypes, pageCopy, threads, notFound, darkroomNotice, consent, privacy, shortcuts, notebookKinds, maturityKinds, homeActions, doors, profile, services, projects, highlights, series, wikidata, structuredData, shareCards, llms };
