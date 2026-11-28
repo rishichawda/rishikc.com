@@ -199,6 +199,35 @@ for (const page of pages) {
   }
 }
 
+// ── Internal links must resolve to a built page or file ──
+// Root-relative and same-origin absolute links only. A relative href is not checked: the only ones in dist
+// are code samples. A #fragment is dropped, so the page is checked and the anchor is not.
+const linkTargets = new Map();
+async function linkResolves(pathname) {
+  if (!linkTargets.has(pathname)) {
+    const base = join(dist, decodeURIComponent(pathname));
+    const candidates = pathname.endsWith('/') ? [join(base, 'index.html')] : [base, join(base, 'index.html'), `${base}.html`];
+    let found = false;
+    for (const candidate of candidates) if ((found = (await stat(candidate).catch(() => null))?.isFile() ?? false)) break;
+    linkTargets.set(pathname, found);
+  }
+  return linkTargets.get(pathname);
+}
+for (const page of pages) {
+  for (const tag of page.html.matchAll(/<a\s([^>]*)>/gi)) {
+    const href = attributes(tag[1]).href;
+    if (!href || !(href.startsWith('/') && !href.startsWith('//')) && !isSiteUrl(href)) continue;
+    let url;
+    try {
+      url = new URL(href, SITE);
+    } catch {
+      fail(page.path, `link with an invalid address ${href}`);
+      continue;
+    }
+    if (!(await linkResolves(url.pathname))) fail(page.path, `internal link to a page that is not built ${url.pathname}`);
+  }
+}
+
 // ── Photography stays under /_astro/photos/ and robots.txt keeps crawlers out of it ──
 const PHOTO_PATH = '/_astro/photos/';
 const repoRoot = fileURLToPath(new URL('../../', import.meta.url));
@@ -336,10 +365,10 @@ for (const page of pages) {
   const suffixed = page.title.endsWith(BRAND);
   if (HUBS.has(page.path)) {
     if (!suffixed) fail(page.path, 'hub page title lacks the brand suffix');
-    if (page.title.length > 60) fail(page.path, `hub page title is ${page.title.length} characters`);
   } else if (suffixed) {
     fail(page.path, 'content page title carries the brand suffix');
   }
+  if (page.title.length > 60) fail(page.path, `title is over 60 characters (${page.title.length})`);
   for (const key of ['og:title', 'twitter:title']) {
     if (page.meta(key)?.includes(BRAND)) fail(page.path, `${key} carries the brand suffix`);
   }
