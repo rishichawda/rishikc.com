@@ -573,6 +573,16 @@ const isoDate = content.date ? new Date(content.date).toISOString() : "";
 		text-decoration: underline;
 		text-underline-offset: 3px;
 	}
+	/* Notes are set in mono, so inline code needs the essay's shaded chip to stay distinct from the sentence around it. */
+	.margin-note code,
+	.prose-content .footnotes:not(.moved-to-margin) li code {
+		padding: 1px 4px;
+		border-radius: 3px;
+		background: var(--color-brand-lighter);
+		color: var(--color-brand-dark, var(--color-brand));
+		font: inherit;
+		overflow-wrap: anywhere;
+	}
 	.margin-note-number {
 		color: var(--color-text);
 	}
@@ -662,14 +672,7 @@ const isoDate = content.date ? new Date(content.date).toISOString() : "";
 		text-decoration: underline;
 		text-underline-offset: 3px;
 	}
-	/* Code inside a note is plain mono like the rest of the note, as in the margin notes. */
-	.prose-content .footnotes:not(.moved-to-margin) li code {
-		padding: 0;
-		border: 0;
-		background: none;
-		font: inherit;
-		color: inherit;
-	}
+
 	/* The return mark becomes a labelled link; its aria-label ("Back to reference 1") still names it for screen readers. */
 	.prose-content .footnotes:not(.moved-to-margin) a[data-footnote-backref] {
 		display: block;
