@@ -6,7 +6,8 @@ type Props = {
 };
 
 const { headings } = Astro.props;
-let filteredHeadings = headings.filter((heading) => heading.depth <= (headings.length > 10 ? 3 : 4));
+// The footnote list's heading is not an entry: on wide screens the list sits clipped in the margin, so there is nowhere to scroll to.
+let filteredHeadings = headings.filter((heading) => heading.slug !== 'footnote-label' && heading.depth <= (headings.length > 10 ? 3 : 4));
 ---
 
 <div class="lg:sticky hidden lg:flex self-start" id="table-of-contents" style="top: calc(var(--nav-height) + 16px);">
@@ -109,7 +110,8 @@ let filteredHeadings = headings.filter((heading) => heading.depth <= (headings.l
         });
         
         // Get all headings in the content
-        const headings = Array.from(document.querySelectorAll('h2, h3, h4, h5, h6')).filter(heading => heading.id) as HTMLElement[];
+        // The footnote list's heading has no entry, so the last real heading stays active while it is on screen.
+        const headings = Array.from(document.querySelectorAll('h2, h3, h4, h5, h6')).filter(heading => heading.id && heading.id !== 'footnote-label') as HTMLElement[];
         
         let isScrolling = false;
         let lastActiveLink: HTMLElement | null = null;
