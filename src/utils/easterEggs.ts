@@ -4,7 +4,7 @@
  */
 
 import { pickEntry } from './curious';
-import type { SearchIndex } from './search';
+import type { SearchItem } from './search';
 
 const REDUCED_MOTION = typeof window !== 'undefined'
   && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -175,7 +175,7 @@ function initFeelingCurious(): void {
   const pickTarget = async (): Promise<string> => {
     try {
       const response = await fetch('/api/search-index.json', { cache: 'no-cache' });
-      const { items } = (await response.json()) as SearchIndex;
+      const { items } = (await response.json()) as { items: SearchItem[] };
       const recent = readRecentPicks();
       const pick = pickEntry(items, { exclude: recent, current: window.location.pathname });
       if (pick) {

@@ -332,17 +332,20 @@ const pageSchemaEntities = [
 </style>
 
 <script>
-  import { highlight, queryTerms, searchItems, type SearchIndex, type SearchItem } from "../utils/search";
+  import { highlight, type SearchEngineData, type SearchHit, type SearchItem, type SearchType } from "../utils/search";
+  import { loadIndex as loadEngine, search as searchEngine } from "../utils/searchEngine";
 
   const RECENT_KEY = "recent-searches";
   const MAX_RECENT = 8;
 
-  let indexPromise: Promise<SearchIndex> | undefined;
+  let indexPromise: Promise<{ items: SearchItem[]; engine: ReturnType<typeof loadEngine> }> | undefined;
   // The index holds the current deploy's content, so it is revalidated on every full page load.
-  const loadIndex = () => (indexPromise ??= fetch("/api/search-index.json", { cache: "no-cache" }).then((response) => {
-    if (!response.ok) throw new Error(`HTTP ${response.status}`);
-    return response.json() as Promise<SearchIndex>;
-  }));
+  const loadIndex = () => (indexPromise ??= fetch("/api/search-engine.json", { cache: "no-cache" })
+    .then((response) => {
+      if (!response.ok) throw new Error(`HTTP ${response.status}`);
+      return response.json() as Promise<SearchEngineData>;
+    })
+    .then((payload) => ({ items: payload.items, engine: loadEngine(payload.index, payload.stopWords) })));
 
   const el = <K extends keyof HTMLElementTagNameMap>(tag: K, className?: string) => {
     const element = document.createElement(tag);
@@ -396,9 +399,9 @@ const pageSchemaEntities = [
     const labelOf = (id: string) => types.find((type) => type.id === id)?.label ?? id;
     const pluralOf = (id: string) => types.find((type) => type.id === id)?.plural ?? id;
 
-    let items: SearchItem[] = [];
+    let loaded: Awaited<ReturnType<typeof loadIndex>>;
     try {
-      items = (await loadIndex()).items;
+      loaded = await loadIndex();
     } catch (error) {
       info.textContent = "Search is unavailable right now. Try again in a moment.";
       console.error("Failed to load the search index:", error);
@@ -444,12 +447,10 @@ const pageSchemaEntities = [
       if (!typeEmpty.hidden) typeEmpty.textContent = `No ${pluralOf(activeType).toLowerCase()} match this search.`;
     }
 
-    function render(query: string, found: SearchItem[]) {
-      const terms = queryTerms(query);
+    function render(found: SearchHit[]) {
       root!.replaceChildren();
-      const shown = found;
       types.forEach((type) => {
-        const ofType = shown.filter((item) => item.type === type.id);
+        const ofType = found.filter((hit) => hit.item.type === type.id);
         if (ofType.length === 0) return;
         const group = el("section", "group");
         group.dataset.group = type.id;
@@ -457,12 +458,14 @@ const pageSchemaEntities = [
         title.append(type.plural, el("span"));
         title.lastElementChild!.textContent = String(ofType.length);
         const list = el("ul", "results");
-        ofType.forEach((item) => {
+        ofType.forEach(({ item, terms }) => {
           const row = el("li", "result");
           row.dataset.result = "";
           row.dataset.type = item.type;
           const link = el("a", "result-link");
           link.href = item.href;
+          // A plain page load, not a router swap: Safari's Back skips a history entry that script made without a click.
+          link.dataset.astroReload = "";
           const kind = el("span", "result-type");
           kind.dataset.resultType = "";
           kind.textContent = labelOf(item.type);
@@ -502,20 +505,27 @@ const pageSchemaEntities = [
         root!.replaceChildren();
         info.textContent = "";
         typeEmpty.hidden = true;
+        applyType();
         showRecent();
         return;
       }
       recentBox.hidden = true;
-      const found = searchItems(items, query);
+      // A type chip asks the engine for that type alone: the best answer for the whole site may hold none of it.
+      const found = searchEngine(loaded.engine, loaded.items, query, activeType === "all" ? {} : { types: [activeType as SearchType] });
       if (remember && found.length > 0) recent.save(query);
       info.textContent = found.length === 0 ? "" : `${found.length} result${found.length === 1 ? "" : "s"} for “${query}”`;
-      noResults.hidden = found.length > 0;
+      const noneOfType = found.length === 0 && activeType !== "all";
+      noResults.hidden = found.length > 0 || noneOfType;
       if (found.length === 0) {
         // Screen readers hear the status line; sighted visitors see the same words in the box below.
-        info.textContent = "Nothing matches. Try one word, or a different spelling.";
+        info.textContent = noneOfType ? `No ${pluralOf(activeType).toLowerCase()} match this search.` : "Nothing matches. Try one word, or a different spelling.";
         info.classList.add("sr-only");
       }
-      render(query, found);
+      render(found);
+      if (noneOfType) {
+        typeEmpty.hidden = false;
+        typeEmpty.textContent = info.textContent;
+      }
     }
 
     let timer: number | undefined;
@@ -529,7 +539,7 @@ const pageSchemaEntities = [
     }, { signal });
     chips.forEach((chip) => chip.addEventListener("click", () => {
       activeType = chip.dataset.type ?? "all";
-      applyType();
+      run(false);
     }, { signal }));
     document.querySelector("[data-clear-recent]")?.addEventListener("click", () => {
       recent.clear();

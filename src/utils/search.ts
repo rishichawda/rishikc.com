@@ -1,53 +1,27 @@
-// Client-side search over the index served at /api/search-index.json.
+// What the search page needs in the browser: the index payload served at /api/search-index.json and the
+// highlighting of matches. Ranking lives in searchEngine.ts, which the build shares.
+import { splitMarks, type SearchItem } from './searchEngine';
 
-export type SearchType = 'essay' | 'note' | 'link' | 'pattern' | 'book' | 'photo' | 'quote';
+export type { SearchHit, SearchItem, SearchType } from './searchEngine';
 
-export interface SearchItem {
-    type: SearchType;
-    title: string;
-    description: string;
-    href: string;
-    date?: string;
-    tags: string[];
-    searchableContent: string;
-}
-
-export interface SearchIndex {
+/** What /api/search-engine.json holds: the item records, the serialised search index over them, and the stop words it was built with. */
+export interface SearchEngineData {
     items: SearchItem[];
+    index: object;
+    stopWords: string[];
 }
 
-/** The words of a query: lower-cased, split on whitespace, at most 200 characters in all. */
-export function queryTerms(query: string): string[] {
-    return query.toLowerCase().slice(0, 200).split(/\s+/).filter(Boolean);
-}
-
-/** Items whose text holds every term of the query, best first: a title hit before a body hit, then newest first. */
-export function searchItems(items: SearchItem[], query: string): SearchItem[] {
-    const terms = queryTerms(query);
-    if (terms.length === 0) return [];
-    const score = (item: SearchItem) => terms.filter((term) => item.title.toLowerCase().includes(term)).length;
-    return items
-        .filter((item) => terms.every((term) => item.searchableContent.includes(term)))
-        .sort((a, b) => score(b) - score(a) || Date.parse(b.date ?? '') - Date.parse(a.date ?? '') || 0);
-}
-
-/** `text` as DOM nodes with each match of a term wrapped in <mark>. Built from text nodes, so nothing in `text` is read as HTML. */
+/** `text` as DOM nodes with each word that matched wrapped in <mark>. Built from text nodes, so nothing in `text` is read as HTML. */
 export function highlight(text: string, terms: string[]): DocumentFragment {
     const fragment = document.createDocumentFragment();
-    if (terms.length === 0) {
-        fragment.append(text);
-        return fragment;
-    }
-    const escaped = terms.map((term) => term.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
-    const pattern = new RegExp(`(${escaped.join('|')})`, 'gi');
-    text.split(pattern).forEach((part, index) => {
-        if (index % 2 === 1) {
+    for (const piece of splitMarks(text, terms)) {
+        if (piece.mark) {
             const mark = document.createElement('mark');
-            mark.textContent = part;
+            mark.textContent = piece.text;
             fragment.append(mark);
-        } else if (part) {
-            fragment.append(part);
+        } else {
+            fragment.append(piece.text);
         }
-    });
+    }
     return fragment;
 }
