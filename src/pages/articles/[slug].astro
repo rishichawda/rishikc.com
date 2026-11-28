@@ -1,5 +1,5 @@
 ---
-import { getCollection, render } from "astro:content";
+import { getCollection, getEntry, render } from "astro:content";
 import BlogPost from "../../layouts/article.astro";
 import Prose from "../../components/article/prose.astro";
 import RelatedArticles from "../../components/article/related_articles.astro";
@@ -35,6 +35,10 @@ const sorted = [...allPosts].sort((a, b) => b.data.date.getTime() - a.data.date.
 const currentIndex = sorted.findIndex((p) => p.id === post.id);
 const prevPost = currentIndex < sorted.length - 1 ? sorted[currentIndex + 1] : null;
 const nextPost = currentIndex > 0 ? sorted[currentIndex - 1] : null;
+
+// The page ends with the same door the home page offers clients.
+const workDoor = await getEntry("doors", "work");
+if (!workDoor) throw new Error('The "work" entry is missing from the doors collection.');
 
 // Series info
 const seriesInfo = getSeriesInfo(post, allPosts);
@@ -203,6 +207,15 @@ if (post.data.faq && post.data.faq.length > 0) {
 				</a>
 			) : <div />}
 		</nav>
+
+		<!-- Contact door -->
+		<div class="article-door">
+			<a href={workDoor.data.href} class="door-card">
+				<span class="nav-label">{workDoor.data.audience}</span>
+				<span class="nav-title">{workDoor.data.title}</span>
+				<span class="door-desc">{workDoor.data.description}</span>
+			</a>
+		</div>
 	</div>
 </BaseLayout>
 
@@ -267,6 +280,31 @@ if (post.data.faq && post.data.faq.length > 0) {
 		-webkit-line-clamp: 2;
 		-webkit-box-orient: vertical;
 		overflow: hidden;
+	}
+
+	.article-door {
+		max-width: var(--max-content);
+		width: 100%;
+		margin: 0 auto;
+		padding: 0 var(--page-gutter) var(--space-12);
+		box-sizing: border-box;
+	}
+	.door-card {
+		display: flex;
+		flex-direction: column;
+		gap: 6px;
+		padding: 18px 22px 20px;
+		border: 2px solid var(--color-text);
+		text-decoration: none;
+		color: inherit;
+	}
+	.door-card:hover {
+		background: var(--color-text);
+		color: var(--color-bg);
+	}
+	.door-desc {
+		max-width: 62ch;
+		line-height: 1.5;
 	}
 
 	@media (max-width: 767px) {
