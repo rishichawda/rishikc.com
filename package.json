@@ -21,7 +21,9 @@
     "@playform/compress": "^0.2.2",
     "astro": "^7.4.5",
     "gsap": "^3.14.2",
+    "minisearch": "7.2.0",
     "sharp": "^0.35.4",
+    "stemmer": "2.0.1",
     "three": "^0.187.0"
   },
   "devDependencies": {

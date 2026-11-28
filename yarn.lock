@@ -5869,6 +5869,13 @@ __metadata:
   languageName: node
   linkType: hard
 
+"minisearch@npm:7.2.0":
+  version: 7.2.0
+  resolution: "minisearch@npm:7.2.0"
+  checksum: 10c0/64efaf30ead2acb19eb8be49c78352c527812dd2927a0981c9d666339d5d206d132b83038d2bfa756f5161cae5d98f15b07cc7e7b7be6b8278d35d2ecdc2628c
+  languageName: node
+  linkType: hard
+
 "minizlib@npm:^3.1.0":
   version: 3.1.0
   resolution: "minizlib@npm:3.1.0"
@@ -7122,6 +7129,7 @@ __metadata:
     hastscript: "npm:^9.0.3"
     lighthouse: "npm:13.6.0"
     mdast-util-to-string: "npm:^4.0.0"
+    minisearch: "npm:7.2.0"
     playwright-core: "npm:1.64.1"
     postcss: "npm:^8.5.32"
     reading-time: "npm:^1.5.0"
@@ -7134,6 +7142,7 @@ __metadata:
     remark-toc: "npm:^9.0.0"
     satori: "npm:0.63.2"
     sharp: "npm:^0.35.4"
+    stemmer: "npm:2.0.1"
     tailwindcss: "npm:^4.2.2"
     three: "npm:^0.187.0"
     vite: "npm:^8.3.5"
@@ -7565,6 +7574,15 @@ __metadata:
   version: 4.3.0
   resolution: "std-env@npm:4.3.0"
   checksum: 10c0/1e90dc69f32f853375c6de45dbe7219c8399e2a3ab3a972fdcd1cf3c20fe0e3c13bf58d57d6193b551d37a81c50dfb3f51e07774e9e48a7dc5a22dabcad7acbd
+  languageName: node
+  linkType: hard
+
+"stemmer@npm:2.0.1":
+  version: 2.0.1
+  resolution: "stemmer@npm:2.0.1"
+  bin:
+    stemmer: cli.js
+  checksum: 10c0/e91a6c4c13190bb242290d10ef34db0cbc0c2b9a58ec00c9e6dc23d056389163d3cafcbf54f54945b33702d6fca7ac095892cebf57c35dada61ae75730a3c315
   languageName: node
   linkType: hard
 
