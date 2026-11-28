@@ -756,6 +756,9 @@ const pageSchemaEntities = [
             query.trim() ? url.searchParams.set('q', query.trim()) : url.searchParams.delete('q');
             category === 'all' ? url.searchParams.delete('category') : url.searchParams.set('category', category);
             tag ? url.searchParams.set('tag', tag) : url.searchParams.delete('tag');
+            // Safari restores a page from its back/forward cache, then, in a task queued after pageshow, resets every autocomplete="off"
+            // text field to its value attribute. Keeping that attribute equal to the search makes the reset put the same text back.
+            input!.defaultValue = query;
             // Keep the router's own state (its history index and scroll position) on this entry; an empty state breaks Back.
             history.replaceState(history.state, '', url.toString());
         }
