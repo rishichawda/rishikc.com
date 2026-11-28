@@ -89,6 +89,8 @@ const pageSchemaEntities = [
             <p class="page-subtitle">{description}</p>
         </header>
 
+        <p class="series-intro">{seriesData.data.intro}</p>
+
         <section class="series-section" aria-label={`Parts of ${series.seriesTitle}`}>
             <div class="series-head">
                 <p class="series-meta">
@@ -146,6 +148,12 @@ const pageSchemaEntities = [
         font-size: 20px;
         line-height: 1.5;
         color: var(--color-text-secondary);
+    }
+    .series-intro {
+        max-width: 62ch;
+        margin: 0 0 40px;
+        font-size: 18px;
+        line-height: 1.6;
     }
     .series-section {
         padding: 28px 0 56px;

@@ -380,6 +380,8 @@ const series = defineCollection({
         // The page title when `title`, which also keys the series and its URL, is too long for one.
         shortTitle: z.string().optional(),
         description: z.string(),
+        // Who the run is for and the order to read it in; shown on the series page, not in the meta tags.
+        intro: z.string(),
         keywords: z.string().optional(),
     }),
 });
