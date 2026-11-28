@@ -100,16 +100,20 @@ export async function bannerTile(hero: ImageMetadata): Promise<string> {
 // satori reads TTF, OTF and WOFF but not WOFF2, so the cards use the static WOFF files of the families the
 // site sets its type in.
 const fontRoot = join(process.cwd(), "node_modules/@fontsource");
-const fontFile = (pkg: string, weight: number) => join(fontRoot, pkg, "files", `${pkg}-latin-${weight}-normal.woff`);
+const fontFile = (pkg: string, weight: number, subset: string) => join(fontRoot, pkg, "files", `${pkg}-${subset}-${weight}-normal.woff`);
+// IBM Plex Sans (Greek subset) is the fallback after Bricolage Grotesque in the sans stack (`SANS` in
+// cardLayouts.ts): Bricolage has no Greek letters, and a card that says "L = λW" needs them.
 const fontSpecs = [
-  { pkg: "bricolage-grotesque", name: "Bricolage Grotesque", weight: 700 },
-  { pkg: "bricolage-grotesque", name: "Bricolage Grotesque", weight: 800 },
-  { pkg: "bricolage-grotesque", name: "Bricolage Grotesque", weight: 500 },
-  { pkg: "ibm-plex-mono", name: "IBM Plex Mono", weight: 500 },
-  { pkg: "caveat", name: "Caveat", weight: 600 },
+  { pkg: "bricolage-grotesque", name: "Bricolage Grotesque", weight: 700, subset: "latin" },
+  { pkg: "bricolage-grotesque", name: "Bricolage Grotesque", weight: 800, subset: "latin" },
+  { pkg: "bricolage-grotesque", name: "Bricolage Grotesque", weight: 500, subset: "latin" },
+  { pkg: "ibm-plex-sans", name: "IBM Plex Sans", weight: 500, subset: "greek" },
+  { pkg: "ibm-plex-sans", name: "IBM Plex Sans", weight: 700, subset: "greek" },
+  { pkg: "ibm-plex-mono", name: "IBM Plex Mono", weight: 500, subset: "latin" },
+  { pkg: "caveat", name: "Caveat", weight: 600, subset: "latin" },
 ] as const;
 const fonts = await Promise.all(
-  fontSpecs.map(async ({ pkg, name, weight }) => ({ name, weight, style: "normal" as const, data: await readFile(fontFile(pkg, weight)) })),
+  fontSpecs.map(async ({ pkg, name, weight, subset }) => ({ name, weight, style: "normal" as const, data: await readFile(fontFile(pkg, weight, subset)) })),
 );
 
 // A character the font has no glyph for is drawn as an empty box, so a card whose text has one fails the build,
@@ -121,17 +125,21 @@ fontSpecs.forEach(({ name }, i) => {
   coverage.set(name, [...(coverage.get(name) ?? []), font]);
 });
 
+// `family` is a CSS-style list ("Bricolage Grotesque, IBM Plex Sans"): a character is drawn if any family in the
+// list has a glyph for it in every weight the cards load.
 function assertCovered(text: string, family: string, where: string) {
+  const families = family.split(",").map((name) => name.trim());
   for (const char of text) {
     const code = char.codePointAt(0)!;
-    if (!coverage.get(family)!.every((font) => font.hasGlyphForCodePoint(code))) {
+    const covered = families.some((name) => coverage.get(name)!.every((font) => font.hasGlyphForCodePoint(code)));
+    if (!covered) {
       throw new Error(`The ${where} "${text}" has "${char}" (U+${code.toString(16).toUpperCase().padStart(4, "0")}), which ${family} does not have. Add a font that does to src/utils/cards.ts.`);
     }
   }
 }
 
 /** Every string an element tree draws, with the font family it is drawn in (a node inherits its parent's). */
-function collectText(node: unknown, family = "Bricolage Grotesque", out: { text: string; family: string }[] = []) {
+function collectText(node: unknown, family = "Bricolage Grotesque, IBM Plex Sans", out: { text: string; family: string }[] = []) {
   if (typeof node === "string") out.push({ text: node, family });
   else if (Array.isArray(node)) node.forEach((child) => collectText(child, family, out));
   else if (node && typeof node === "object") {

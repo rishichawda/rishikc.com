@@ -68,7 +68,7 @@ export interface PatternCardInput { kind: "pattern"; title: string; description:
 
 export type CardInput = HubCardInput | ArticleCardInput | SeriesCardInput | BitCardInput | PatternCardInput;
 
-const SANS = "Bricolage Grotesque";
+const SANS = "Bricolage Grotesque, IBM Plex Sans";
 const MONO = "IBM Plex Mono";
 
 const el = (style: Style, children?: unknown): SatoriNode => ({ type: "div", props: { style: { display: "flex", ...style }, children } });
