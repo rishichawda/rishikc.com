@@ -11,7 +11,8 @@
     "audit:seo": "node .github/scripts/seo-audit.mjs",
     "audit:lighthouse": "node .github/scripts/lighthouse-audit.mjs",
     "audit:redesign": "node .github/scripts/redesign-checks.mjs",
-    "test:cards": "TZ=Asia/Kolkata node --test .github/scripts/card-text.test.mjs"
+    "test:cards": "TZ=Asia/Kolkata node --test .github/scripts/card-text.test.mjs",
+    "test:patterns": "node --test .github/scripts/pattern-contents.test.mjs"
   },
   "dependencies": {
     "@astrojs/partytown": "^2.1.9",

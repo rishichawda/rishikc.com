@@ -10,6 +10,7 @@ import { getNotebookItems } from "../../utils/notebook";
 import CardHold from "../../components/notebook/card_hold.astro";
 import MaturityIcon from "../../components/notebook/maturity_icon.astro";
 import { isMaturity, type Maturity } from "../../utils/maturity";
+import { fillTemplate } from "../../utils/cardText.mjs";
 
 const metaCopy = (await getEntry("pageCopy", "notebook"))?.data;
 const page_info = {
@@ -119,6 +120,7 @@ const pageSchemaEntities = [
                         <p class="card-kind">
                             {typeLabels[item.kind]}
                             {item.link?.author && <span> · {item.link.author}</span>}
+                            {item.readMinutes && copy?.labels?.readTimeShort && <span> · {fillTemplate(copy.labels.readTimeShort, { n: item.readMinutes })}</span>}
                             <span> · </span><time datetime={item.tended.toISOString().slice(0, 7)}>{formatDate(item.tended)}</time>
                         </p>
                         <h2 class="card-title">{item.title}</h2>

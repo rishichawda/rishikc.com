@@ -1,10 +1,13 @@
 ---
-import { getCollection, render } from "astro:content";
+import { getCollection, getEntry, render } from "astro:content";
 import type { CollectionEntry } from "astro:content";
 import BaseLayout from "../../layouts/base_layout.astro";
 import Prose from "../../components/article/prose.astro";
 import ExternalLink from "../../components/article/ExternalLink.astro";
 import Breadcrumbs from "../../components/common/breadcrumbs.astro";
+import TableOfContents from "../../components/article/table_of_contents.astro";
+import { fillTemplate } from "../../utils/cardText.mjs";
+import { hasContents } from "../../utils/patternContents.mjs";
 import { authorRef, buildWebPageEntity } from "../../utils/jsonLd";
 import { patternCardImage } from "../../utils/cards";
 import "remark-notes-plugin/styles.css";
@@ -19,7 +22,10 @@ interface Props {
 }
 
 const { pattern } = Astro.props as Props;
-const { Content } = await render(pattern);
+const { Content, headings, remarkPluginFrontmatter } = await render(pattern);
+const readingMinutes: number | undefined = remarkPluginFrontmatter.readingMinutes;
+const labels = (await getEntry("pageCopy", "notebook"))?.data.labels;
+const withContents = hasContents(headings, readingMinutes);
 const domains = await getCollection("patternDomains");
 const domain = domains.find((entry) => entry.id === pattern.data.domain.id)?.data.label ?? pattern.data.domain.id;
 const modified = pattern.data.dateModified ?? pattern.data.date;
@@ -57,7 +63,7 @@ const pageSchemaEntities = [
     activeRoute="/projects/"
     pageSchemaEntities={pageSchemaEntities}
 >
-    <div class="pattern-page">
+    <div class:list={["pattern-page", { "with-contents": withContents }]}>
         <Breadcrumbs items={[{ label: "Patterns", href: "/patterns/" }, { label: pattern.data.title }]} />
         <article>
             <header class="pattern-header">
@@ -66,12 +72,16 @@ const pageSchemaEntities = [
                 <p class="pattern-meta">
                     <time datetime={pattern.data.date.toISOString().slice(0, 10)}>{day(pattern.data.date)}</time>
                     {pattern.data.dateModified && <span> · Updated <time datetime={pattern.data.dateModified.toISOString().slice(0, 10)}>{day(pattern.data.dateModified)}</time></span>}
+                    {readingMinutes && labels?.readTime && <span> · {fillTemplate(labels.readTime, { n: readingMinutes })}</span>}
                     {pattern.data.maturity && <span class="pattern-stamp" data-maturity={pattern.data.maturity}>{pattern.data.maturity}</span>}
                 </p>
             </header>
-            <Prose>
-                <Content components={{ a: ExternalLink }} />
-            </Prose>
+            <div class="pattern-body" id="article-body">
+                {withContents && <TableOfContents headings={headings} />}
+                <Prose>
+                    <Content components={{ a: ExternalLink }} />
+                </Prose>
+            </div>
         </article>
     </div>
 </BaseLayout>
@@ -81,6 +91,26 @@ const pageSchemaEntities = [
         max-width: 720px;
         margin: 0 auto;
         padding: 0 var(--space-6) var(--space-16);
+    }
+    /* A long, sectioned pattern gets the essay's two columns: the contents rail beside the text. */
+    .pattern-page.with-contents {
+        max-width: var(--max-content);
+        padding: 0 var(--page-gutter) var(--space-16);
+    }
+    .with-contents .pattern-body {
+        display: grid;
+        grid-template-columns: 241px minmax(0, 720px);
+        justify-content: center;
+        gap: 48px;
+    }
+    @media (max-width: 1023px) {
+        .with-contents .pattern-body {
+            grid-template-columns: minmax(0, 720px);
+        }
+    }
+    .with-contents .pattern-header {
+        max-width: 1009px;
+        margin: 0 auto;
     }
     .pattern-header {
         padding: var(--space-12) 0 var(--space-8);

@@ -466,6 +466,27 @@ check('notebook-empty-links', async (page) => {
   assert((await page.locator('[data-notebook-empty]:not([hidden])').count()) === 0, 'an empty-state message shows beside link posts');
 });
 
+check('pattern-contents-short', async (page) => {
+  const files = (await readdir(new URL('../../content/patterns/', import.meta.url))).filter((f) => /\.mdx?$/.test(f));
+  assert(files.length > 0, 'no patterns to check');
+  for (const file of files) {
+    await open(page, `/patterns/${file.replace(/\.mdx?$/, '')}/`);
+    // No current pattern is long enough for a contents list; each one shows how long it takes to read.
+    assert((await page.locator('#table-of-contents').count()) === 0, `${file} shows a contents list`);
+    const meta = await page.locator('.pattern-meta').textContent();
+    assert(/\d+ min read/.test(meta), `${file} meta line has no reading time: ${meta.trim()}`);
+  }
+});
+
+check('notebook-pattern-reading-time', async (page) => {
+  await open(page, '/bits/');
+  const kinds = await page.locator('[data-notebook-card]').evaluateAll((els) => els.map((el) => ({ kind: el.getAttribute('data-kind'), line: el.querySelector('.card-kind')?.textContent.replace(/\s+/g, ' ').trim() })));
+  const patterns = kinds.filter((k) => k.kind === 'pattern');
+  assert(patterns.length > 0, 'no pattern cards on the Notebook');
+  for (const { line } of patterns) assert(/\d+ min\b/.test(line), `a pattern card shows no reading time: ${line}`);
+  for (const { kind, line } of kinds.filter((k) => k.kind !== 'pattern')) assert(!/\d+ min\b/.test(line), `a ${kind} card shows a reading time: ${line}`);
+});
+
 check('notebook-cards-not-clipped', async (page) => {
   await open(page, '/bits/');
   // A card tilts a little, so its corners reach past its cell. The list must leave room for that, or the last card is cut off.
