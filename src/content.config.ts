@@ -336,6 +336,15 @@ const doors = defineCollection({
     }),
 })
 
+// Words too common to search or relate by, as one list per use: "search" for queries and the search index,
+// "related" for comparing essay bodies.
+const stopWords = defineCollection({
+    loader: file("content/about/stop-words.json", { parser: (text) => JSON.parse(text) }),
+    schema: z.object({
+        words: z.array(z.string()).min(1),
+    }),
+})
+
 const profile = defineCollection({
     loader: file("content/about/profile.json", { parser: (text) => JSON.parse(text) }),
 })
@@ -386,4 +395,4 @@ const series = defineCollection({
     }),
 });
 
-export const collections = { articles, bits, patterns, patternDomains, quotes, logo, gallery, photo_stories, rooms, footerLines, footerLinks, library, libraryStatuses, changelog, colophonFacts, credentials, statTiles, contactIntents, searchTypes, pageCopy, threads, notFound, darkroomNotice, consent, privacy, shortcuts, notebookKinds, maturityKinds, homeActions, doors, profile, services, projects, highlights, series, wikidata, structuredData, shareCards, llms };
+export const collections = { articles, stopWords, bits, patterns, patternDomains, quotes, logo, gallery, photo_stories, rooms, footerLines, footerLinks, library, libraryStatuses, changelog, colophonFacts, credentials, statTiles, contactIntents, searchTypes, pageCopy, threads, notFound, darkroomNotice, consent, privacy, shortcuts, notebookKinds, maturityKinds, homeActions, doors, profile, services, projects, highlights, series, wikidata, structuredData, shareCards, llms };
