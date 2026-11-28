@@ -135,10 +135,12 @@ const pageSchemaEntities = [
                         data-category={article.data.category ?? ""}
                         data-tags={article.data.tags.join(",")}
                         data-search={searchText(article)}
+                        data-href={article.data.path}
                     >
                         <time class="row-date" datetime={article.data.date.toISOString().slice(0, 10)}>{formatDate(article.data.date)}</time>
                         <div class="row-main">
-                            <a href={article.data.path} class="row-link" data-row-title>{article.data.title}</a>
+                            {/* A plain page load, not a router swap: Safari's Back skips a history entry that script made without a click (the router pushes after its fetch), so an essay opened by the router sent Back past this page. */}
+                            <a href={article.data.path} class="row-link" data-astro-reload data-row-title>{article.data.title}</a>
                             <span class="row-desc" data-row-desc>{article.data.description}</span>
                             {article.data.series && <span class="row-series">{article.data.series.title}, part {article.data.series.currentPart}</span>}
                         </div>
@@ -151,7 +153,7 @@ const pageSchemaEntities = [
             </ul>
             <div class="empty-state" id="empty-state" hidden>
                 <p class="empty-head" data-empty-head>No essays match.</p>
-                <p class="empty-hint">Try one word, a tag or a series name. Titles, descriptions, series, categories and tags are searched.</p>
+                <p class="empty-hint">Try one word, a tag or a series name. Titles, descriptions, series, categories and tags are searched first, then the essay text.</p>
                 <div class="empty-actions">
                     <button type="button" class="act act-primary" data-empty-clear>Clear search</button>
                     <button type="button" class="act" data-empty-all hidden></button>
@@ -612,6 +614,22 @@ const pageSchemaEntities = [
 </style>
 
 <script>
+    import { loadIndex as loadEngine, search as searchEngine, splitMarks } from '../../utils/searchEngine';
+    import type { SearchEngineData, SearchItem } from '../../utils/search';
+
+    // The ranking engine is fetched once, when the page is idle or the field is focused. Until it arrives, and if it
+    // cannot be fetched, the field filters by plain substring, as it always did.
+    type Ranking = { engine: ReturnType<typeof loadEngine>; items: SearchItem[] };
+    let rankingPromise: Promise<Ranking | null> | undefined;
+    const loadRanking = () =>
+        (rankingPromise ??= fetch('/api/search-engine.json', { cache: 'no-cache' })
+            .then((response) => {
+                if (!response.ok) throw new Error(`HTTP ${response.status}`);
+                return response.json() as Promise<SearchEngineData>;
+            })
+            .then((payload): Ranking => ({ engine: loadEngine(payload.index, payload.stopWords), items: payload.items }))
+            .catch(() => null));
+
     // Search, category and tag filters. A tag arrives as ?tag=… from outside links, a search as ?q=…, a category as ?category=…;
     // the field and the chips combine, and the address keeps all three so a filtered list can be shared.
     document.addEventListener('astro:page-load', () => {
@@ -622,6 +640,7 @@ const pageSchemaEntities = [
         const clearButton = document.querySelector<HTMLButtonElement>('[data-archive-clear]');
         const hint = document.querySelector<HTMLElement>('[data-archive-hint]');
         const status = document.querySelector<HTMLElement>('[data-archive-status]');
+        const archive = document.querySelector<HTMLElement>('[data-archive]');
         const emptyState = document.getElementById('empty-state');
         const emptyHead = document.querySelector<HTMLElement>('[data-empty-head]');
         const emptyClear = document.querySelector<HTMLButtonElement>('[data-empty-clear]');
@@ -639,24 +658,31 @@ const pageSchemaEntities = [
         if (!chips.some((chip) => chip.dataset.category === category)) category = 'all';
         input.value = query;
         form?.removeAttribute('hidden');
+        const original = [...rows];
+        let ranking: Ranking | null = null;
 
         const escapePattern = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
         const tokensOf = (text: string) => text.trim().toLowerCase().split(/\s+/).filter(Boolean);
 
+        type Piece = { text: string; mark: boolean };
+        const legacyPieces = (tokens: string[]) => (plain: string): Piece[] => {
+            const pattern = new RegExp(`(${tokens.map(escapePattern).join('|')})`, 'gi');
+            return plain.split(pattern).filter(Boolean).map((part) => ({ text: part, mark: tokens.includes(part.toLowerCase()) }));
+        };
+
         // Rebuilds a title or description from its plain text with each matched word in a <mark>.
-        function mark(el: HTMLElement | null, tokens: string[]) {
+        function mark(el: HTMLElement | null, pieces: ((plain: string) => Piece[]) | null) {
             if (!el) return;
             const plain = (el.dataset.plain ??= el.textContent ?? '');
-            if (tokens.length === 0) {
+            if (!pieces) {
                 if (el.querySelector('mark')) el.textContent = plain;
                 return;
             }
-            const pattern = new RegExp(`(${tokens.map(escapePattern).join('|')})`, 'gi');
             el.replaceChildren(
-                ...plain.split(pattern).filter(Boolean).map((part) => {
-                    if (!tokens.includes(part.toLowerCase())) return document.createTextNode(part);
+                ...pieces(plain).map((piece) => {
+                    if (!piece.mark) return document.createTextNode(piece.text);
                     const hit = document.createElement('mark');
-                    hit.textContent = part;
+                    hit.textContent = piece.text;
                     return hit;
                 }),
             );
@@ -665,16 +691,26 @@ const pageSchemaEntities = [
         function apply() {
             const tokens = tokensOf(query);
             const tags = (row: HTMLElement) => (row.dataset.tags ?? '').toLowerCase().split(',');
+            // With a query and the engine loaded, the essays it finds, best first; otherwise a plain substring filter.
+            const ranked = tokens.length && ranking
+                ? new Map(searchEngine(ranking.engine, ranking.items, query, { types: ['essay'] }).map((hit, rank) => [hit.item.href, { rank, terms: hit.terms }] as const))
+                : null;
+            const matchesQuery = (row: HTMLElement) => (ranked ? ranked.has(row.dataset.href ?? '') : tokens.every((token) => (row.dataset.search ?? '').includes(token)));
             // A row matches the search and the tag; the category narrows it further, and counts ignore the category.
-            const matchesText = rows.filter((row) => tokens.every((token) => (row.dataset.search ?? '').includes(token)) && (!tag || tags(row).includes(tag.toLowerCase())));
+            const matchesText = rows.filter((row) => matchesQuery(row) && (!tag || tags(row).includes(tag.toLowerCase())));
             const inCategory = (row: HTMLElement, name: string) => name === 'all' || row.dataset.category === name;
+            // Ranked results lead, best first; everything else keeps its newest-first order, which also returns when the field is cleared.
+            const rankOf = (row: HTMLElement) => ranked?.get(row.dataset.href ?? '')?.rank ?? Infinity;
+            archive?.append(...(ranked ? [...original].sort((a, b) => rankOf(a) - rankOf(b)) : original));
             let visible = 0;
             rows.forEach((row) => {
                 const show = matchesText.includes(row) && inCategory(row, category);
                 row.hidden = !show;
                 if (show) visible++;
-                mark(row.querySelector<HTMLElement>('[data-row-title]'), show ? tokens : []);
-                mark(row.querySelector<HTMLElement>('[data-row-desc]'), show ? tokens : []);
+                const terms = ranked?.get(row.dataset.href ?? '')?.terms;
+                const pieces = !show || tokens.length === 0 ? null : terms ? (plain: string) => splitMarks(plain, terms) : legacyPieces(tokens);
+                mark(row.querySelector<HTMLElement>('[data-row-title]'), pieces);
+                mark(row.querySelector<HTMLElement>('[data-row-desc]'), pieces);
             });
             chips.forEach((chip) => {
                 const name = chip.dataset.category ?? 'all';
@@ -762,5 +798,15 @@ const pageSchemaEntities = [
             apply();
         });
         apply();
+
+        const startRanking = () =>
+            loadRanking().then((loaded) => {
+                if (!loaded || ranking) return;
+                ranking = loaded;
+                apply();
+            });
+        input.addEventListener('focus', () => void startRanking(), { once: true });
+        if ('requestIdleCallback' in window) window.requestIdleCallback(() => void startRanking());
+        else window.setTimeout(() => void startRanking(), 1500);
     });
 </script>
