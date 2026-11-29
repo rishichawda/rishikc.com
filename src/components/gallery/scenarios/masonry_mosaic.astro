@@ -98,11 +98,11 @@ const sizeClasses = [
   {allTags.size > 0 && (
     <nav class="mosaic-filters sticky top-0 z-20 bg-gallery-bg/90 backdrop-blur-sm border-b border-gallery-text/10 px-6 sm:px-10 py-3" aria-label="Image filters">
       <div class="flex items-center gap-3 overflow-x-auto max-w-7xl mx-auto scrollbar-hidden">
-        <button type="button" class="mosaic-filter-btn active whitespace-nowrap text-sm font-medium px-4 py-1.5 rounded-full border border-gallery-text/20 text-gallery-text transition-colors" data-filter="all" aria-pressed="true">
+        <button type="button" class="mosaic-filter-btn active whitespace-nowrap text-sm font-medium px-4 py-1.5 border border-gallery-text/20 text-gallery-text transition-colors" data-filter="all" aria-pressed="true">
           All
         </button>
         {[...allTags].map((tag) => (
-          <button type="button" class="mosaic-filter-btn whitespace-nowrap text-sm font-medium px-4 py-1.5 rounded-full border border-gallery-text/20 text-gallery-text/60 transition-colors" data-filter={tag} aria-pressed="false">
+          <button type="button" class="mosaic-filter-btn whitespace-nowrap text-sm font-medium px-4 py-1.5 border border-gallery-text/20 text-gallery-text/60 transition-colors" data-filter={tag} aria-pressed="false">
             {tag}
           </button>
         ))}
@@ -127,7 +127,7 @@ const sizeClasses = [
           >
             <button
               type="button"
-              data-cursor="image" class="lightbox-trigger group block w-full h-full cursor-pointer border-0 bg-transparent p-0 relative overflow-hidden rounded-lg"
+              data-cursor="image" class="lightbox-trigger group block w-full h-full cursor-pointer border-0 bg-transparent p-0 relative overflow-hidden"
               data-caption={img.caption || ""}
               data-camera={img.camera || ""}
               data-lens={img.lens || ""}
@@ -209,7 +209,7 @@ const sizeClasses = [
 
   .mosaic-item {
     overflow: hidden;
-    border-radius: 0.5rem;
+    border-radius: 0;
   }
 
   .mosaic-item.hidden-by-filter {

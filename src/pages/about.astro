@@ -1,5 +1,5 @@
 ---
-import { getCollection } from "astro:content";
+import { getCollection, getEntry } from "astro:content";
 import BaseLayout from "../layouts/base_layout.astro";
 import { buildWebPageEntity, personRef } from "../utils/jsonLd";
 import { Image } from "astro:assets";
@@ -14,35 +14,20 @@ interface ExtraCurricular { club: string; positions: ClubPosition[]; }
 interface Experience { company: string; duration: string; positions: Position[]; website?: string[]; }
 interface Education { institution: string; degree: string; period: string; extra_curriculars?: ExtraCurricular[]; }
 interface Certification { institution: string; title: string; }
-interface ProfileData { name: string; title: string; intro: string; location: string; summary: string; bio: string | string[]; contact: { linkedin: string; }; skills: string[]; languages: Language[]; certifications: Certification[]; experience: Experience[]; education: Education[]; interests: string[]; socials: Social[]; }
+interface Belief { title: string; body: string; }
+interface ProfileData {
+  statement?: string;
+  beliefs?: Belief[];
+  name: string; title: string; intro: string; location: string; summary: string; bio: string | string[]; contact: { linkedin: string; }; skills: string[]; languages: Language[]; certifications: Certification[]; experience: Experience[]; education: Education[]; interests: string[]; socials: Social[]; }
 
 const profileEntry = await getCollection("profile");
 const profile = profileEntry[0].data as ProfileData;
-
-const servicesEntry = await getCollection("services");
-const services = (servicesEntry[0]?.data as any)?.services || [];
-
-const projectsEntry = await getCollection("projects");
-// Collection entries are split by top-level JSON keys; find the stats entry
-const statsEntry = projectsEntry.find((e: any) => e.id === "open_source_contributions_stats");
-const osStats = (statsEntry?.data as any) || {};
-const totalContributions = osStats.total_contributions || 0;
-
-const dataEntry = projectsEntry.find((e: any) => e.id === "data");
-const ossEntry = projectsEntry.find((e: any) => e.id === "open_source_contributions");
-const totalProjects = ((dataEntry?.data as any) || []).length + ((ossEntry?.data as any) || []).length;
-
-// Organize skills into categories for the Skills section
-const skillCategories = [
-  { name: "Frontend", accent: "var(--color-brand)", skills: ["React", "TypeScript", "Astro", "Next.js", "Tailwind CSS", "Accessibility"] },
-  { name: "Backend", accent: "var(--color-accent)", skills: ["Node.js", "Ruby on Rails", "Python", "PostgreSQL", "Go"] },
-  { name: "Mobile", accent: "var(--color-brand-light)", skills: ["React Native", "iOS", "Android"] },
-  { name: "DevOps & Infra", accent: "var(--color-brand-dark)", skills: ["Chef", "Docker", "Kubernetes", "CI/CD", "AWS", "GCP"] },
-  { name: "Creative", accent: "var(--color-text-tertiary)", skills: ["Photography", "Technical Writing", "UI/UX"] },
-];
+const threads = (await getCollection("threads")).map((thread) => thread.data).sort((a, b) => a.order - b.order);
+const aboutCopy = (await getEntry("pageCopy", "about"))?.data;
+const bioParagraphs = Array.isArray(profile.bio) ? profile.bio : [profile.bio];
 
 const page_info = {
-  title: "About: Engineer, Writer, Photographer",
+  title: aboutCopy?.metaTitle ?? "About",
   brandSuffix: true,
   type: "profile",
   description: profile.summary || `Learn more about ${profile.name}.`,
@@ -50,9 +35,6 @@ const page_info = {
 };
 
 const siteUrl = new URL(Astro.url.pathname, Astro.site || "https://rishikc.com").toString();
-
-const firstJobStartDate = new Date("2018-07-01");
-const yearsExperience = new Date().getFullYear() - firstJobStartDate.getFullYear();
 
 const socialIconPaths: Record<string, string> = {
   GitHub: "M12 0c-6.626 0-12 5.373-12 12 0 5.302 3.438 9.8 8.207 11.387.599.111.793-.261.793-.577v-2.234c-3.338.726-4.033-1.416-4.033-1.416-.546-1.387-1.333-1.756-1.333-1.756-1.089-.745.083-.729.083-.729 1.205.084 1.839 1.237 1.839 1.237 1.07 1.834 2.807 1.304 3.492.997.107-.775.418-1.305.762-1.604-2.665-.305-5.467-1.334-5.467-5.931 0-1.311.469-2.381 1.236-3.221-.124-.303-.535-1.524.117-3.176 0 0 1.008-.322 3.301 1.23.957-.266 1.983-.399 3.003-.404 1.02.005 2.047.138 3.006.404 2.291-1.552 3.297-1.23 3.297-1.23.653 1.653.242 2.874.118 3.176.77.84 1.235 1.911 1.235 3.221 0 4.609-2.807 5.624-5.479 5.921.43.372.823 1.102.823 2.222v3.293c0 .319.192.694.801.576 4.765-1.589 8.199-6.086 8.199-11.386 0-6.627-5.373-12-12-12z",
@@ -74,536 +56,291 @@ const pageSchemaEntities = [
 ---
 
 <BaseLayout page_info={page_info} activeRoute="/about/" pageSchemaEntities={pageSchemaEntities}>
-
-  <div>
-    {/* ─── Breadcrumbs ─── */}
-    <Breadcrumbs items={[{ label: "About" }]} />
-
-    {/* ─── Page Header ─── */}
-    <section class="page-header" data-reveal>
-      <span class="overline">GET TO KNOW ME</span>
-      <h1 class="page-title">About</h1>
-      <p class="page-subtitle">The person behind the code, the camera, and the curiosity.</p>
-    </section>
-
-    {/* ─── Profile Section ─── */}
-    <section class="profile-section" data-reveal>
-      <div class="profile-grid">
-        <div class="profile-photo-col" data-reveal-item>
-          <Image
-            src={profileImage}
-            alt={`Profile picture of ${profile.name}`}
-            width={280}
-            height={280}
-            class="profile-photo"
-            loading="eager"
-            decoding="async"
-          />
-        </div>
-        <div class="profile-text-col">
-          <h2 class="profile-name" data-reveal-item>{profile.name}</h2>
-          <p class="profile-title" data-reveal-item>{profile.title}</p>
-          <p class="profile-location" data-reveal-item>
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
-            {profile.location}
-          </p>
-          <div class="profile-socials" data-reveal-item>
+  <div class="about">
+    <section class="hero" aria-labelledby="about-title">
+      <header class="hero-head">
+        <p class="hero-kicker">About</p>
+        <h1 class="hero-title" id="about-title">{profile.statement ?? "About"}</h1>
+        <p class="hero-role">{profile.title} · {profile.location}</p>
+      </header>
+      <div class="hero-flow">
+        <figure class="portrait">
+          <Image src={profileImage} alt={`Profile picture of ${profile.name}`} width={420} class="portrait-img" loading="eager" decoding="async" />
+          <figcaption class="portrait-caption">{profile.name}</figcaption>
+        </figure>
+        <div class="hero-body">
+          <div class="hero-bio">
+            {bioParagraphs.map((paragraph) => <p>{paragraph}</p>)}
+          </div>
+          <ul class="socials">
             {profile.socials.map((social: Social) => (
-              <a href={social.url} target="_blank" rel="noopener noreferrer" class="social-icon" aria-label={`Visit ${social.platform} profile`}>
-                <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true">
-                  <path d={socialIconPaths[social.platform] || ""} fill="currentColor"></path>
-                </svg>
-                <span class="sr-only">{social.platform}</span>
-              </a>
+              <li>
+                <a href={social.url} target="_blank" rel="noopener noreferrer" class="social-icon" aria-label={`Visit ${social.platform} profile`}>
+                  <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d={socialIconPaths[social.platform] || ""} fill="currentColor"></path></svg>
+                  <span class="sr-only">{social.platform}</span>
+                </a>
+              </li>
             ))}
-          </div>
-          <div class="profile-bio" data-reveal-item>
-            {Array.isArray(profile.bio) ? profile.bio[0] : profile.bio}
-          </div>
+          </ul>
         </div>
       </div>
     </section>
 
-    {/* ─── Narrative Section ─── */}
-    <section class="narrative-section" data-reveal>
-      <div class="narrative-content">
-        {Array.isArray(profile.bio) && profile.bio.slice(1).map((paragraph: string, index: number) => (
-          <p class:list={["narrative-para", { "drop-cap": index === 0 }]} data-reveal-item>
-            {paragraph}
-          </p>
+    {/* ─── What I hold to: the author's stated beliefs; the section is absent until profile.json has them ─── */}
+    {profile.beliefs && profile.beliefs.length > 0 && (
+      <section class="beliefs-section" aria-labelledby="beliefs-title">
+        <h2 class="block-title" id="beliefs-title">What I hold to</h2>
+        <ol class="beliefs">
+          {profile.beliefs.map((belief, index) => {
+            const [lead, ...paragraphs] = belief.body.split("\n").filter(Boolean);
+            return (
+              <li class="belief">
+                <div class="belief-head">
+                  <span class="belief-number">{String(index + 1).padStart(2, "0")}</span>
+                  <h3 class="belief-title">{belief.title}</h3>
+                </div>
+                <p class="belief-lead">{lead}</p>
+                {paragraphs.map((paragraph) => <p class="belief-body">{paragraph}</p>)}
+              </li>
+            );
+          })}
+        </ol>
+      </section>
+    )}
+
+    <section class="threads-section" aria-labelledby="threads-title">
+      <h2 class="block-title" id="threads-title">One practice, four threads</h2>
+      <ul class="threads">
+        {threads.map((thread) => (
+          <li class="thread">
+            <a href={thread.href} class="thread-link">
+              <span class="thread-title">{thread.title}</span>
+              {thread.line && <span class="thread-line">{thread.line}</span>}
+              <span class="thread-destination">→ {thread.destination}</span>
+            </a>
+          </li>
         ))}
-        <p class="narrative-para" data-reveal-item>
-          With over <strong>{yearsExperience} years</strong> of experience in the tech industry, <em>and a couple more as a freelancer</em>, I've had the privilege of working on diverse projects from developing scalable web applications to contributing to DevSecOps tooling at <a href={profile.experience[0]?.website?.[0] || '#'} target="_blank" rel="noopener noreferrer" class="brand-link">{profile.experience[0]?.company || 'my current role'}</a>.
-        </p>
-      </div>
+      </ul>
     </section>
 
-    {/* ─── My Journey ─── */}
-    <section class="journey-section" data-reveal>
-      <div class="journey-container">
-        <span class="overline">MY JOURNEY</span>
-        <h2 class="section-heading">Building &amp; Growing</h2>
-        <div class="journey-cards" data-reveal-group>
-          <div class="journey-card" data-reveal-item>
-            <span class="journey-number">{yearsExperience}+</span>
-            <span class="journey-label">Years in Tech</span>
-            <p class="journey-desc">From freelance roots to principal engineering, building products that scale and teams that thrive.</p>
-          </div>
-          <div class="journey-card" data-reveal-item>
-            <span class="journey-number">{totalProjects}+</span>
-            <span class="journey-label">Projects</span>
-            <p class="journey-desc">From personal experiments to open source contributions, building solutions across the stack.</p>
-          </div>
-          <div class="journey-card" data-reveal-item>
-            <span class="journey-number">{totalContributions > 1000 ? `${Math.round(totalContributions / 100) / 10}k` : totalContributions}+</span>
-            <span class="journey-label">OSS Contributions</span>
-            <p class="journey-desc">PRs, issues, and commits across {osStats.total_repositories || 100}+ repositories in the open source ecosystem.</p>
-          </div>
-        </div>
-        <a href="/career/" class="journey-cta" data-magnetic data-reveal-item>
-          View Full Career History
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>
-        </a>
-      </div>
-    </section>
-
-    {/* ─── Beyond Code ─── */}
-    <section class="beyond-section" data-reveal>
-      <div class="beyond-container" data-reveal-group>
-        <div class="beyond-card" data-reveal-item>
-          <div class="beyond-icon">
-            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
-          </div>
-          <h3 class="beyond-title">Photography</h3>
-          <p class="beyond-desc">Capturing life's fleeting moments through the lens, from street scenes to landscapes.</p>
-          <a href="/gallery/" class="beyond-link">Explore Gallery <span aria-hidden="true">&rarr;</span></a>
-        </div>
-        <div class="beyond-card" data-reveal-item>
-          <div class="beyond-icon">
-            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>
-          </div>
-          <h3 class="beyond-title">Writing</h3>
-          <p class="beyond-desc">About web performance, architecture, photography, philosophy, and whatever else catches my attention.</p>
-          <a href="/articles/" class="beyond-link">Read Articles <span aria-hidden="true">&rarr;</span></a>
-        </div>
-        <div class="beyond-card" data-reveal-item>
-          <div class="beyond-icon">
-            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20"/><path d="M2 12h20"/></svg>
-          </div>
-          <h3 class="beyond-title">Adventures</h3>
-          <p class="beyond-desc">Exploring new places and cultures, always ready for the next trail or the next city.</p>
-        </div>
-      </div>
-    </section>
-
-    {/* ─── Connect CTA ─── */}
-    <section class="connect-section" data-reveal>
-      <div class="connect-inner">
-        <h2 class="connect-heading" data-reveal-item>Want to collaborate or just say hello?</h2>
-        <p class="connect-text" data-reveal-item>Have a project in mind, a question, or just want to chat about tech or photography? I'd love to hear from you.</p>
-        <a href="/contact/" class="btn-primary" data-magnetic data-reveal-item>
-          Get in Touch
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>
-        </a>
-      </div>
+    <section class="connect" aria-label="Get in touch">
+      <a href="/contact/" class="connect-link">{aboutCopy?.cta}</a>
     </section>
   </div>
 </BaseLayout>
 
 <style>
-  /* ─── Page Header ─── */
-  .page-header {
-    padding: var(--space-16) var(--space-6) var(--space-12);
-    max-width: 720px;
-    margin: 0 auto;
-  }
-
-  .overline {
-    display: block;
-    font-family: var(--font-mono);
-    font-size: var(--text-overline);
-    font-weight: 600;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
-    color: var(--color-text-tertiary);
-    margin-bottom: var(--space-3);
-  }
-
-  .page-title {
-    font-family: var(--font-display);
-    font-size: var(--text-display-lg);
-    font-weight: 700;
-    letter-spacing: -0.025em;
-    line-height: 1.1;
-    color: var(--color-text);
-    margin-bottom: var(--space-3);
-  }
-
-  .page-subtitle {
-    font-family: var(--font-body);
-    font-size: var(--text-body-lg);
-    color: var(--color-text-secondary);
-    line-height: 1.6;
-  }
-
-  /* ─── Profile ─── */
-  .profile-section {
-    padding: 0 var(--space-6) var(--space-16);
+  .about {
     max-width: var(--max-content);
     margin: 0 auto;
+    padding: 0 var(--page-gutter) var(--space-12);
   }
-
-  .profile-grid {
-    display: grid;
-    grid-template-columns: 1fr;
-    gap: var(--space-10);
-    align-items: start;
+  .hero {
+    padding: 72px 0 72px;
   }
-
-  @media (min-width: 768px) {
-    .profile-grid {
-      grid-template-columns: 280px 1fr;
-    }
+  /* The portrait floats right and the bio wraps around it, then runs on beneath it, so a long bio leaves no gap. */
+  .hero-flow {
+    display: flow-root;
   }
-
-  .profile-photo-col {
+  .hero-body {
+    min-width: 0;
+  }
+  .hero-kicker {
+    margin: 0 0 16px;
+    font-family: var(--font-mono);
+    font-size: 12px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--color-text-secondary);
+  }
+  .hero-title {
+    margin: 0;
+    max-width: 14em;
+    font-size: clamp(44px, 7vw, 92px);
+    font-weight: 800;
+    line-height: 0.95;
+    letter-spacing: -0.045em;
+  }
+  .hero-role {
+    margin: 24px 0 0;
+    font-family: var(--font-mono);
+    font-size: 13px;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--color-text-secondary);
+  }
+  .hero-bio {
+    max-width: 1120px;
+    margin-top: 24px;
+    font-size: 21px;
+    line-height: 1.5;
+  }
+  .hero-bio p {
+    margin: 0 0 18px;
+    text-wrap: pretty;
+  }
+  .socials {
     display: flex;
-    justify-content: center;
+    gap: 4px;
+    margin: 16px 0 0;
+    padding: 0;
+    list-style: none;
   }
-
-  .profile-photo {
-    width: 200px;
-    height: 200px;
-    object-fit: cover;
-    border-radius: 24px;
-    border: 1px solid var(--color-brand-lighter);
-    box-shadow: var(--shadow-floating);
-  }
-
-  @media (min-width: 768px) {
-    .profile-photo {
-      width: 280px;
-      height: 280px;
-    }
-  }
-
-  .profile-name {
-    font-family: var(--font-display);
-    font-size: var(--text-display);
-    font-weight: 700;
-    letter-spacing: -0.025em;
-    color: var(--color-text);
-    margin-bottom: var(--space-2);
-  }
-
-  .profile-title {
-    font-family: var(--font-body);
-    font-size: var(--text-h3);
-    color: var(--color-brand-dark);
-    margin-bottom: var(--space-2);
-  }
-
-  .profile-location {
+  .social-icon {
     display: flex;
     align-items: center;
-    gap: var(--space-2);
-    font-family: var(--font-body);
-    font-size: var(--text-body-sm);
+    justify-content: center;
+    width: 44px;
+    height: 44px;
     color: var(--color-text-tertiary);
-    margin-bottom: var(--space-4);
   }
-
-  .profile-socials {
-    display: flex;
-    gap: var(--space-3);
-    margin-bottom: var(--space-6);
-  }
-
-  .social-icon {
-    color: var(--color-text-secondary);
-    transition: color var(--duration-fast) ease;
-  }
-
   .social-icon:hover {
-    color: var(--color-brand);
+    color: var(--color-text);
   }
-
-  .sr-only {
-    position: absolute;
-    width: 1px;
-    height: 1px;
+  .portrait {
+    float: right;
+    width: 360px;
+    margin: 24px 0 24px 64px;
+  }
+  .portrait-img {
+    display: block;
+    width: 100%;
+    height: auto;
+    border: 2px solid var(--color-text);
+  }
+  .portrait-caption {
+    margin-top: 14px;
+    font-family: var(--font-mono);
+    font-size: 12px;
+    color: var(--color-text-tertiary);
+  }
+  .block-title {
+    margin: 0 0 32px;
+    font-size: clamp(32px, 4vw, 48px);
+    font-weight: 800;
+    letter-spacing: -0.03em;
+  }
+  .beliefs-section,
+  .threads-section {
+    padding: 28px 0 64px;
+    border-top: 2px solid var(--color-text);
+  }
+  .beliefs {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr));
+    gap: 40px;
+    margin: 0;
     padding: 0;
-    margin: -1px;
-    overflow: hidden;
-    clip: rect(0, 0, 0, 0);
-    white-space: nowrap;
-    border-width: 0;
+    list-style: none;
   }
-
-  .profile-bio {
-    font-family: var(--font-body);
-    font-size: var(--text-body-lg);
-    color: var(--color-text);
-    line-height: 1.7;
+  .belief-number {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    color: var(--color-text-tertiary);
   }
-
-  /* ─── Narrative ─── */
-  .narrative-section {
-    padding: var(--space-20) var(--space-6);
+  .belief-head {
+    display: flex;
+    align-items: baseline;
+    gap: 12px;
   }
-
-  .narrative-content {
-    max-width: 680px;
-    margin: 0 auto;
-  }
-
-  .narrative-para {
-    font-family: var(--font-body);
-    font-size: var(--text-body-lg);
-    color: var(--color-text);
-    line-height: 1.8;
-    margin-bottom: var(--space-6);
-  }
-
-  .narrative-para.drop-cap::first-letter {
-    font-family: var(--font-display);
-    font-size: 3.5em;
-    float: left;
-    line-height: 0.8;
-    padding-right: 8px;
-    margin-top: 4px;
-    color: var(--color-brand);
+  .belief-title {
+    margin: 0;
+    font-family: var(--font-mono);
+    font-size: 12px;
     font-weight: 400;
-  }
-
-  .narrative-para strong {
-    font-weight: 600;
-    color: var(--color-text);
-  }
-
-  .narrative-para em {
-    font-style: italic;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
     color: var(--color-text-secondary);
   }
-
-  .brand-link {
-    color: var(--color-brand-dark);
-    text-decoration: underline;
-    text-decoration-color: var(--color-brand-lighter);
-    text-underline-offset: 3px;
-    transition: text-decoration-color var(--duration-fast) ease;
+  .belief-lead {
+    margin: 14px 0 16px;
+    font-size: 26px;
+    font-weight: 800;
+    line-height: 1.15;
+    letter-spacing: -0.02em;
   }
-
-  .brand-link:hover {
-    text-decoration-color: var(--color-brand);
+  .belief-body {
+    margin: 0 0 14px;
+    font-size: 19px;
+    line-height: 1.5;
   }
-
-  /* ─── Skills ─── */
-  /* ─── My Journey ─── */
-  .journey-section {
-    padding: var(--space-16) var(--space-6);
+  .belief-body:last-child {
+    margin-bottom: 0;
   }
-
-  .journey-container {
-    max-width: 1080px;
-    margin: 0 auto;
-  }
-
-  .section-heading {
-    font-family: var(--font-display);
-    font-size: var(--text-h2);
-    font-weight: 600;
-    line-height: 1.2;
-    letter-spacing: -0.015em;
-    color: var(--color-text);
-    margin-bottom: var(--space-10);
-  }
-
-  .journey-cards {
+  .threads {
     display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    gap: var(--space-6);
-    margin-bottom: var(--space-8);
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr));
+    gap: 16px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
   }
-
-  .journey-card {
+  .thread-link {
     display: flex;
     flex-direction: column;
-    padding: var(--space-6);
-    background: var(--color-surface);
-    border: 1px solid var(--color-border);
-    border-radius: var(--radius-lg);
-    text-align: center;
+    gap: 10px;
+    height: 100%;
+    padding: 22px 22px 14px;
+    border: 2px solid var(--color-text);
+    color: inherit;
+    text-decoration: none;
   }
-
-  .journey-number {
-    font-family: var(--font-display);
-    font-size: var(--text-h1);
-    font-weight: 700;
-    color: var(--color-brand-dark);
-    line-height: 1;
-    margin-bottom: var(--space-1);
+  .thread-title {
+    font-size: 24px;
+    font-weight: 800;
+    letter-spacing: -0.02em;
   }
-
-  .journey-label {
-    font-family: var(--font-ui);
-    font-size: var(--text-ui-small);
-    font-weight: 600;
-    text-transform: uppercase;
-    letter-spacing: 0.05em;
+  .thread-link:hover .thread-title {
+    text-decoration: underline;
+    text-decoration-color: var(--color-accent);
+    text-decoration-thickness: 3px;
+    text-underline-offset: 5px;
+  }
+  .thread-line {
+    font-size: 17px;
     color: var(--color-text-secondary);
-    margin-bottom: var(--space-3);
   }
-
-  .journey-desc {
-    font-family: var(--font-body);
-    font-size: var(--text-caption);
-    color: var(--color-text-muted);
-    line-height: 1.6;
-    margin: 0;
-  }
-
-  .journey-cta {
+  .thread-destination {
     display: inline-flex;
     align-items: center;
-    gap: var(--space-2);
-    font-family: var(--font-ui);
-    font-size: var(--text-body);
-    font-weight: 500;
-    color: var(--color-brand-dark);
-    text-decoration: none;
-    transition: gap var(--duration-fast) ease;
+    min-height: 44px;
+    font-family: var(--font-mono);
+    font-size: 13px;
   }
-
-  .journey-cta:hover {
-    gap: var(--space-3);
+  .connect {
+    padding: 0 0 32px;
   }
-
-  @media (max-width: 640px) {
-    .journey-cards {
-      grid-template-columns: 1fr;
+  .connect-link {
+    font-size: clamp(24px, 3vw, 34px);
+    font-weight: 800;
+    letter-spacing: -0.03em;
+    color: inherit;
+    text-decoration: underline;
+    text-decoration-color: var(--color-accent);
+    text-decoration-thickness: 4px;
+    text-underline-offset: 8px;
+  }
+  /* A narrower portrait keeps the lines beside it from getting short on tablets. */
+  @media (min-width: 900px) and (max-width: 1100px) {
+    .portrait {
+      width: 280px;
+      margin-left: 40px;
     }
   }
-
-  /* ─── Beyond Code ─── */
-  .beyond-section {
-    padding: var(--space-20) var(--space-6);
-    background: var(--color-bg-alt);
-  }
-
-  .beyond-container {
-    max-width: 1080px;
-    margin: 0 auto;
-    display: grid;
-    grid-template-columns: 1fr;
-    gap: var(--space-8);
-  }
-
-  @media (min-width: 768px) {
-    .beyond-container {
-      grid-template-columns: repeat(3, 1fr);
+  @media (max-width: 899px) {
+    .hero-flow {
+      display: flex;
+      flex-direction: column;
     }
-  }
-
-  .beyond-card {
-    padding: var(--space-6);
-  }
-
-  .beyond-icon {
-    width: 72px;
-    height: 72px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    border-radius: var(--radius-full);
-    background: var(--color-brand-lighter);
-    color: var(--color-brand-dark);
-    margin-bottom: var(--space-4);
-  }
-
-  .beyond-title {
-    font-family: var(--font-display);
-    font-size: var(--text-h4);
-    font-weight: 600;
-    line-height: 1.35;
-    letter-spacing: -0.005em;
-    color: var(--color-text);
-    margin-bottom: var(--space-2);
-  }
-
-  .beyond-desc {
-    font-family: var(--font-body);
-    font-size: var(--text-body);
-    color: var(--color-text-secondary);
-    line-height: 1.6;
-    margin-bottom: var(--space-3);
-  }
-
-  .beyond-link {
-    font-family: var(--font-ui);
-    font-size: var(--text-body-sm);
-    font-weight: 500;
-    color: var(--color-brand-dark);
-    text-decoration: none;
-    transition: gap var(--duration-fast) ease;
-    display: inline-flex;
-    align-items: center;
-    gap: var(--space-1);
-  }
-
-  .beyond-link:hover {
-    gap: var(--space-2);
-  }
-
-  /* ─── Connect CTA ─── */
-  .connect-section {
-    padding: var(--space-24) var(--space-6);
-    background: linear-gradient(180deg, var(--color-brand-lighter), var(--color-bg));
-    text-align: center;
-  }
-
-  .connect-inner {
-    max-width: 640px;
-    margin: 0 auto;
-  }
-
-  .connect-heading {
-    font-family: var(--font-display);
-    font-size: var(--text-h2);
-    font-weight: 600;
-    line-height: 1.2;
-    letter-spacing: -0.015em;
-    color: var(--color-text);
-    margin-bottom: var(--space-4);
-  }
-
-  .connect-text {
-    font-family: var(--font-body);
-    font-size: var(--text-body-lg);
-    color: var(--color-text-secondary);
-    line-height: 1.6;
-    margin-bottom: var(--space-10);
-  }
-
-  .btn-primary {
-    display: inline-flex;
-    align-items: center;
-    gap: var(--space-2);
-    background: var(--btn-bg);
-    color: #fff;
-    font-family: var(--font-ui);
-    font-size: var(--text-body);
-    font-weight: 500;
-    padding: var(--space-4) var(--space-8);
-    border-radius: var(--radius-lg);
-    text-decoration: none;
-    box-shadow: var(--shadow-raised);
-    transition: background var(--duration-fast) ease,
-                box-shadow var(--duration-fast) ease;
-  }
-
-  .btn-primary:hover {
-    background: var(--btn-bg-hover);
-    box-shadow: var(--shadow-elevated);
+    .hero-body {
+      padding-bottom: 40px;
+    }
+    .portrait {
+      float: none;
+      order: 2;
+      width: auto;
+      max-width: 360px;
+      margin: 0;
+    }
   }
 </style>

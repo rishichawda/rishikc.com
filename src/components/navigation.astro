@@ -1,686 +1,215 @@
 ---
-// Sticky navigation bar with blur backdrop
-// Becomes compact on scroll, magnetic hover effects on nav items
-import { Image } from "astro:assets";
+// Site header: the name, the six rooms, the find control and the theme toggle. Below 900px the rooms move into a menu.
+import { getCollection } from "astro:content";
 import ThemeToggle from "./common/theme_toggle.astro";
-import logo from "../../content/assets/logo/logo.png";
+import RoomsNav from "./shell/rooms_nav.astro";
+import FindControl from "./shell/find_control.astro";
+import { AUTHOR_NAME } from "../utils/jsonLd";
 
 interface Props {
   activeRoute?: string;
 }
 
 const { activeRoute } = Astro.props;
-const currentPath = Astro.url.pathname;
-
-const navItems = [
-  { label: "Articles", path: "/articles/" },
-  { label: "Projects", path: "/projects/" },
-  { label: "Gallery", path: "/gallery/" },
-  { label: "Career", path: "/career/" },
-  { label: "About", path: "/about/" },
-];
-
-function isActive(path: string): boolean {
-  const route = activeRoute || currentPath;
-  return route === path || route.startsWith(path);
-}
+const rooms = (await getCollection("rooms")).map((room) => room.data).sort((a, b) => a.order - b.order);
 ---
 
-<header
-  class="site-header"
-  data-header
-  role="banner"
->
-  <nav
-    class="nav-container"
-    aria-label="Primary navigation"
-  >
-    <!-- Logo -->
-    <a
-      href="/"
-      class="nav-logo"
-      aria-label="Rishi - Go to homepage"
-      data-magnetic
-      data-magnetic-strength="4"
-      transition:name="site-logo"
-    >
-      <Image
-        alt=""
-        width={64}
-        height={42}
-        class="logo-img"
-        src={logo}
-        loading="eager"
-        densities={[1, 2]}
-      />
-      <span class="logo-text">Rishi</span>
+<header class="site-header" data-header role="banner">
+  <nav class="nav-container" aria-label="Primary navigation">
+    <a href="/" class="nav-name" aria-label={`${AUTHOR_NAME} - Go to homepage`} transition:name="site-logo">
+      {AUTHOR_NAME}
     </a>
 
-    <!-- Desktop nav items -->
-    <ul class="nav-links">
-      {navItems.map((item) => (
-        <li>
-          <a
-            href={item.path}
-            class:list={["nav-link", { active: isActive(item.path) }]}
-            aria-current={isActive(item.path) ? "page" : undefined}
-            data-magnetic
-            data-magnetic-strength="4"
-          >
-            {item.label}
-          </a>
-        </li>
-      ))}
-    </ul>
+    <div class="nav-rooms">
+      <RoomsNav rooms={rooms} current={activeRoute} />
+    </div>
 
-    <!-- Actions -->
     <div class="nav-actions">
       <ThemeToggle />
-
-      <!-- Search trigger -->
-      <button
-        class="nav-search-btn"
-        aria-label="Search ⌘K"
-        title="Search"
-        data-magnetic
-        data-magnetic-strength="4"
-        data-open-search
-      >
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-          <circle cx="11" cy="11" r="8"></circle>
-          <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
-        </svg>
-        <kbd class="search-kbd">⌘K</kbd>
-      </button>
-
-      <!-- Contact CTA (desktop only - mobile menu has its own) -->
-      <a
-        href="/contact/"
-        class:list={["nav-contact-btn", { active: isActive("/contact/") }]}
-        aria-current={isActive("/contact/") ? "page" : undefined}
-        data-magnetic
-        data-magnetic-strength="4"
-      >
-        Contact
-      </a>
-
-      <!-- Mobile menu toggle -->
+      <div class="nav-find"><FindControl /></div>
       <button
         class="mobile-menu-btn"
+        type="button"
         aria-label="Open menu"
         aria-expanded="false"
         aria-controls="mobile-menu"
         data-mobile-menu-toggle
       >
-        <span class="hamburger-line line-1"></span>
-        <span class="hamburger-line line-2"></span>
-        <span class="hamburger-line line-3"></span>
+        <span class="hamburger-line"></span>
+        <span class="hamburger-line"></span>
+        <span class="hamburger-line"></span>
       </button>
     </div>
   </nav>
 </header>
 
-<!-- Mobile menu overlay -->
-<div
-  id="mobile-menu"
-  class="mobile-menu"
-  role="dialog"
-  aria-label="Navigation menu"
-  aria-hidden="true"
-  data-mobile-menu
->
+<div id="mobile-menu" class="mobile-menu" role="dialog" aria-label="Navigation menu" aria-hidden="true" data-mobile-menu>
   <nav class="mobile-menu-nav" aria-label="Mobile navigation">
-    {navItems.map((item, i) => (
-      <a
-        href={item.path}
-        class:list={["mobile-menu-link", { active: isActive(item.path) }]}
-        aria-current={isActive(item.path) ? "page" : undefined}
-        style={`--stagger: ${i}`}
-      >
-        {item.label}
-      </a>
-    ))}
-    <a
-      href="/contact/"
-      class:list={["mobile-menu-link mobile-menu-cta", { active: isActive("/contact/") }]}
-      style={`--stagger: ${navItems.length}`}
-    >
-      Get in Touch
-    </a>
+    <RoomsNav rooms={rooms} variant="stack" current={activeRoute} />
+    <div class="mobile-find"><FindControl /></div>
   </nav>
 </div>
 
 <style>
-  /* ─── Header ─── */
   .site-header {
-    position: fixed;
+    position: sticky;
     top: 0;
-    left: 0;
-    right: 0;
-    z-index: 100;
-    height: var(--nav-height);
-    transition: background var(--duration-normal) ease,
-                box-shadow var(--duration-normal) ease,
-                backdrop-filter var(--duration-normal) ease;
+    z-index: 50;
+    padding: 0 var(--page-gutter);
+    background: var(--color-bg);
   }
-
-  .site-header.scrolled {
-    background: color-mix(in srgb, var(--color-bg) 85%, transparent);
-    backdrop-filter: blur(12px);
-    -webkit-backdrop-filter: blur(12px);
-    box-shadow: var(--shadow-subtle);
-  }
-
-  /* When nav overlays the hero gradient, use white text */
-  .site-header.over-hero:not(.scrolled) .nav-logo { color: #fff; }
-  .site-header.over-hero:not(.scrolled) .nav-link { color: rgba(255,255,255,0.85); }
-  .site-header.over-hero:not(.scrolled) .nav-link:hover { color: #fff; background: rgba(255,255,255,0.12); }
-  .site-header.over-hero:not(.scrolled) .nav-link.active { color: #fff; }
-  .site-header.over-hero:not(.scrolled) .nav-link.active::after { background: #fff; }
-  .site-header.over-hero:not(.scrolled) :global(.theme-toggle-btn) { color: rgba(255,255,255,0.85); }
-  .site-header.over-hero:not(.scrolled) :global(.theme-toggle-btn:hover) { color: #fff; }
-  .site-header.over-hero:not(.scrolled) [data-open-search] { color: rgba(255,255,255,0.85); }
-  .site-header.over-hero:not(.scrolled) .kbd-hint { color: rgba(255,255,255,0.5); border-color: rgba(255,255,255,0.2); }
-  .site-header.over-hero:not(.scrolled) .nav-contact-btn { border-color: rgba(255,255,255,0.6); color: #fff; }
-  .site-header.over-hero:not(.scrolled) .nav-contact-btn:hover { background: rgba(255,255,255,0.15); }
-  .site-header.over-hero:not(.scrolled) .hamburger-line { background: #fff; }
-
+  /* The rule under the header is as wide as the content, not the window. */
   .nav-container {
     display: flex;
+    flex-wrap: wrap;
+    gap: 4px 24px;
     align-items: center;
     justify-content: space-between;
-    max-width: var(--max-content);
+    max-width: var(--content-inner);
     margin: 0 auto;
-    padding: 0 var(--space-6);
-    height: 100%;
+    padding: 28px 0;
+    border-bottom: 2px solid var(--color-text);
   }
-
-  /* ─── Logo ─── */
-  .nav-logo {
-    display: flex;
+  .nav-name {
+    display: inline-flex;
     align-items: center;
-    gap: var(--space-3);
-    text-decoration: none;
+    min-height: 44px;
     color: var(--color-text);
     font-family: var(--font-display);
-    font-weight: 700;
-    font-size: 1.1rem;
-    transition: opacity var(--duration-fast) ease;
-  }
-
-  .nav-logo:hover {
-    opacity: 0.8;
-  }
-
-  .logo-img {
-    width: 32px;
-    height: auto;
-  }
-
-  .logo-text {
+    font-size: 22px;
+    font-weight: 800;
     letter-spacing: -0.02em;
-  }
-
-  /* ─── Desktop Nav Links ─── */
-  .nav-links {
-    display: none;
-    align-items: center;
-    gap: var(--space-1);
-    list-style: none;
-    padding: 0;
-    margin: 0;
-  }
-
-  @media (min-width: 768px) {
-    .nav-links {
-      display: flex;
-    }
-  }
-
-  .nav-link {
-    position: relative;
-    display: flex;
-    align-items: center;
-    padding: var(--space-2) var(--space-4);
-    border-radius: var(--radius-md);
-    font-family: var(--font-ui);
-    font-size: var(--text-body-sm);
-    font-weight: 500;
-    letter-spacing: 0.01em;
-    color: var(--color-text-secondary);
     text-decoration: none;
-    transition: color var(--duration-fast) ease,
-                background var(--duration-fast) ease;
+    transition: opacity 0.15s ease;
   }
-
-  .nav-link:hover {
-    color: var(--color-text);
-    background: var(--color-brand-lighter);
+  .nav-name:hover {
+    opacity: 0.7;
   }
-
-  .nav-link.active {
-    color: var(--color-brand-dark);
-    font-weight: 600;
-  }
-
-  .nav-link.active::after {
-    content: '';
-    position: absolute;
-    bottom: 2px;
-    left: 50%;
-    transform: translateX(-50%);
-    width: 16px;
-    height: 2px;
-    border-radius: var(--radius-full);
-    background: var(--color-brand);
-  }
-
-  /* ─── Actions ─── */
   .nav-actions {
     display: flex;
+    gap: 12px;
     align-items: center;
-    gap: var(--space-2);
   }
-
-  .nav-search-btn {
-    display: flex;
-    align-items: center;
-    gap: var(--space-2);
-    padding: var(--space-2);
-    border: none;
-    border-radius: var(--radius-md);
-    background: transparent;
-    color: var(--color-text-secondary);
-    cursor: pointer;
-    transition: color var(--duration-fast) ease,
-                background var(--duration-fast) ease;
-  }
-
-  .nav-search-btn:hover {
-    color: var(--color-text);
-    background: var(--color-brand-lighter);
-  }
-
-  .search-kbd {
-    display: none;
-    padding: 2px 6px;
-    border-radius: 4px;
-    background: var(--color-bg-alt);
-    border: 1px solid var(--color-border);
-    font-family: var(--font-mono);
-    font-size: 11px;
-    color: var(--color-text-tertiary);
-    line-height: 1;
-  }
-
-  @media (min-width: 768px) {
-    .search-kbd {
-      display: inline;
-    }
-  }
-
-  /* ─── Contact CTA ─── */
-  .nav-contact-btn {
-    display: none;
-    align-items: center;
-    padding: var(--space-2) var(--space-5);
-    border: 1.5px solid var(--color-brand);
-    border-radius: var(--radius-full);
-    font-family: var(--font-ui);
-    font-size: var(--text-body-sm);
-    font-weight: 600;
-    color: var(--color-brand-dark);
-    text-decoration: none;
-    transition: background var(--duration-fast) ease,
-                color var(--duration-fast) ease,
-                border-color var(--duration-fast) ease;
-  }
-
-  .nav-contact-btn:hover,
-  .nav-contact-btn.active {
-    background: var(--color-brand);
-    color: #fff;
-  }
-
-  @media (min-width: 900px) {
-    .nav-contact-btn {
-      display: inline-flex;
-    }
-  }
-
-  /* ─── Mobile Menu Button ─── */
   .mobile-menu-btn {
-    display: flex;
+    display: none;
     flex-direction: column;
-    justify-content: center;
     gap: 5px;
-    width: 36px;
-    height: 36px;
-    padding: 8px;
-    border: none;
-    border-radius: var(--radius-md);
+    align-items: center;
+    justify-content: center;
+    width: 44px;
+    height: 44px;
+    padding: 0;
+    border: 0;
     background: transparent;
     cursor: pointer;
   }
-
-  @media (min-width: 768px) {
-    .mobile-menu-btn {
-      display: none;
-    }
-  }
-
   .hamburger-line {
-    display: block;
-    width: 100%;
+    width: 22px;
     height: 2px;
     background: var(--color-text);
-    border-radius: 2px;
-    transition: transform var(--duration-normal) ease,
-                opacity var(--duration-fast) ease;
-    transform-origin: center;
   }
-
-  .mobile-menu-btn[aria-expanded="true"] .line-1 {
-    transform: translateY(7px) rotate(45deg);
-  }
-  .mobile-menu-btn[aria-expanded="true"] .line-2 {
-    opacity: 0;
-  }
-  .mobile-menu-btn[aria-expanded="true"] .line-3 {
-    transform: translateY(-7px) rotate(-45deg);
-  }
-
-  /* ─── Mobile Menu Overlay ─── */
   .mobile-menu {
     position: fixed;
     inset: 0;
-    z-index: 99;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    background: color-mix(in srgb, var(--color-bg) 98%, transparent);
-    backdrop-filter: blur(20px);
-    -webkit-backdrop-filter: blur(20px);
-    opacity: 0;
-    visibility: hidden;
-    transition: opacity var(--duration-normal) ease,
-                visibility var(--duration-normal) ease;
+    z-index: 49;
+    display: none;
+    padding: 96px var(--space-6) var(--space-8);
+    overflow-y: auto;
+    background: var(--color-bg);
   }
-
   .mobile-menu.open {
-    opacity: 1;
-    visibility: visible;
+    display: block;
   }
-
-  @media (min-width: 768px) {
-    .mobile-menu {
+  .mobile-find {
+    margin-top: var(--space-8);
+  }
+  @media (max-width: 899px) {
+    .nav-rooms,
+    .nav-find {
       display: none;
     }
+    .mobile-menu-btn {
+      display: flex;
+    }
+    .nav-container {
+      padding: 9px 0;
+    }
   }
-
-  .mobile-menu-nav {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: var(--space-6);
-  }
-
-  .mobile-menu-link {
-    font-family: var(--font-display);
-    font-size: clamp(1.5rem, 4vw, 2rem);
-    font-weight: 500;
-    color: var(--color-text-secondary);
-    text-decoration: none;
-    transition: color var(--duration-fast) ease,
-                opacity var(--duration-normal) ease,
-                transform var(--duration-normal) ease;
-    opacity: 0;
-    transform: translateY(20px);
-  }
-
-  .mobile-menu.open .mobile-menu-link {
-    opacity: 1;
-    transform: translateY(0);
-    transition-delay: calc(var(--stagger, 0) * 40ms + 100ms);
-  }
-
-  .mobile-menu-link:hover,
-  .mobile-menu-link.active {
-    color: var(--color-brand);
-  }
-
-  .mobile-menu-cta {
-    margin-top: var(--space-4);
-    font-size: clamp(1rem, 2.5vw, 1.25rem);
-    padding: var(--space-3) var(--space-8);
-    border: 1px solid var(--color-brand);
-    border-radius: var(--radius-full);
-    color: var(--color-brand);
-  }
-
-  .mobile-menu-cta:hover {
-    background: var(--btn-bg);
-    color: #fff;
+  @media (prefers-reduced-motion: reduce) {
+    .nav-name {
+      transition: none;
+    }
   }
 </style>
 
 <script>
+  // The header is rebuilt on every client-side navigation, so listeners on `document` from the last page go first.
+  let pageListeners: AbortController | undefined;
+
   function initNavigation() {
-    const header = document.querySelector<HTMLElement>('[data-header]');
+    pageListeners?.abort();
+    pageListeners = new AbortController();
+    const { signal } = pageListeners;
     const mobileMenuBtn = document.querySelector<HTMLButtonElement>('[data-mobile-menu-toggle]');
     const mobileMenu = document.querySelector<HTMLElement>('[data-mobile-menu]');
-    const searchBtn = document.querySelector<HTMLButtonElement>('[data-open-search]');
+    if (!mobileMenuBtn || !mobileMenu) return;
+    const menu = mobileMenu;
+    const button = mobileMenuBtn;
 
-    if (!header) return;
+    // The page behind the open menu must not take focus or be read.
+    const inertTargets = () =>
+      ['#main-content', 'footer'].map((selector) => document.querySelector<HTMLElement>(selector)).filter((el): el is HTMLElement => el !== null);
+    // The toggle closes the menu, so it is part of the trap. It comes before the menu in the document, so the list is
+    // in document order: the trap wraps from the last menu control to the toggle and back, and Tab never leaves it.
+    const menuControls = () => Array.from(menu.querySelectorAll<HTMLElement>('a[href], button:not([disabled]), [tabindex]:not([tabindex="-1"])'));
+    const focusable = () => [button, ...menuControls()];
 
-    // Scroll-based sticky header styling
-    let lastScroll = 0;
-    const scrollHandler = () => {
-      const scrollY = window.scrollY;
-      if (scrollY > 10) {
-        header.classList.add('scrolled');
+    function trapFocus(event: KeyboardEvent) {
+      if (event.key !== 'Tab') return;
+      const items = focusable();
+      if (items.length === 0) return;
+      const first = items[0];
+      const last = items[items.length - 1];
+      if (event.shiftKey && document.activeElement === first) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault();
+        first.focus();
+      }
+    }
+
+    function setOpen(open: boolean) {
+      menu.classList.toggle('open', open);
+      button.setAttribute('aria-expanded', String(open));
+      button.setAttribute('aria-label', open ? 'Close menu' : 'Open menu');
+      menu.setAttribute('aria-hidden', String(!open));
+      document.body.style.overflow = open ? 'hidden' : '';
+      inertTargets().forEach((el) => (open ? el.setAttribute('inert', '') : el.removeAttribute('inert')));
+      if (open) {
+        document.addEventListener('keydown', trapFocus, { signal });
+        menuControls()[0]?.focus();
       } else {
-        header.classList.remove('scrolled');
+        document.removeEventListener('keydown', trapFocus);
       }
-
-      // Hero-aware nav: white text when hero is visible behind nav
-      const hero = document.querySelector<HTMLElement>('[data-hero]');
-      if (hero) {
-        const heroBottom = hero.getBoundingClientRect().bottom;
-        if (heroBottom > 0) {
-          header.classList.add('over-hero');
-        } else {
-          header.classList.remove('over-hero');
-        }
-      }
-
-      lastScroll = scrollY;
-    };
-    window.addEventListener('scroll', scrollHandler, { passive: true });
-    scrollHandler(); // Check initial state
-
-    // Mobile menu toggle
-    if (mobileMenuBtn && mobileMenu) {
-      // Focus trap state
-      let focusTrapHandler: ((e: KeyboardEvent) => void) | null = null;
-
-      // Elements to mark inert while the mobile menu is open
-      function getInertTargets(): HTMLElement[] {
-        const targets: HTMLElement[] = [];
-        const mainContent = document.querySelector<HTMLElement>('#main-content');
-        const footer = document.querySelector<HTMLElement>('footer');
-        if (mainContent) targets.push(mainContent);
-        if (footer) targets.push(footer);
-        return targets;
-      }
-
-      // Get all focusable elements within the mobile menu
-      function getFocusableElements(): HTMLElement[] {
-        const elements = mobileMenu!.querySelectorAll<HTMLElement>(
-          'a[href], button:not([disabled]), textarea:not([disabled]), input:not([disabled]), select:not([disabled]), [tabindex]:not([tabindex="-1"])'
-        );
-        return Array.from(elements);
-      }
-
-      // Install a keyboard-based focus trap on the mobile menu
-      function addFocusTrap() {
-        focusTrapHandler = (e: KeyboardEvent) => {
-          if (e.key !== 'Tab') return;
-
-          const focusable = getFocusableElements();
-          if (focusable.length === 0) return;
-
-          const firstEl = focusable[0];
-          const lastEl = focusable[focusable.length - 1];
-
-          if (e.shiftKey) {
-            // Shift+Tab: wrap from first → last
-            if (document.activeElement === firstEl) {
-              e.preventDefault();
-              lastEl.focus();
-            }
-          } else {
-            // Tab: wrap from last → first
-            if (document.activeElement === lastEl) {
-              e.preventDefault();
-              firstEl.focus();
-            }
-          }
-        };
-        document.addEventListener('keydown', focusTrapHandler);
-      }
-
-      // Remove the focus trap listener
-      function removeFocusTrap() {
-        if (focusTrapHandler) {
-          document.removeEventListener('keydown', focusTrapHandler);
-          focusTrapHandler = null;
-        }
-      }
-
-      function closeMenu() {
-        mobileMenu!.classList.remove('open');
-        mobileMenuBtn!.setAttribute('aria-expanded', 'false');
-        mobileMenu!.setAttribute('aria-hidden', 'true');
-        document.body.style.overflow = '';
-        mobileMenu!.style.transform = '';
-        mobileMenu!.style.opacity = '';
-        mobileMenu!.style.transition = '';
-
-        // Remove focus trap and inert
-        removeFocusTrap();
-        getInertTargets().forEach((el) => el.removeAttribute('inert'));
-      }
-
-      mobileMenuBtn.addEventListener('click', () => {
-        const isOpen = mobileMenu.classList.contains('open');
-        if (isOpen) {
-          closeMenu();
-          mobileMenuBtn.focus();
-        } else {
-          mobileMenu.classList.add('open');
-          mobileMenuBtn.setAttribute('aria-expanded', 'true');
-          mobileMenu.setAttribute('aria-hidden', 'false');
-          document.body.style.overflow = 'hidden';
-
-          // Mark background content as inert
-          getInertTargets().forEach((el) => el.setAttribute('inert', ''));
-
-          // Install focus trap
-          addFocusTrap();
-
-          // Move focus to the first link inside the menu
-          const firstFocusable = getFocusableElements()[0];
-          if (firstFocusable) {
-            firstFocusable.focus();
-          }
-        }
-      });
-
-      // Close on escape
-      document.addEventListener('keydown', (e) => {
-        if (e.key === 'Escape' && mobileMenu.classList.contains('open')) {
-          closeMenu();
-          mobileMenuBtn.focus();
-        }
-      });
-
-      // Close on link click
-      mobileMenu.querySelectorAll('a').forEach((link) => {
-        link.addEventListener('click', () => {
-          closeMenu();
-        });
-      });
-
-      // Swipe-to-dismiss: rightward swipe closes mobile menu
-      let menuTouchStartX = 0;
-      let menuTouchStartY = 0;
-      let menuSwiping = false;
-
-      mobileMenu.addEventListener('touchstart', (e) => {
-        if (!mobileMenu.classList.contains('open')) return;
-        const touch = e.touches[0];
-        menuTouchStartX = touch.clientX;
-        menuTouchStartY = touch.clientY;
-        menuSwiping = true;
-        mobileMenu.style.transition = 'none';
-      }, { passive: true });
-
-      mobileMenu.addEventListener('touchmove', (e) => {
-        if (!menuSwiping) return;
-        const touch = e.touches[0];
-        const dx = touch.clientX - menuTouchStartX;
-        const dy = touch.clientY - menuTouchStartY;
-
-        // Only track rightward horizontal swipes
-        if (Math.abs(dy) > Math.abs(dx)) {
-          menuSwiping = false;
-          mobileMenu.style.transition = '';
-          return;
-        }
-
-        if (dx > 0) {
-          const progress = Math.min(dx / 200, 1);
-          mobileMenu.style.opacity = String(1 - progress * 0.5);
-          mobileMenu.style.transform = `translateX(${dx * 0.4}px)`;
-        }
-      }, { passive: true });
-
-      mobileMenu.addEventListener('touchend', (e) => {
-        if (!menuSwiping) return;
-        menuSwiping = false;
-        const touch = e.changedTouches[0];
-        const dx = touch.clientX - menuTouchStartX;
-
-        mobileMenu.style.transition = 'transform 300ms ease, opacity 300ms ease';
-
-        if (dx > 80) {
-          // Swipe threshold met: close with slide-out animation
-          mobileMenu.style.transform = 'translateX(100%)';
-          mobileMenu.style.opacity = '0';
-          setTimeout(closeMenu, 300);
-        } else {
-          // Snap back
-          mobileMenu.style.transform = '';
-          mobileMenu.style.opacity = '';
-        }
-      }, { passive: true });
     }
 
-    // Search button opens search overlay
-    if (searchBtn) {
-      searchBtn.addEventListener('click', () => {
-        window.location.assign('/search/');
-      });
-    }
-
-    // Cmd+K / Ctrl+K shortcut
-    document.addEventListener('keydown', (e) => {
-      if ((e.metaKey || e.ctrlKey) && e.key === 'k') {
-        e.preventDefault();
-        window.location.assign('/search/');
-      }
+    button.addEventListener('click', () => {
+      const wasOpen = menu.classList.contains('open');
+      setOpen(!wasOpen);
+      if (wasOpen) button.focus();
     });
+    document.addEventListener('keydown', (event) => {
+      if (event.key === 'Escape' && menu.classList.contains('open')) {
+        setOpen(false);
+        button.focus();
+      }
+    }, { signal });
+    menu.querySelectorAll('a').forEach((link) => link.addEventListener('click', () => setOpen(false)));
+    // Past the breakpoint the toggle disappears and the rooms are in the header, so an open menu must not stay.
+    window.matchMedia('(min-width: 900px)').addEventListener('change', (event) => {
+      if (event.matches && menu.classList.contains('open')) setOpen(false);
+    }, { signal });
   }
 
   document.addEventListener('astro:page-load', initNavigation);

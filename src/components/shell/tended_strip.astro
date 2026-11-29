@@ -1,0 +1,262 @@
+---
+// The living-site signal: the newest things the author has written or revised.
+import { getTypeLabels } from "../../utils/labels";
+import type { TendedItem } from "../../utils/recentlyTended";
+
+interface Props {
+  items: TendedItem[];
+  // `bar` is the thin one-line strip; `block` is the larger four-column list of the Notebook page.
+  variant?: "bar" | "block";
+  note?: string;
+  // The `bar` variant carries one line of context at its left edge (who this is, where).
+  lead?: string;
+}
+
+const { items, variant = "bar", note, lead } = Astro.props;
+const typeLabels = await getTypeLabels();
+const month = (date: Date) => date.toLocaleDateString("en-US", { month: "short", year: "numeric", timeZone: "UTC" });
+---
+
+{
+  items.length > 0 && (
+    <section class:list={["tended", `tended-${variant}`]} data-recently-tended aria-labelledby="tended-label">
+      {variant === "bar" && lead && <p class="tended-lead">{lead}</p>}
+      <div class="tended-main">
+      <div class="tended-head">
+        <p class="tended-label" id="tended-label">Recently tended{variant === "bar" ? " —" : ""}</p>
+        {variant === "block" && note && <p class="tended-note">{note}</p>}
+      </div>
+      <ul class="tended-list">
+        {items.map((item) => (
+          <li class="tended-item">
+            {variant === "block" ? (
+              <>
+                <p class="tended-meta">
+                  <time class="tended-date" datetime={item.tended.toISOString().slice(0, 7)}>{month(item.tended)}</time>
+                  {item.maturity && <span class="tended-stamp" data-maturity={item.maturity}>{item.maturity}</span>}
+                </p>
+                <a href={item.href} class="tended-link tended-link-block">
+                  <span class="tended-title">{item.title}</span>
+                </a>
+              </>
+            ) : (
+              <a href={item.href} class="tended-link" data-tended={item.tended.toISOString().slice(0, 10)} aria-label={`${typeLabels[item.kind]}, ${month(item.tended)}: ${item.title}`}>
+                <span class="tended-kind">{typeLabels[item.kind]},</span>
+                <time class="tended-date" datetime={item.tended.toISOString().slice(0, 7)}>{month(item.tended)}</time>
+                <span class="tended-title">{item.title}</span>
+              </a>
+            )}
+          </li>
+        ))}
+      </ul>
+      </div>
+    </section>
+  )
+}
+
+<style>
+  /* The bar: one quiet line under the header, context at the left and the newest things at the right. */
+  .tended {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 100px;
+    align-items: center;
+    justify-content: space-between;
+    max-width: var(--max-content);
+    margin: 0 auto;
+    padding: 0 var(--page-gutter);
+    font-family: var(--font-mono);
+    font-size: 12px;
+    color: var(--color-text-secondary);
+  }
+  .tended-bar {
+    padding-block: 2px 2px;
+  }
+  .tended-bar::after {
+    content: "";
+    flex-basis: 100%;
+    height: 1px;
+    background: var(--color-border);
+  }
+  .tended-lead {
+    margin: 0;
+    padding: 6px 0;
+  }
+  /* The newest items take the room the lead leaves; their titles are cut off with an ellipsis, never wrapped. */
+  .tended-main {
+    display: flex;
+    flex: 1 1 340px;
+    gap: 0 12px;
+    align-items: center;
+    justify-content: flex-end;
+    min-width: 0;
+  }
+  .tended-label {
+    flex: none;
+    margin: 0;
+    text-transform: uppercase;
+    white-space: nowrap;
+  }
+  .tended-list {
+    display: flex;
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .tended-item + .tended-item::before {
+    content: "·";
+    margin: 0 8px;
+  }
+  .tended-item {
+    display: flex;
+    flex: 0 1 auto;
+    align-items: center;
+    min-width: 0;
+  }
+  .tended-link {
+    display: inline-flex;
+    gap: 0 4px;
+    align-items: center;
+    min-width: 0;
+    min-height: 44px;
+    color: inherit;
+    text-decoration: none;
+  }
+  .tended-link:hover {
+    text-decoration: underline;
+    text-underline-offset: 4px;
+  }
+  .tended-kind,
+  .tended-date {
+    flex: none;
+  }
+  .tended-bar .tended-title {
+    max-width: 26ch;
+    margin-left: 8px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .tended-stamp {
+    padding: 0 6px;
+    background: var(--color-accent);
+    color: #101412;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    font-size: 11px;
+  }
+  .tended-block .tended-main {
+    display: block;
+  }
+  /* The block: a boxed panel under the page title — label and note on a rule, the newest notes in four columns. */
+  .tended-block {
+    display: block;
+    max-width: none;
+    margin: 0;
+    padding: 0;
+    border: 2px solid var(--color-text);
+    color: inherit;
+    font-size: 12px;
+  }
+  .tended-block .tended-main {
+    display: block;
+  }
+  .tended-block .tended-head {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 24px;
+    justify-content: space-between;
+    padding: 10px 16px;
+    border-bottom: 2px solid var(--color-text);
+  }
+  .tended-block .tended-label {
+    color: var(--color-text);
+  }
+  .tended-note {
+    margin: 0;
+    color: var(--color-text-secondary);
+  }
+  .tended-block .tended-item + .tended-item::before {
+    content: none;
+  }
+  .tended-block .tended-list {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  }
+  .tended-block .tended-item {
+    display: block;
+    padding: 16px;
+    border-right: 1px solid var(--color-border-strong);
+  }
+  .tended-block .tended-item:last-child {
+    border-right: 0;
+  }
+  .tended-meta {
+    display: flex;
+    gap: 6px;
+    margin: 0 0 4px;
+    font-size: 11px;
+    color: var(--color-text-secondary);
+  }
+  .tended-block .tended-date {
+    text-transform: uppercase;
+    color: inherit;
+  }
+  .tended-block .tended-stamp {
+    padding: 0;
+    background: transparent;
+    color: inherit;
+    font-size: inherit;
+    letter-spacing: 0;
+    text-transform: lowercase;
+  }
+  .tended-block .tended-stamp::before {
+    content: "· ";
+  }
+  .tended-link-block {
+    display: block;
+    min-height: 44px;
+  }
+  .tended-block .tended-title {
+    display: block;
+    overflow: visible;
+    white-space: normal;
+    font-family: var(--font-display);
+    font-size: 19px;
+    font-weight: 600;
+    line-height: 1.2;
+  }
+  @media (max-width: 640px) {
+    .tended-bar .tended-item + .tended-item::before {
+      content: none;
+    }
+    /* Narrow: lead, label, then the two items one per row. The gap under the header rule is larger than the gap between items. */
+    .tended-bar {
+      padding-block: 24px 2px;
+    }
+    .tended-bar .tended-lead {
+      padding: 0 0 12px;
+    }
+    .tended-bar .tended-main {
+      display: block;
+      flex-basis: 100%;
+    }
+    .tended-bar .tended-label {
+      padding-bottom: 2px;
+    }
+    .tended-bar .tended-list {
+      display: block;
+    }
+    .tended-bar .tended-item + .tended-item::before {
+      content: none;
+    }
+    .tended-bar .tended-link {
+      display: flex;
+      min-height: 32px;
+    }
+    .tended-bar .tended-title {
+      max-width: none;
+    }
+  }
+</style>

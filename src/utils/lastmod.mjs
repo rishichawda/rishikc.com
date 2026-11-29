@@ -11,12 +11,13 @@ const seriesTitle = (text) => {
 };
 const frontmatter = (file) => readFileSync(file, 'utf8').split(/^---$/m)[1] ?? '';
 
-/** Map of URL path to ISO date for every article and bit, plus the lists and series pages that hold them. */
+/** Map of URL path to ISO date for every article, bit and pattern, plus the lists and series pages that hold them. */
 export function lastModified(contentDir = 'content') {
   const dates = new Map();
   const files = [];
   const articles = join(contentDir, 'articles');
   const bits = join(contentDir, 'bits');
+  const patterns = join(contentDir, 'patterns');
   if (existsSync(articles)) {
     for (const entry of readdirSync(articles, { withFileTypes: true })) {
       if (!entry.isDirectory()) continue;
@@ -28,14 +29,17 @@ export function lastModified(contentDir = 'content') {
   if (existsSync(bits)) {
     for (const name of readdirSync(bits)) if (/\.mdx?$/.test(name)) files.push(join(bits, name));
   }
-  const newest = { '/articles/': 0, '/bits/': 0, '/articles/series/': 0 };
+  if (existsSync(patterns)) {
+    for (const name of readdirSync(patterns)) if (/\.mdx?$/.test(name)) files.push(join(patterns, name));
+  }
+  const newest = { '/articles/': 0, '/bits/': 0, '/patterns/': 0, '/articles/series/': 0 };
   for (const file of files) {
     const meta = frontmatter(file);
     const path = field(meta, 'path');
     const date = new Date(field(meta, 'dateModified') ?? field(meta, 'date') ?? NaN);
     if (!path || Number.isNaN(date.getTime())) continue;
     dates.set(path, date.toISOString());
-    const list = file.startsWith(articles) ? '/articles/' : '/bits/';
+    const list = file.startsWith(articles) ? '/articles/' : file.startsWith(patterns) ? '/patterns/' : '/bits/';
     newest[list] = Math.max(newest[list], date.getTime());
     // A series page is as fresh as its newest part.
     const series = list === '/articles/' && seriesTitle(meta);
@@ -45,6 +49,8 @@ export function lastModified(contentDir = 'content') {
       newest['/articles/series/'] = Math.max(newest['/articles/series/'], date.getTime());
     }
   }
+  // The home page lists the newest essays, notes and patterns, so it is as fresh as the newest of them.
+  newest['/'] = Math.max(newest['/articles/'], newest['/bits/'], newest['/patterns/']);
   for (const [path, time] of Object.entries(newest)) if (time) dates.set(path, new Date(time).toISOString());
   return dates;
 }

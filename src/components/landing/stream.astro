@@ -1,0 +1,136 @@
+---
+// "The stream": the newest essays, notes, links, patterns and a quote in one list.
+import { getEntry } from "astro:content";
+import { getTypeLabels } from "../../utils/labels";
+import type { StreamItem } from "../../utils/stream";
+
+interface Props {
+  items: StreamItem[];
+}
+
+const { items } = Astro.props;
+const typeLabels = await getTypeLabels();
+const copy = (await getEntry("pageCopy", "home-stream"))?.data;
+const month = (date: Date) => date.toLocaleDateString("en-US", { month: "short", year: "numeric", timeZone: "UTC" });
+---
+
+{
+  items.length > 0 && (
+    <section class="stream" aria-labelledby="stream-title">
+      <div class="stream-head">
+        <h2 id="stream-title" class="stream-title">{copy?.heading}</h2>
+        <p class="stream-note">{copy?.intro}</p>
+      </div>
+      <ul class="stream-list" data-stream>
+        {items.map((item) => (
+          <li class="stream-row" data-kind={item.kind}>
+            <span class="stream-kind">{typeLabels[item.kind]}</span>
+            <a href={item.href} class="stream-link">
+              {item.kind === "quote" ? (
+                <>
+                  <span class="stream-quote">&ldquo;{item.title}&rdquo;</span>
+                  {item.attribution && <span class="stream-attribution"> &mdash; {item.attribution}</span>}
+                </>
+              ) : (
+                item.title
+              )}
+            </a>
+            <span class="stream-aside">
+              {item.maturity && <span class="stream-stamp" data-maturity={item.maturity}>{item.maturity}</span>}
+              {item.date && <time datetime={item.date.toISOString().slice(0, 7)}>{month(item.date)}</time>}
+            </span>
+          </li>
+        ))}
+      </ul>
+    </section>
+  )
+}
+
+<style>
+  .stream {
+    padding: 28px 0 64px;
+    border-top: 2px solid var(--color-text);
+  }
+  .stream-head {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 24px;
+    align-items: baseline;
+    justify-content: space-between;
+  }
+  .stream-title {
+    margin: 0;
+    font-size: clamp(32px, 4vw, 44px);
+    font-weight: 800;
+    letter-spacing: -0.03em;
+  }
+  .stream-note {
+    margin: 0;
+    font-family: var(--font-mono);
+    font-size: 13px;
+    color: var(--color-text-secondary);
+  }
+  .stream-list {
+    margin: 24px 0 0;
+    border-top: 1px solid var(--color-border);
+    padding: 0;
+    list-style: none;
+  }
+  .stream-row {
+    display: grid;
+    grid-template-columns: 96px minmax(0, 1fr) auto;
+    gap: 4px 24px;
+    align-items: baseline;
+    padding: 18px 0;
+    border-bottom: 1px solid var(--color-border);
+  }
+  .stream-kind,
+  .stream-aside {
+    font-family: var(--font-mono);
+    font-size: 14px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--color-text-tertiary);
+  }
+  .stream-aside {
+    display: inline-flex;
+    gap: 12px;
+    align-items: baseline;
+  }
+  .stream-link {
+    min-width: 0;
+    color: inherit;
+    font-size: 24px;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+    line-height: 1.25;
+    text-decoration: none;
+    overflow-wrap: anywhere;
+  }
+  .stream-link:hover {
+    text-decoration: underline;
+    text-underline-offset: 4px;
+  }
+  .stream-attribution {
+    font-size: 15px;
+    font-weight: 400;
+    color: var(--color-text-tertiary);
+  }
+  /* Maturity reads as a quiet word in the stream; the accent chip is for the Notebook's own cards. */
+  .stream-stamp {
+    margin-right: 28px;
+    font-size: 13px;
+    letter-spacing: 0;
+    text-transform: lowercase;
+    color: var(--color-text-secondary);
+  }
+  @media (max-width: 640px) {
+    .stream-row {
+      grid-template-columns: minmax(0, 1fr) auto;
+    }
+    .stream-link {
+      grid-column: 1 / -1;
+      grid-row: 2;
+    }
+  }
+</style>

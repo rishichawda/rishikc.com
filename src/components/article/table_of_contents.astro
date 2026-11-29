@@ -6,10 +6,11 @@ type Props = {
 };
 
 const { headings } = Astro.props;
-let filteredHeadings = headings.filter((heading) => heading.depth <= (headings.length > 10 ? 3 : 4));
+// The footnote list's heading is not an entry: on wide screens the list sits clipped in the margin, so there is nowhere to scroll to.
+let filteredHeadings = headings.filter((heading) => heading.slug !== 'footnote-label' && heading.depth <= (headings.length > 10 ? 3 : 4));
 ---
 
-<div class="lg:sticky top-[4.5rem] py-6 max-w-xs hidden lg:block self-start" id="table-of-contents">
+<div class="lg:sticky hidden lg:flex self-start" id="table-of-contents" style="top: calc(var(--nav-height) + 16px);">
     <nav class="toc-nav" aria-label="Table of contents">
         <div class="toc-inner">
             <!-- Header -->
@@ -40,6 +41,15 @@ let filteredHeadings = headings.filter((heading) => heading.depth <= (headings.l
                 }
             </ul>
             
+            <!-- Reading progress: fills as the article is read -->
+            <div class="toc-progress" data-reading-progress>
+                <p class="toc-progress-label">Reading progress</p>
+                <div class="toc-progress-bar" role="progressbar" aria-label="Reading progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+                    <div class="toc-progress-fill" data-reading-progress-fill></div>
+                </div>
+                <p class="toc-progress-value" data-reading-progress-value>0%</p>
+            </div>
+
             <!-- Back to top -->
             <div class="toc-footer">
                 <button id="back-to-top" class="toc-back-top">
@@ -53,6 +63,28 @@ let filteredHeadings = headings.filter((heading) => heading.depth <= (headings.l
     </nav>
 </div>
 
+{/* Below 1024px the rail is not shown, so long essays get a button that opens the same list as a sheet from the bottom. The script fills the list from the rail. */}
+{
+    filteredHeadings.length >= 6 && (
+        <div class="lg:hidden" data-toc-sheet-root hidden>
+            <button type="button" class="toc-fab" data-toc-open aria-haspopup="dialog" aria-expanded="false" aria-controls="toc-sheet">
+                <svg class="toc-fab-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square" aria-hidden="true">
+                    <path d="M4 6h16M4 12h16M4 18h10" />
+                </svg>
+                Contents
+            </button>
+            <div class="toc-scrim" data-toc-scrim hidden></div>
+            <div id="toc-sheet" class="toc-sheet" role="dialog" aria-modal="true" aria-labelledby="toc-sheet-title" data-toc-sheet hidden>
+                <div class="toc-sheet-head">
+                    <h2 id="toc-sheet-title" class="toc-title">Contents</h2>
+                    <button type="button" class="toc-sheet-close" data-toc-close>Close<kbd>Esc</kbd></button>
+                </div>
+                <ul class="toc-sheet-list" data-toc-sheet-list></ul>
+            </div>
+        </div>
+    )
+}
+
 <script>
     document.addEventListener('astro:page-load', () => {
         // Initialize Table of Contents functionality
@@ -62,12 +94,46 @@ let filteredHeadings = headings.filter((heading) => heading.depth <= (headings.l
         // AbortController to clean up window listeners on navigation
         const controller = new AbortController();
         const { signal } = controller;
+
+        // The box under the contents fills as the article body scrolls past.
+        const progressBox = tocContainer.querySelector<HTMLElement>('[data-reading-progress]');
+        if (progressBox) {
+            const bar = progressBox.querySelector<HTMLElement>('[role="progressbar"]');
+            const fill = progressBox.querySelector<HTMLElement>('[data-reading-progress-fill]');
+            const value = progressBox.querySelector<HTMLElement>('[data-reading-progress-value]');
+            const body = document.getElementById('article-body');
+            const updateProgress = () => {
+                if (!body || !fill || !value || !bar) return;
+                const rect = body.getBoundingClientRect();
+                const total = rect.height - window.innerHeight * 0.5;
+                const read = Math.min(Math.max(-rect.top + window.innerHeight * 0.25, 0), Math.max(total, 1));
+                const percent = Math.round((read / Math.max(total, 1)) * 100);
+                fill.style.width = `${percent}%`;
+                value.textContent = `${percent}%`;
+                bar.setAttribute('aria-valuenow', String(percent));
+            };
+            window.addEventListener('scroll', updateProgress, { passive: true, signal });
+            window.addEventListener('resize', updateProgress, { passive: true, signal });
+            updateProgress();
+        }
         
         const tocLinks = tocContainer.querySelectorAll('.toc-link') as NodeListOf<HTMLAnchorElement>;
         const backToTopBtn = document.getElementById('back-to-top') as HTMLButtonElement;
+
+        // A heading's footnote mark or anchor icon is not part of its name in the contents.
+        tocLinks.forEach((link) => {
+            const heading = document.getElementById(link.dataset.target ?? '');
+            const label = link.querySelector('.toc-text');
+            if (!heading || !label) return;
+            const copy = heading.cloneNode(true) as HTMLElement;
+            copy.querySelectorAll('sup, .heading-anchor, a[data-footnote-ref]').forEach((el) => el.remove());
+            const text = copy.textContent?.trim();
+            if (text) label.textContent = text;
+        });
         
         // Get all headings in the content
-        const headings = Array.from(document.querySelectorAll('h2, h3, h4, h5, h6')).filter(heading => heading.id) as HTMLElement[];
+        // The footnote list's heading has no entry, so the last real heading stays active while it is on screen.
+        const headings = Array.from(document.querySelectorAll('h2, h3, h4, h5, h6')).filter(heading => heading.id && heading.id !== 'footnote-label') as HTMLElement[];
         
         let isScrolling = false;
         let lastActiveLink: HTMLElement | null = null;
@@ -275,123 +341,345 @@ let filteredHeadings = headings.filter((heading) => heading.depth <= (headings.l
             }
         }, { once: true });
     });
+
+    // The contents sheet for screens without the rail: the list is copied from the rail each time it opens, so the two never differ.
+    document.addEventListener('astro:page-load', () => {
+        const root = document.querySelector<HTMLElement>('[data-toc-sheet-root]');
+        const rail = document.querySelector<HTMLElement>('#table-of-contents .toc-list');
+        const opener = root?.querySelector<HTMLButtonElement>('[data-toc-open]');
+        const sheet = root?.querySelector<HTMLElement>('[data-toc-sheet]');
+        const scrim = root?.querySelector<HTMLElement>('[data-toc-scrim]');
+        const list = root?.querySelector<HTMLElement>('[data-toc-sheet-list]');
+        const closer = root?.querySelector<HTMLButtonElement>('[data-toc-close]');
+        if (!root || !rail || !opener || !sheet || !scrim || !list || !closer) return;
+
+        const controller = new AbortController();
+        const { signal } = controller;
+        const wide = window.matchMedia('(min-width: 1024px)');
+        const calm = window.matchMedia('(prefers-reduced-motion: reduce)');
+        let open = false;
+        root.hidden = false;
+
+        const focusable = () => Array.from(sheet.querySelectorAll<HTMLElement>('a[href], button:not([disabled])'));
+
+        function setOpen(next: boolean, returnFocus = true) {
+            if (next === open) return;
+            open = next;
+            opener!.setAttribute('aria-expanded', String(next));
+            document.documentElement.style.overflow = next ? 'hidden' : '';
+            if (next) {
+                list!.replaceChildren(...Array.from(rail!.children).map((item) => item.cloneNode(true)));
+                // The entry the rail has marked is the section being read.
+                const current = rail!.querySelector<HTMLElement>('.toc-link.active')?.dataset.target;
+                const mark = current ? list!.querySelector<HTMLElement>(`.toc-link[data-target="${CSS.escape(current)}"]`) : null;
+                mark?.classList.add('active');
+                mark?.setAttribute('aria-current', 'location');
+                sheet!.hidden = false;
+                scrim!.hidden = false;
+                void sheet!.offsetWidth;
+                sheet!.classList.add('is-open');
+                scrim!.classList.add('is-open');
+                (mark ?? closer!).focus({ preventScroll: true });
+                mark?.scrollIntoView({ block: 'center' });
+                return;
+            }
+            sheet!.classList.remove('is-open');
+            scrim!.classList.remove('is-open');
+            const finish = () => {
+                if (open) return;
+                sheet!.hidden = true;
+                scrim!.hidden = true;
+            };
+            if (calm.matches) finish();
+            else window.setTimeout(finish, 260);
+            if (returnFocus) opener!.focus({ preventScroll: true });
+        }
+
+        opener.addEventListener('click', () => setOpen(true), { signal });
+        closer.addEventListener('click', () => setOpen(false), { signal });
+        scrim.addEventListener('click', () => setOpen(false), { signal });
+        wide.addEventListener('change', () => { if (wide.matches) setOpen(false, false); }, { signal });
+
+        sheet.addEventListener('click', (event) => {
+            const link = (event.target as Element).closest<HTMLAnchorElement>('.toc-link');
+            if (!link) return;
+            event.preventDefault();
+            const target = document.getElementById(link.dataset.target ?? '');
+            setOpen(false, false);
+            // The page's scroll-padding keeps the heading clear of the sticky header.
+            target?.scrollIntoView({ behavior: calm.matches ? 'auto' : 'smooth', block: 'start' });
+        }, { signal });
+
+        // Escape closes. Focus that lands outside the sheet while it is open goes back in, so Tab cannot wander into the page behind it.
+        document.addEventListener('keydown', (event) => {
+            if (open && event.key === 'Escape') {
+                event.preventDefault();
+                setOpen(false);
+            }
+        }, { signal });
+        document.addEventListener('focusin', (event) => {
+            if (!open || sheet.contains(event.target as Node)) return;
+            focusable()[0]?.focus({ preventScroll: true });
+        }, { signal });
+
+        document.addEventListener('astro:before-preparation', () => {
+            document.documentElement.style.overflow = '';
+            controller.abort();
+        }, { once: true });
+    });
 </script>
 
 <style>
-    /* ─── TOC Container ─── */
+    /* The rail: a rule, a mono label, hairline rows, a progress box. The label stays on top and the box at the bottom;
+       only the list between them scrolls, so every heading stays reachable however little room the window has. */
     #table-of-contents {
-        max-height: calc(100vh - 6rem);
-        overflow-y: auto;
-        scrollbar-width: none;
-    }
-    #table-of-contents::-webkit-scrollbar {
-        display: none;
+        width: 241px;
+        flex: none;
+        flex-direction: column;
+        max-height: calc(100vh - var(--nav-height) - 32px);
+        padding: 0;
     }
 
     .toc-nav {
-        border-left: 1px solid var(--color-border);
+        display: flex;
+        flex-direction: column;
+        min-height: 0;
+        border-top: 2px solid var(--color-text);
     }
 
     .toc-inner {
-        padding: 0 0 0 var(--space-5);
+        display: flex;
+        flex-direction: column;
+        min-height: 0;
+        padding: 0;
     }
 
     .toc-header {
-        margin-bottom: var(--space-4);
+        flex: none;
+        margin: 0;
+        padding: 10px 0 12px;
     }
 
     .toc-title {
-        font-family: var(--font-ui);
-        font-size: var(--text-ui-small);
-        font-weight: 600;
-        letter-spacing: 0.06em;
+        margin: 0;
+        font-family: var(--font-mono);
+        font-size: 13px;
+        font-weight: 400;
+        letter-spacing: 0;
         text-transform: uppercase;
-        color: var(--color-text-tertiary);
+        color: var(--color-text);
     }
 
-    /* ─── TOC List ─── */
     .toc-list {
+        flex: 0 1 auto;
+        min-height: 0;
+        overflow-y: auto;
         list-style: none;
         padding: 0;
         margin: 0;
+        scrollbar-width: thin;
     }
 
     .toc-item {
         margin: 0;
+        border-bottom: 1px solid var(--color-border-strong);
     }
 
     .toc-link {
         display: block;
-        padding: 5px 0;
+        padding: 8px 0;
         text-decoration: none;
-        color: var(--color-text-tertiary);
-        border-left: 2px solid transparent;
-        margin-left: -1px;
-        padding-left: var(--space-4);
-        transition: color var(--duration-fast) ease, border-color var(--duration-fast) ease;
+        color: var(--color-text);
     }
 
-    .toc-link:hover {
-        color: var(--color-text-secondary);
-        border-left-color: var(--color-border-strong);
-    }
-
-    .toc-link.active {
-        color: var(--color-brand);
-        border-left-color: var(--color-brand);
+    .toc-link:hover .toc-text {
+        text-decoration: underline;
+        text-decoration-color: var(--color-accent);
+        text-decoration-thickness: 2px;
+        text-underline-offset: 3px;
     }
 
     .toc-text {
-        font-family: var(--font-body);
-        font-size: 13px;
-        line-height: 1.5;
         display: block;
+        font-family: var(--font-mono);
+        font-size: 13px;
+        font-weight: 400;
+        line-height: 1.45;
     }
 
     .toc-text-h2 {
-        font-weight: 500;
-        color: var(--color-text-secondary);
+        font-weight: 400;
     }
 
     .toc-link.active .toc-text,
     .toc-link.active .toc-text-h2 {
-        color: var(--color-brand);
+        font-weight: 600;
+        text-decoration: underline;
+        text-decoration-color: var(--color-accent);
+        text-decoration-thickness: 2px;
+        text-underline-offset: 3px;
+    }
+
+    /* ─── Reading progress ─── */
+    .toc-progress {
+        flex: none;
+        margin-top: var(--space-4);
+        padding: 12px;
+        border: 2px solid var(--color-text);
+        font-family: var(--font-mono);
+        font-size: 13px;
+    }
+    .toc-progress-label,
+    .toc-progress-value {
+        margin: 0;
+        text-transform: uppercase;
+        color: var(--color-text-secondary);
+    }
+    .toc-progress-bar {
+        height: 8px;
+        margin: 10px 0;
+        background: var(--color-border-strong);
+    }
+    .toc-progress-fill {
+        width: 0;
+        height: 100%;
+        background: var(--color-text);
     }
 
     /* ─── Back to Top ─── */
     .toc-footer {
-        margin-top: var(--space-5);
-        padding-top: var(--space-4);
-        border-top: 1px solid var(--color-border);
-        padding-left: var(--space-4);
+        flex: none;
+        margin-top: var(--space-3);
     }
 
     .toc-back-top {
         display: inline-flex;
         align-items: center;
         gap: var(--space-2);
+        min-height: 24px;
         background: none;
         border: none;
         padding: 0;
-        font-family: var(--font-ui);
+        font-family: var(--font-mono);
         font-size: 13px;
-        font-weight: 500;
-        color: var(--color-text-tertiary);
+        color: var(--color-text-secondary);
         cursor: pointer;
-        transition: color var(--duration-fast) ease;
     }
 
     .toc-back-top:hover {
-        color: var(--color-brand);
+        color: var(--color-text);
+        text-decoration: underline;
+        text-underline-offset: 3px;
     }
 
     .toc-back-icon {
         width: 14px;
         height: 14px;
-        transition: transform var(--duration-fast) ease;
     }
 
-    .toc-back-top:hover .toc-back-icon {
-        transform: translateY(-2px);
+    /* ─── Contents sheet (below 1024px) ─── */
+    .toc-fab {
+        position: fixed;
+        left: 12px;
+        bottom: max(16px, env(safe-area-inset-bottom));
+        z-index: 55;
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        min-height: 44px;
+        padding: 0 10px;
+        border: 2px solid var(--color-text);
+        background: var(--color-bg);
+        color: var(--color-text);
+        font-family: var(--font-mono);
+        font-size: 12px;
+        text-transform: uppercase;
+        cursor: pointer;
+    }
+    .toc-fab-icon {
+        width: 16px;
+        height: 16px;
+    }
+    /* The analytics card takes the same corner area until the reader answers it. */
+    :global(body:has([data-consent-banner]:not([hidden]))) .toc-fab {
+        display: none;
+    }
+    .toc-scrim {
+        position: fixed;
+        inset: 0;
+        z-index: 70;
+        background: color-mix(in srgb, var(--color-text) 45%, transparent);
+        opacity: 0;
+        transition: opacity 0.25s ease;
+    }
+    .toc-scrim.is-open {
+        opacity: 1;
+    }
+    .toc-sheet {
+        position: fixed;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        z-index: 71;
+        display: flex;
+        flex-direction: column;
+        max-height: min(75dvh, 560px);
+        padding: 0 var(--page-gutter) max(16px, env(safe-area-inset-bottom));
+        border-top: 2px solid var(--color-text);
+        background: var(--color-bg);
+        transform: translateY(100%);
+        transition: transform 0.25s ease;
+    }
+    .toc-sheet.is-open {
+        transform: translateY(0);
+    }
+    .toc-sheet[hidden],
+    .toc-scrim[hidden],
+    [data-toc-sheet-root][hidden] {
+        display: none;
+    }
+    .toc-sheet-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        flex: none;
+        padding: 12px 0;
+    }
+    .toc-sheet-close {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        min-height: 44px;
+        padding: 0 4px;
+        border: none;
+        background: none;
+        color: var(--color-text);
+        font-family: var(--font-mono);
+        font-size: 13px;
+        text-transform: uppercase;
+        cursor: pointer;
+    }
+    .toc-sheet-close kbd {
+        padding: 1px 5px;
+        border: 1px solid var(--color-border-strong);
+        font: inherit;
+        font-size: 11px;
+        color: var(--color-text-secondary);
+    }
+    .toc-sheet-list {
+        min-height: 0;
+        overflow-y: auto;
+        list-style: none;
+        padding: 0;
+        margin: 0;
+    }
+    .toc-sheet-list .toc-link {
+        padding: 12px 0;
+    }
+    @media (prefers-reduced-motion: reduce) {
+        .toc-sheet,
+        .toc-scrim {
+            transition: none;
+        }
     }
 </style>

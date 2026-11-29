@@ -1,13 +1,20 @@
 ---
+import { getCollection, getEntry } from "astro:content";
 import BaseLayout from "../layouts/base_layout.astro";
 import { buildWebPageEntity } from "../utils/jsonLd";
 import Breadcrumbs from "../components/common/breadcrumbs.astro";
 
-const description =
-    "How rishikc.com collects and uses visitor data, its cookies and third-party services, and your rights under GDPR and CPRA.";
+const copy = (await getEntry("pageCopy", "privacy"))?.data;
+const consent = (await getEntry("consent", "banner"))?.data;
+const sections = (await getCollection("privacy")).map((entry) => entry.data).sort((a, b) => a.order - b.order);
+// The analytics choice buttons only mean something when analytics is configured (see components/consent_banner.astro).
+const analyticsConfigured = Boolean(import.meta.env.PUBLIC_GA_MEASUREMENT_ID);
+
+const heading = copy?.heading ?? "";
+const description = copy?.metaDescription ?? "";
 
 const page_info = {
-    title: "Privacy Policy and Data Use",
+    title: copy?.metaTitle ?? heading,
     brandSuffix: true,
     description,
     keywords: "privacy policy, data protection, gdpr, cookies",
@@ -21,7 +28,7 @@ const siteUrl = new URL(
 const pageSchemaEntities = [
     buildWebPageEntity({
         url: siteUrl,
-        name: "Privacy Policy",
+        name: heading,
         description,
     }),
 ];
@@ -29,94 +36,42 @@ const pageSchemaEntities = [
 
 <BaseLayout page_info={page_info} pageSchemaEntities={pageSchemaEntities}>
     <div class="privacy-page">
-        <Breadcrumbs items={[{ label: "Privacy Policy" }]} />
+        <Breadcrumbs items={[{ label: heading }]} />
 
         <article class="privacy-content">
-            <h1 class="page-title">Privacy Policy</h1>
-            <p class="last-updated">Last updated: March 15, 2025</p>
+            <h1 class="page-title">{heading}</h1>
+            {copy?.note && <p class="last-updated">{copy.note}</p>}
+            {copy && <p>{copy.intro}</p>}
 
-            <h2>1. Introduction</h2>
-            <p>
-                Welcome to <a href={Astro.url.origin}>rishikc.com</a>. We respect your privacy and are committed to protecting your personal data.
-                This privacy policy explains how we collect, use, and safeguard your information when you visit our website.
-            </p>
-
-            <h2>2. Information We Collect</h2>
-
-            <h3>Information You Provide Voluntarily</h3>
-            <p>
-                We collect information that you voluntarily provide to us when you use our "Contact" form. This includes:
-            </p>
-            <ul>
-                <li><strong>Name:</strong> To address you properly in our response.</li>
-                <li><strong>Email Address:</strong> To reply to your inquiries.</li>
-                <li><strong>Message Content:</strong> The details of your inquiry or feedback.</li>
-            </ul>
-            <p>
-                We do not create user accounts, and we do not ask for passwords or financial information.
-            </p>
-
-            <h3>Information Collected Automatically</h3>
-            <p>
-                When you visit our website, certain information may be collected automatically by our hosting provider or third-party services, including:
-            </p>
-            <ul>
-                <li><strong>Log Data:</strong> Internet Protocol (IP) address, browser type, operating system, and access times.</li>
-                <li><strong>Device Information:</strong> Information about the device you use to access the site.</li>
-            </ul>
-
-            <h2>3. How We Use Your Information</h2>
-            <p>We use the information we collect for the following purposes:</p>
-            <ul>
-                <li>To respond to your comments, questions, and requests via our contact form.</li>
-                <li>To maintain the security and operation of our website.</li>
-            </ul>
-
-            <h2>4. Cookies</h2>
-            <p>
-                This website may use essential cookies to enhance your browsing experience. We do not use cookies for advertising or tracking purposes.
-            </p>
-
-            <h2>5. GDPR and CPRA Compliance</h2>
-            <p>
-                If you are accessing this website from the European Economic Area (EEA), the UK, or California, you have specific rights regarding your personal data.
-            </p>
-            <ul>
-                <li>
-                    <strong>GDPR (EEA/UK):</strong> We comply with the General Data Protection Regulation. You have the right to access, rectify, or delete your personal data by contacting us.
-                </li>
-                <li>
-                    <strong>CPRA (California):</strong> California residents have the right to know what personal information is collected and to request its deletion. You can exercise your rights by contacting us.
-                </li>
-            </ul>
-
-            <h2>6. Third-Party Services</h2>
-            <p>We may share your data with the following third-party service providers for specific functions:</p>
-            <ul>
-                <li><strong>EmailJS:</strong> We use EmailJS to process and deliver messages sent through our contact form. Your name, email, and message are transmitted securely to us via their service.</li>
-            </ul>
-
-            <h2>7. Data Retention</h2>
-            <p>
-                We retain the personal information you provide via email only for as long as necessary to respond to your inquiry and for our business records. We do not store your contact form submissions in a public database.
-            </p>
-
-            <h2>8. External Links</h2>
-            <p>
-                Our website contains links to external sites (e.g., GitHub, LinkedIn, Instagram). We are not responsible for the privacy practices or content of these third-party sites. We encourage you to review their privacy policies.
-            </p>
-
-            <h2>9. Contact Us</h2>
-            <p>
-                If you have any questions about this Privacy Policy, please contact us via our <a href="/contact/">Contact Page</a>.
-            </p>
+            {sections.map((section, index) => (
+                <>
+                    <h2 id={section.controls ? "analytics" : undefined}>{index + 1}. {section.title}</h2>
+                    {section.paragraphs.map((text) => <p>{text}</p>)}
+                    {section.items && (
+                        <ul>
+                            {section.items.map((item) => <li><strong>{item.label}:</strong> {item.text}</li>)}
+                        </ul>
+                    )}
+                    {section.after?.map((text) => <p>{text}</p>)}
+                    {section.controls && analyticsConfigured && consent && (
+                        <div class="consent-controls">
+                            <p class="consent-status" role="status" data-consent-status></p>
+                            <div class="consent-buttons">
+                                <button type="button" class="consent-choice" data-consent-set="granted">{consent.grantLabel}</button>
+                                <button type="button" class="consent-choice" data-consent-set="denied">{consent.denyLabel}</button>
+                            </div>
+                        </div>
+                    )}
+                    {section.link && <p>{section.link.text} <a href={section.link.href}>{section.link.label}</a>.</p>}
+                </>
+            ))}
         </article>
     </div>
 </BaseLayout>
 
 <style>
     .privacy-page {
-        max-width: 720px;
+        max-width: 840px;
         margin: 0 auto;
         padding: var(--space-16) var(--space-6) var(--space-20);
     }
@@ -178,5 +133,31 @@ const pageSchemaEntities = [
     }
     .privacy-content a:hover {
         color: var(--color-brand-darker);
+    }
+    .consent-controls {
+        margin: 0 0 var(--space-4);
+    }
+    .privacy-content .consent-status {
+        font-family: var(--font-mono);
+        font-size: var(--text-caption);
+        margin-bottom: var(--space-3);
+    }
+    .consent-buttons {
+        display: flex;
+        gap: 8px;
+    }
+    .consent-choice {
+        min-height: 44px;
+        padding: 8px 16px;
+        border: 2px solid var(--color-text);
+        background: transparent;
+        color: var(--color-text);
+        font-family: var(--font-mono);
+        font-size: 13px;
+        cursor: pointer;
+    }
+    .consent-choice:hover {
+        background: var(--color-text);
+        color: var(--color-bg);
     }
 </style>

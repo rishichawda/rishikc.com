@@ -1,0 +1,39 @@
+---
+// "Find anything /": opens the search page. The `/` and Cmd/Ctrl+K shortcuts live in utils/keyboardShortcuts.ts.
+---
+
+<a href="/search/" class="find-control" data-open-search>
+  <span>Find anything</span>
+  <kbd class="find-key" aria-hidden="true">/</kbd>
+  <span class="sr-only">Search the site. Shortcut: slash.</span>
+</a>
+
+<style>
+  .find-control {
+    display: inline-flex;
+    gap: 10px;
+    align-items: center;
+    min-height: 44px;
+    padding: 0 14px;
+    border: 2px solid var(--color-text);
+    background: transparent;
+    color: var(--color-text);
+    font-family: var(--font-mono);
+    font-size: 13px;
+    text-decoration: none;
+    transition: background-color 0.15s ease;
+  }
+  .find-control:hover {
+    background: var(--color-text);
+    color: var(--color-bg);
+  }
+  .find-key {
+    font-family: inherit;
+    opacity: 0.75;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .find-control {
+      transition: none;
+    }
+  }
+</style>

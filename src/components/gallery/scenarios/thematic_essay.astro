@@ -143,7 +143,7 @@ const { title, prologue, cover_image, cover_image_alt, sections, storyId } = Ast
                 <Image
                   src={img.src}
                   alt={img.alt || `Photo ${i + 1}`}
-                  class="w-full h-auto aspect-[3/2] object-cover rounded-sm"
+                  class="w-full h-auto aspect-[3/2] object-cover"
                   widths={[400, 800, 1200]}
                   sizes="(max-width: 640px) 100vw, 50vw"
                   loading="lazy"
@@ -177,7 +177,7 @@ const { title, prologue, cover_image, cover_image_alt, sections, storyId } = Ast
                 <Image
                   src={img.src}
                   alt={img.alt || `Photo ${i + 1}`}
-                  class="w-full h-auto aspect-[3/4] object-cover rounded-sm"
+                  class="w-full h-auto aspect-[3/4] object-cover"
                   widths={[400, 800]}
                   sizes="(max-width: 640px) 100vw, 33vw"
                   loading="lazy"
@@ -226,7 +226,7 @@ const { title, prologue, cover_image, cover_image_alt, sections, storyId } = Ast
                       <Image
                         src={img.src}
                         alt={img.alt || `Photo ${i + 1}`}
-                        class="w-full h-full object-cover rounded-sm"
+                        class="w-full h-full object-cover"
                         widths={[400, 800, 1200]}
                         sizes="70vw"
                         loading="lazy"

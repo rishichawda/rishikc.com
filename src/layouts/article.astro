@@ -31,51 +31,17 @@ const isoDate = content.date ? new Date(content.date).toISOString() : "";
 ---
 
 <article class="article-layout">
-	<!-- Reading Progress Bar -->
-	<div class="progress-bar" role="progressbar" aria-label="Reading progress" aria-valuenow="0" aria-valuemin="0" aria-valuemax="100" id="reading-progress-bar">
-		<div class="progress-fill" id="progress-fill"></div>
-	</div>
-
 	<!-- Breadcrumbs -->
 	<Breadcrumbs items={[
-		{ label: "Articles", href: "/articles/" },
+		{ label: "Essays", href: "/articles/" },
 		{ label: content.title },
 	]} />
 
-	<!-- Hero Image -->
-	<div class="hero-image-wrapper" style="margin-top: var(--space-6);">
-		<Image
-			class="hero-image"
-			src={content.hero_image}
-			alt={content.hero_image_alt || content.title}
-			transition:name={`${content.path}-image`}
-			widths={[480, 800, 1280]}
-			fetchpriority="high"
-			quality="high"
-			sizes="(max-width: 768px) 100vw, 1280px"
-			loading="eager"
-		/>
-		{content.hero_image_credit_text && (
-			<span class="hero-credit">
-				Image credits: {content.hero_image_credit_link ? (
-					<a href={content.hero_image_credit_link} target="_blank" rel="noopener noreferrer">{content.hero_image_credit_text}</a>
-				) : content.hero_image_credit_text}
-			</span>
-		)}
-	</div>
-
 	<!-- Article Header -->
 	<header class="article-header">
-		{content.category && (
-			<span class="category-pill">{content.category}</span>
-		)}
-		<h1 class="article-title" transition:name={`${content.path}-title`}>
-			{content.title}
-		</h1>
-		{content.subtitle && (
-			<p class="article-subtitle">{content.subtitle}</p>
-		)}
 		<div class="article-meta">
+			{content.category && <span class="meta-kind">{content.category}</span>}
+			{content.category && <span class="meta-sep">&middot;</span>}
 			<a href="/about/" class="meta-author">{profile.name}</a>
 			<span class="meta-sep">&middot;</span>
 			<time datetime={isoDate}>{date}</time>
@@ -92,6 +58,12 @@ const isoDate = content.date ? new Date(content.date).toISOString() : "";
 				</>
 			)}
 		</div>
+		<h1 class="article-title" transition:name={`${content.path}-title`}>
+			{content.title}
+		</h1>
+		{content.subtitle && (
+			<p class="article-subtitle">{content.subtitle}</p>
+		)}
 		<div class="article-tags">
 			{content.tags.map((tag: string) => (
 				<span class="tag-pill">{tag}</span>
@@ -99,6 +71,30 @@ const isoDate = content.date ? new Date(content.date).toISOString() : "";
 		</div>
 	</header>
 
+
+
+
+	<!-- Hero Image -->
+	<div class="hero-image-wrapper">
+		<Image
+			class="hero-image"
+			src={content.hero_image}
+			alt={content.hero_image_alt || content.title}
+			transition:name={`${content.path}-image`}
+			widths={[480, 800, 1440]}
+			fetchpriority="high"
+			quality="high"
+			sizes="(max-width: 768px) 100vw, 1440px"
+			loading="eager"
+		/>
+		{content.hero_image_credit_text && (
+			<span class="hero-credit">
+				Image credits: {content.hero_image_credit_link ? (
+					<a href={content.hero_image_credit_link} target="_blank" rel="noopener noreferrer">{content.hero_image_credit_text}</a>
+				) : content.hero_image_credit_text}
+			</span>
+		)}
+	</div>
 
 
 	<!-- Article Body + TOC -->
@@ -116,185 +112,124 @@ const isoDate = content.date ? new Date(content.date).toISOString() : "";
 		overflow-x: clip;
 	}
 
-	/* Progress Bar */
-	.progress-bar {
-		position: fixed;
-		top: 0;
-		left: 0;
-		right: 0;
-		height: 3px;
-		z-index: 60;
-		background: transparent;
-		opacity: 0;
-		transition: opacity 300ms;
-	}
-	.progress-bar.visible { opacity: 1; }
-	.progress-fill {
-		height: 100%;
-		background: linear-gradient(90deg, var(--color-brand-light, var(--color-brand-lighter)), var(--color-brand));
-		transform-origin: left;
-		transform: scaleX(0);
-		transition: transform 100ms linear;
-	}
-
-	/* Hero Image */
+	/* Hero Image: a boxed banner in the content column, its credit under it. */
 	.hero-image-wrapper {
 		width: 100%;
-		max-width: 1280px;
-		margin: 0 auto;
-		padding: 0 var(--space-6);
+		max-width: var(--max-content);
+		margin: 0 auto var(--space-8);
+		padding: 0 var(--page-gutter);
 	}
 	.hero-image {
 		width: 100%;
 		height: auto;
+		max-height: 78vh;
 		object-fit: contain;
-		border-radius: 16px;
+		border: 2px solid var(--color-text);
+		border-radius: 0;
 		display: block;
+		background: var(--color-bg-alt);
 	}
 	.hero-credit {
 		display: block;
-		text-align: right;
+		text-align: left;
 		font-family: var(--font-mono);
-		font-size: var(--text-caption);
-		color: var(--color-text-muted);
-		margin-top: var(--space-2);
+		font-size: 12px;
+		color: var(--color-text-secondary);
+		margin-top: 10px;
 	}
 	.hero-credit a {
-		color: var(--color-text-muted);
+		color: inherit;
 		text-decoration: underline;
 		text-underline-offset: 2px;
 	}
 
-	/* Article Header */
+	/* Article Header: a mono line of facts, the title, the deck. */
 	.article-header {
-		max-width: 1072px;
+		max-width: var(--max-content);
 		width: 100%;
-		margin: var(--space-10) auto 0;
-		padding: 0 var(--space-6);
+		margin: var(--space-4) auto 0;
+		padding: 0 var(--page-gutter);
 		text-align: left;
-	}
-	.category-pill {
-		display: inline-block;
-		font-family: var(--font-ui);
-		font-size: 12px;
-		padding: 4px 12px;
-		border-radius: 9999px;
-		background: var(--color-brand-lighter);
-		color: var(--color-brand-dark);
-		font-weight: 500;
-		margin-bottom: var(--space-4);
 	}
 	.article-title {
 		font-family: var(--font-display);
-		font-size: var(--text-display-lg);
-		font-weight: 700;
-		letter-spacing: -0.025em;
+		font-size: clamp(2.25rem, 5.4vw, 4.5rem);
+		font-weight: 800;
+		letter-spacing: -0.04em;
 		color: var(--color-text);
-		line-height: 1.15;
-		margin: 0 0 var(--space-3);
+		line-height: 1;
+		overflow-wrap: anywhere;
+		max-width: 13em;
+		margin: 0 0 var(--space-4);
 	}
 	.article-subtitle {
 		font-family: var(--font-display);
-		font-size: var(--text-h3);
+		font-size: 22px;
 		color: var(--color-text-secondary);
 		font-weight: 400;
-		letter-spacing: -0.01em;
+		max-width: 30em;
 		margin: 0 0 var(--space-4);
 		line-height: 1.4;
 	}
 	.article-meta {
 		font-family: var(--font-mono);
-		font-size: var(--text-caption);
-		color: var(--color-text-tertiary);
+		font-size: 12px;
+		letter-spacing: 0.04em;
+		text-transform: uppercase;
+		color: var(--color-text-secondary);
 		display: flex;
 		align-items: center;
-		gap: var(--space-2);
+		gap: 8px;
 		flex-wrap: wrap;
-		margin-bottom: var(--space-4);
+		margin-bottom: var(--space-3);
 	}
 	.meta-author {
-		color: var(--color-brand-dark);
+		color: inherit;
 		text-decoration: none;
 	}
 	.meta-author:hover { text-decoration: underline; }
 	.meta-sep { opacity: 0.5; }
-	.meta-updated { color: var(--color-brand-dark); }
 	.article-tags {
 		display: flex;
-		gap: var(--space-2);
+		gap: 8px;
 		flex-wrap: wrap;
-		margin-bottom: var(--space-8);
+		margin-bottom: var(--space-6);
 	}
 	.tag-pill {
-		font-family: var(--font-ui);
+		font-family: var(--font-mono);
 		font-size: 12px;
 		padding: 3px 10px;
-		border-radius: 6px;
-		background: var(--color-brand-lighter);
-		color: var(--color-brand-dark);
+		border: 1px solid var(--color-border-strong);
+		border-radius: 0;
+		color: var(--color-text);
 	}
 
-
-
-	/* Article Body Wrapper */
+	/* Article Body Wrapper: contents rail, the text, and (when the article has footnotes) a margin column. */
 	.article-body-wrapper {
-		max-width: var(--max-content, 1200px);
+		max-width: var(--max-content);
 		width: 100%;
-		padding: 0 var(--space-6);
-		margin: 0 auto var(--space-20);
-		display: flex;
-		gap: var(--space-8);
+		padding: 0 var(--page-gutter);
+		margin: 0 auto var(--space-12);
+		box-sizing: border-box;
+		display: grid;
+		grid-template-columns: 241px minmax(0, 820px);
+		justify-content: center;
+		gap: 48px;
 	}
-
+	.article-body-wrapper.has-marginalia {
+		grid-template-columns: 220px minmax(0, 1fr) 220px;
+		gap: 40px;
+		justify-content: stretch;
+	}
+	@media (max-width: 1023px) {
+		.article-body-wrapper {
+			grid-template-columns: minmax(0, 820px);
+		}
+	}
 	@media (max-width: 767px) {
 		.article-title { font-size: var(--text-display); }
-		.article-header { padding: 0 var(--space-4); }
-		.article-body-wrapper {
-			flex-direction: column;
-			padding: 0 var(--space-4);
-		}
-	}
-	/* When TOC is hidden, center prose content with readable max-width */
-	@media (min-width: 768px) and (max-width: 1023px) {
-		.article-body-wrapper {
-			justify-content: center;
-		}
-		.article-body-wrapper .prose-content {
-			max-width: 720px;
-		}
 	}
 </style>
-
-<script>
-	document.addEventListener('astro:page-load', () => {
-		const bar = document.getElementById('reading-progress-bar');
-		const fill = document.getElementById('progress-fill');
-		const body = document.getElementById('article-body');
-		if (!bar || !fill || !body) return;
-
-		const controller = new AbortController();
-
-		function updateProgress() {
-			const rect = body.getBoundingClientRect();
-			const bodyTop = rect.top + window.scrollY;
-			const bodyHeight = rect.height;
-			const scrollTop = window.scrollY;
-			const viewportHeight = window.innerHeight;
-
-			const progress = Math.min(1, Math.max(0, (scrollTop - bodyTop + viewportHeight) / bodyHeight));
-			fill.style.transform = `scaleX(${progress})`;
-			bar.setAttribute('aria-valuenow', String(Math.round(progress * 100)));
-
-			// Show bar after scrolling past hero
-			bar.classList.toggle('visible', scrollTop > 200);
-		}
-
-		window.addEventListener('scroll', updateProgress, { passive: true, signal: controller.signal });
-		updateProgress();
-
-		document.addEventListener('astro:before-preparation', () => controller.abort(), { once: true });
-	});
-</script>
 
 <script>
 	// Heading anchor click-to-copy
@@ -572,3 +507,287 @@ const isoDate = content.date ? new Date(content.date).toISOString() : "";
 		color: var(--color-brand-dark);
 	}
 </style>
+
+<style is:global>
+	/* Margin notes: footnotes lifted beside the paragraph that cites them. */
+	.marginalia {
+		position: relative;
+		align-self: stretch;
+		min-width: 0;
+		padding-top: 10px;
+		border-top: 2px solid var(--color-text);
+	}
+	.marginalia-label {
+		margin: 0;
+		font-family: var(--font-mono);
+		font-size: 13px;
+		text-transform: uppercase;
+		color: var(--color-text);
+	}
+	/* Says what the empty column is for until the first note scrolls into view. The space stays reserved so nothing shifts when it fades. */
+	.marginalia-hint {
+		margin: 4px 0 0;
+		font-family: var(--font-mono);
+		font-size: 12px;
+		line-height: 1.6;
+		color: var(--color-text-secondary);
+		transition: opacity 0.4s ease, visibility 0.4s;
+	}
+	.marginalia-hint.is-seen {
+		opacity: 0;
+		visibility: hidden;
+	}
+	@media (prefers-reduced-motion: reduce) {
+		.marginalia-hint { transition: none; }
+	}
+	/* While notes sit in the margin, each footnote mark reads as an accent bracket: [3]. */
+	.has-marginalia a[data-footnote-ref] {
+		color: var(--color-accent);
+		font-family: var(--font-mono);
+		text-decoration: none;
+	}
+	.has-marginalia a[data-footnote-ref]::before {
+		content: '[';
+		content: '[' / '';
+	}
+	.has-marginalia a[data-footnote-ref]::after {
+		content: ']';
+		content: ']' / '';
+	}
+	.margin-note {
+		position: absolute;
+		left: 0;
+		right: 0;
+		padding-left: 12px;
+		border-left: 2px solid var(--color-accent);
+		font-family: var(--font-mono);
+		font-size: 12px;
+		line-height: 1.6;
+		color: var(--color-text-secondary);
+	}
+	.margin-note p {
+		margin: 0 0 6px;
+	}
+	.margin-note a {
+		color: var(--color-text);
+		text-decoration: underline;
+		text-underline-offset: 3px;
+	}
+	/* Notes are set in mono, so inline code needs the essay's shaded chip to stay distinct from the sentence around it. */
+	.margin-note code,
+	.prose-content .footnotes:not(.moved-to-margin) li code {
+		padding: 1px 4px;
+		border-radius: 3px;
+		background: var(--color-brand-lighter);
+		color: var(--color-brand-dark, var(--color-brand));
+		font: inherit;
+		overflow-wrap: anywhere;
+	}
+	.margin-note-number {
+		color: var(--color-text);
+	}
+	.margin-note:focus {
+		outline: none;
+	}
+	/* A short highlight on the note a footnote mark was clicked for. */
+	.margin-note.is-active {
+		animation: margin-note-flash 1.6s ease-out;
+	}
+	@keyframes margin-note-flash {
+		from { background: color-mix(in srgb, var(--color-accent) 18%, transparent); }
+		to { background: transparent; }
+	}
+	@media (prefers-reduced-motion: reduce) {
+		.margin-note.is-active {
+			animation: none;
+			background: color-mix(in srgb, var(--color-accent) 18%, transparent);
+		}
+	}
+	/* Kept for screen readers and for narrow screens; hidden from sight while the notes sit in the margin. */
+	.footnotes.moved-to-margin {
+		position: absolute;
+		width: 1px;
+		height: 1px;
+		overflow: hidden;
+		clip: rect(0 0 0 0);
+		white-space: nowrap;
+	}
+
+	/* Below 1200px the notes stay in a list at the end of the article. It reads as its own block, set like the margin notes:
+	   a rule and a label, small mono text, an accent bar per note, and a link back to the passage that cites it. */
+	.prose-content .footnotes:not(.moved-to-margin) {
+		margin-top: var(--space-12);
+		padding-top: 12px;
+		border-top: 2px solid var(--color-text);
+	}
+	.prose-content .footnotes:not(.moved-to-margin) > h2.sr-only {
+		position: static;
+		width: auto;
+		height: auto;
+		margin: 0 0 var(--space-4);
+		padding: 0;
+		overflow: visible;
+		clip: auto;
+		clip-path: none;
+		border-width: 0;
+		white-space: normal;
+		font-family: var(--font-mono);
+		font-size: 13px;
+		font-weight: 400;
+		line-height: 1.4;
+		letter-spacing: 0;
+		text-transform: uppercase;
+		color: var(--color-text);
+	}
+	.prose-content .footnotes:not(.moved-to-margin) > h2 a {
+		display: none;
+	}
+	.prose-content .footnotes:not(.moved-to-margin) ol {
+		margin: 0;
+		padding: 0;
+		list-style: none;
+		counter-reset: footnote;
+	}
+	.prose-content .footnotes:not(.moved-to-margin) li {
+		margin: 0 0 var(--space-4);
+		padding-left: 12px;
+		border-left: 2px solid var(--color-accent);
+		counter-increment: footnote;
+		font-family: var(--font-mono);
+		font-size: 12px;
+		line-height: 1.6;
+		color: var(--color-text-secondary);
+	}
+	.prose-content .footnotes:not(.moved-to-margin) li p {
+		margin: 0 0 6px;
+		color: inherit;
+	}
+	.prose-content .footnotes:not(.moved-to-margin) li p:first-child::before {
+		content: counter(footnote) '. ';
+		font-family: var(--font-mono);
+		color: var(--color-text);
+	}
+	.prose-content .footnotes:not(.moved-to-margin) li a {
+		color: var(--color-text);
+		text-decoration: underline;
+		text-underline-offset: 3px;
+	}
+
+	/* The return mark becomes a labelled link; its aria-label ("Back to reference 1") still names it for screen readers. */
+	.prose-content .footnotes:not(.moved-to-margin) a[data-footnote-backref] {
+		display: block;
+		width: fit-content;
+		margin-top: 2px;
+		padding: 6px 0;
+		font-size: 0;
+		line-height: 1;
+	}
+	.prose-content .footnotes:not(.moved-to-margin) a[data-footnote-backref]::after {
+		content: '↑ Back to text';
+		content: '↑ Back to text' / '';
+		font-family: var(--font-mono);
+		font-size: 12px;
+	}
+	/* Whichever way the reader came, the mark or the note they landed on is tinted. */
+	.prose-content a[data-footnote-ref]:target,
+	.prose-content .footnotes li:target {
+		background: color-mix(in srgb, var(--color-accent) 18%, transparent);
+	}
+</style>
+
+<script>
+	// Footnotes become margin notes on wide screens; narrow screens keep the list at the end of the article.
+	document.addEventListener('astro:page-load', () => {
+		const wrapper = document.getElementById('article-body');
+		const section = wrapper?.querySelector<HTMLElement>('section[data-footnotes]');
+		if (!wrapper || !section) return;
+		const controller = new AbortController();
+		const { signal } = controller;
+		const wide = window.matchMedia('(min-width: 1200px)');
+		let seen: IntersectionObserver | undefined;
+		let hintSeen = false;
+
+		function remove() {
+			seen?.disconnect();
+			wrapper!.querySelector('.marginalia')?.remove();
+			wrapper!.classList.remove('has-marginalia');
+			section!.classList.remove('moved-to-margin');
+		}
+
+		function build() {
+			remove();
+			if (!wide.matches) return;
+			const aside = document.createElement('aside');
+			aside.className = 'marginalia';
+			aside.setAttribute('aria-label', 'Margin notes');
+			const label = document.createElement('p');
+			label.className = 'marginalia-label';
+			const refs = Array.from(wrapper!.querySelectorAll<HTMLAnchorElement>('a[data-footnote-ref]'));
+			const count = refs.filter((ref) => section!.querySelector(ref.getAttribute('href') ?? '')).length;
+			label.textContent = `Marginalia · ${count} ${count === 1 ? 'note' : 'notes'}`;
+			const hint = document.createElement('p');
+			hint.className = 'marginalia-hint';
+			hint.textContent = 'Notes appear beside the passage they cite.';
+			aside.append(label, hint);
+			wrapper!.append(aside);
+			wrapper!.classList.add('has-marginalia');
+
+			const asideTop = aside.getBoundingClientRect().top + window.scrollY;
+			let bottom = hint.offsetTop + hint.offsetHeight + 24;
+			refs.forEach((ref, index) => {
+				const target = section!.querySelector<HTMLElement>(ref.getAttribute('href') ?? '');
+				if (!target) return;
+				const note = document.createElement('div');
+				note.className = 'margin-note';
+				note.tabIndex = -1;
+				note.dataset.fn = target.id;
+				const number = document.createElement('span');
+				number.className = 'margin-note-number';
+				number.textContent = `${index + 1}. `;
+				const copy = target.cloneNode(true) as HTMLElement;
+				copy.querySelectorAll('[data-footnote-backref]').forEach((back) => back.remove());
+				copy.removeAttribute('id');
+				copy.querySelectorAll('[id]').forEach((el) => el.removeAttribute('id'));
+				copy.querySelector('p')?.prepend(number);
+				note.append(...Array.from(copy.childNodes));
+				aside.append(note);
+				const wanted = ref.getBoundingClientRect().top + window.scrollY - asideTop;
+				const top = Math.max(wanted, bottom);
+				note.style.top = `${top}px`;
+				bottom = top + note.offsetHeight + 12;
+			});
+			section!.classList.add('moved-to-margin');
+
+			// The hint goes once a first note has been on screen.
+			const first = aside.querySelector('.margin-note');
+			if (hintSeen) hint.classList.add('is-seen');
+			else if (first) {
+				seen = new IntersectionObserver((entries) => {
+					if (!entries.some((entry) => entry.isIntersecting)) return;
+					hintSeen = true;
+					hint.classList.add('is-seen');
+					seen?.disconnect();
+				});
+				seen.observe(first);
+			}
+		}
+
+		// While the notes sit in the margin, the list they came from is hidden, so a footnote mark goes to its margin note.
+		wrapper.addEventListener('click', (event) => {
+			const ref = (event.target as Element).closest<HTMLAnchorElement>('a[data-footnote-ref]');
+			if (!ref || !wrapper.classList.contains('has-marginalia')) return;
+			const id = (ref.getAttribute('href') ?? '').slice(1);
+			const note = Array.from(wrapper.querySelectorAll<HTMLElement>('.margin-note')).find((n) => n.dataset.fn === id);
+			if (!note) return;
+			event.preventDefault();
+			note.focus();
+			note.classList.remove('is-active');
+			void note.offsetWidth;
+			note.classList.add('is-active');
+		}, { signal });
+
+		build();
+		wide.addEventListener('change', build, { signal });
+		document.addEventListener('astro:before-preparation', () => { controller.abort(); seen?.disconnect(); }, { once: true });
+	});
+</script>

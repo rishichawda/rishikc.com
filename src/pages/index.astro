@@ -1,27 +1,29 @@
 ---
-import Hero from "../components/landing/hero.astro";
-import FeaturedProjects from "../components/landing/featured_projects.astro";
-import ArticlesPreview from "../components/landing/articles_preview.astro";
-import GalleryPreview from "../components/landing/gallery_preview.astro";
-import QuoteSpotlight from "../components/landing/quote_spotlight.astro";
-import CallToAction from "../components/landing/call_to_action.astro";
-import Services from "../components/landing/services.astro";
 import "../styles/global.css";
 import BaseLayout from "../layouts/base_layout.astro";
-import { getCollection } from "astro:content";
-import { authorRef, buildWebPageEntity, personRef } from "../utils/jsonLd";
+import { getCollection, getEntry } from "astro:content";
+import { authorRef, buildServiceEntity, buildWebPageEntity, personRef } from "../utils/jsonLd";
+import TendedStrip from "../components/shell/tended_strip.astro";
+import BenchCards from "../components/landing/bench_cards.astro";
+import Stream from "../components/landing/stream.astro";
+import DarkroomBand from "../components/landing/darkroom_band.astro";
+import Doors from "../components/landing/doors.astro";
+import NewsletterPrompt from "../components/newsletter_prompt.astro";
+import { getRecentlyTended } from "../utils/recentlyTended";
+import { getStream } from "../utils/stream";
 
 interface Social { platform: string; url: string; }
-interface Position { title: string; }
+interface Position { title: string; start_date: string; }
 interface Experience { company: string; positions: Position[]; }
-interface ProfileData { name: string; title: string; summary: string; experience: Experience[]; socials: Social[]; }
+interface ProfileData { name: string; title: string; intro: string; headline?: string; location: string; summary: string; experience: Experience[]; socials: Social[]; }
 
 const profileEntry = await getCollection("profile");
 const profile = profileEntry[0].data as ProfileData;
 
+const homeCopy = (await getEntry("pageCopy", "home"))?.data;
 const page_info = {
-	title: `${profile.name} — Engineer, Writer & Photographer`,
-	description: `Portfolio and blog by ${profile.name} — technical articles on web development, React, TypeScript, DevSecOps, photography, and open source projects.`,
+	title: homeCopy?.metaTitle ?? profile.name,
+	description: homeCopy?.metaDescription ?? profile.summary,
 	keywords: `${profile.name}, software engineer, web developer, technical articles, React, TypeScript, Astro, DevSecOps, photography, open source`,
 };
 
@@ -30,18 +32,47 @@ const siteUrl = new URL(
 	Astro.site || "https://rishikc.com",
 ).toString();
 
-// The services section on this page, as Service nodes provided by the author.
-const services = ((await getCollection("services"))[0]?.data ?? []) as
-	{ title: string; description: string; link: string }[];
-const serviceEntities = services.map((service) => ({
-	"@type": "Service",
-	"@id": `${siteUrl}#service-${service.title.toLowerCase().replace(/[^a-z0-9]+/g, "-")}`,
-	name: service.title,
-	serviceType: service.title,
-	description: service.description,
-	url: new URL(service.link, siteUrl).toString(),
-	provider: authorRef,
-}));
+const tended = await getRecentlyTended(2);
+const stream = await getStream(8);
+
+const bench = (await getCollection("articles"))
+	.filter((article) => article.data.featured)
+	.sort((a, b) => b.data.date.getTime() - a.data.date.getTime())
+	.slice(0, 3);
+
+const byOrder = <T extends { order: number }>(entries: { data: T }[]) => entries.map((entry) => entry.data).sort((a, b) => a.order - b.order);
+const actions = byOrder(await getCollection("homeActions"));
+const doors = byOrder(await getCollection("doors"));
+const rooms = byOrder(await getCollection("rooms"));
+const credentialDefs = (await getCollection("credentials")).map((entry) => ({ id: entry.id, ...entry.data })).sort((a, b) => a.order - b.order);
+const credentialTemplates = Object.fromEntries(credentialDefs.map((def) => [def.id, def.template ?? ""]));
+
+// The credentials row: current role and team, earlier employers, open-source totals.
+const [current, ...earlier] = profile.experience;
+// "Since" counts from the first role at the company, not the current one: positions are listed newest first and
+// carry "MM-YYYY" starts, so the earliest start of all of them is when the person joined.
+const joined = (current?.positions ?? [])
+	.map((position) => position.start_date ?? "")
+	.filter(Boolean)
+	.sort((a, b) => a.split("-").reverse().join("-").localeCompare(b.split("-").reverse().join("-")))[0] ?? "";
+const [startMonth, startYear] = joined.split("-");
+const month = startMonth ? new Date(Date.UTC(2000, Number(startMonth) - 1, 1)).toLocaleDateString("en-US", { month: "short", timeZone: "UTC" }) : "";
+const openSource = (await getEntry("projects", "open_source_contributions_stats"))?.data as
+	| { total_contributions: number; total_repositories: number }
+	| undefined;
+// Each credential's label and wording is data (content/about/credentials.json); the values come from the profile and the stats.
+const fill = (template: string, values: Record<string, string | number>) =>
+	template.replace(/\{(\w+)\}/g, (_, key) => String(values[key] ?? ""));
+const credentialValues: Record<string, string> = {
+	role: current?.positions[0]?.title ?? "",
+	team: current && startYear ? fill(credentialTemplates.team, { company: current.company, month, year: startYear }) : (current?.company ?? ""),
+	before: earlier.map((job) => job.company).join(" · "),
+	openSource: openSource ? fill(credentialTemplates.openSource, { contributions: openSource.total_contributions.toLocaleString("en-US"), repositories: openSource.total_repositories }) : "",
+};
+const credentials = credentialDefs.map((def) => ({ label: def.label, value: credentialValues[def.id] })).filter((credential) => credential.value);
+const headline = profile.headline ?? profile.intro;
+
+const services = (await getCollection("services")).map((entry) => ({ id: entry.id, ...entry.data })).sort((a, b) => a.order - b.order);
 
 const pageSchemaEntities = [
 	buildWebPageEntity({
@@ -50,18 +81,192 @@ const pageSchemaEntities = [
 		description: page_info.description,
 		mainEntity: personRef,
 	}),
-	...serviceEntities,
+	...services.map(buildServiceEntity),
 ];
 ---
 
 <BaseLayout page_info={page_info} activeRoute="/" pageSchemaEntities={pageSchemaEntities}>
-	<div>
-		<Hero />
-		<FeaturedProjects />
-		<Services />
-		<ArticlesPreview />
-		<GalleryPreview />
-		<QuoteSpotlight />
-		<CallToAction />
+	<TendedStrip items={tended} lead={`${profile.title} · ${profile.location.split(",")[0]}`} />
+	<div class="home">
+		<section class="intro" aria-label="Introduction">
+			<nav class="index" aria-label="Index of rooms">
+				<p class="index-label">Index</p>
+				<ol class="index-list">
+					{rooms.map((room, i) => (
+						<li>
+							<a href={room.href} class="index-link">
+								<span class="index-number">{String(i + 1).padStart(2, "0")}</span>
+								<span class="index-name">{room.label}</span>
+								<span class="index-blurb">{room.blurb}</span>
+							</a>
+						</li>
+					))}
+				</ol>
+			</nav>
+			<div class="statement">
+				<h1 class="headline">{headline}</h1>
+				<p class="summary">{profile.summary}</p>
+				<div class="actions">
+					{actions.map((action, i) => (
+						<a href={action.href} class:list={["action", { primary: i === 0 }]}>{action.label}</a>
+					))}
+				</div>
+			</div>
+		</section>
+
+		<dl class="credentials">
+			{credentials.map((credential) => (
+				<div class="credential">
+					<dt>{credential.label}</dt>
+					<dd>{credential.value}</dd>
+				</div>
+			))}
+		</dl>
+
+		<BenchCards essays={bench} />
+		<Stream items={stream} />
+		<DarkroomBand />
+		<Doors doors={doors} />
+		<NewsletterPrompt />
 	</div>
 </BaseLayout>
+
+<style>
+	.home {
+		max-width: var(--max-content);
+		margin: 0 auto;
+		padding: 0 var(--page-gutter);
+	}
+	.intro {
+		display: grid;
+		grid-template-columns: minmax(0, 300px) minmax(0, 1fr);
+		gap: 48px;
+		padding: 72px 0 56px;
+	}
+	.index {
+		border-top: 2px solid var(--color-text);
+	}
+	.index-label {
+		margin: 12px 0 20px;
+		font-family: var(--font-mono);
+		font-size: 13px;
+		letter-spacing: 0.08em;
+		text-transform: uppercase;
+		color: var(--color-text-tertiary);
+	}
+	.index-list {
+		margin: 0;
+		padding: 0;
+		list-style: none;
+	}
+	.index-list li + li {
+		border-top: 1px solid var(--color-border);
+	}
+	.index-link {
+		display: grid;
+		grid-template-columns: 30px 1fr;
+		gap: 0 4px;
+		padding: 8px 0;
+		min-height: 44px;
+		color: inherit;
+		text-decoration: none;
+		font-family: var(--font-mono);
+		font-size: 13px;
+	}
+	.index-number {
+		grid-row: 1 / span 2;
+		color: var(--color-text-tertiary);
+	}
+	.index-name {
+		font-weight: 500;
+	}
+	.index-link:hover .index-name {
+		text-decoration: underline;
+		text-decoration-color: var(--color-accent);
+		text-decoration-thickness: 3px;
+		text-underline-offset: 4px;
+	}
+	.index-blurb {
+		color: var(--color-text-secondary);
+	}
+	.headline {
+		max-width: 1040px;
+		margin: 0;
+		font-size: clamp(40px, 7.4vw, 104px);
+		font-weight: 800;
+		line-height: 0.95;
+		letter-spacing: -0.04em;
+		overflow-wrap: anywhere;
+	}
+	.summary {
+		max-width: 720px;
+		margin: 36px 0 0;
+		font-size: 21px;
+		line-height: 1.5;
+		color: var(--color-text-secondary);
+	}
+	.actions {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 12px;
+		margin-top: 32px;
+	}
+	.action {
+		display: inline-flex;
+		align-items: center;
+		min-height: 53px;
+		padding: 0 28px;
+		border: 2px solid var(--color-text);
+		color: var(--color-text);
+		font-size: 17px;
+		font-weight: 600;
+		text-decoration: none;
+		transition: background-color 0.15s ease, color 0.15s ease;
+	}
+	.action.primary {
+		background: var(--color-text);
+		border-color: var(--color-text);
+		color: var(--color-bg);
+	}
+	.action:hover {
+		background: var(--color-accent);
+		border-color: var(--color-accent);
+		color: #101412;
+	}
+	.credentials {
+		display: grid;
+		grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
+		margin: 0;
+		border-top: 2px solid var(--color-text);
+	}
+	.credential {
+		padding: 18px 20px 18px 0;
+	}
+	.credential dt {
+		margin-bottom: 6px;
+		font-family: var(--font-mono);
+		font-size: 13px;
+		letter-spacing: 0.08em;
+		text-transform: uppercase;
+		color: var(--color-text-tertiary);
+	}
+	.credential dd {
+		margin: 0;
+		font-size: 20px;
+		font-weight: 600;
+	}
+	@media (max-width: 899px) {
+		.intro {
+			grid-template-columns: minmax(0, 1fr);
+			gap: 32px;
+		}
+		.index {
+			order: 2;
+		}
+	}
+	@media (prefers-reduced-motion: reduce) {
+		.action {
+			transition: none;
+		}
+	}
+</style>

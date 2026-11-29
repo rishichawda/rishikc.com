@@ -138,7 +138,7 @@ if (currentChapter.sections.length > 0 || currentChapter.backgroundImage) {
           >
             {section.type === "text" && section.content && (
               <div class="max-w-xl mx-auto px-6 sm:px-8 lg:px-12">
-                <div class="bg-gallery-bg/80 backdrop-blur-sm rounded-lg p-8 sm:p-12">
+                <div class="bg-gallery-bg/80 backdrop-blur-sm p-8 sm:p-12">
                   <p class="text-gallery-text/90 text-lg sm:text-xl leading-[1.8] font-light">
                     {section.content}
                   </p>
@@ -148,7 +148,7 @@ if (currentChapter.sections.length > 0 || currentChapter.backgroundImage) {
 
             {section.type === "quote" && section.content && (
               <div class="max-w-xl mx-auto px-6 sm:px-8 lg:px-12">
-                <div class="bg-gallery-bg/80 backdrop-blur-sm rounded-lg p-8 sm:p-12 text-center">
+                <div class="bg-gallery-bg/80 backdrop-blur-sm p-8 sm:p-12 text-center">
                   <blockquote>
                     <span class="text-4xl text-gallery-accent/40 font-serif leading-none" aria-hidden="true">&ldquo;</span>
                     <p class="font-display text-xl sm:text-2xl text-gallery-text/90 font-light italic leading-relaxed mt-2">

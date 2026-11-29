@@ -1,0 +1,133 @@
+---
+// "On the bench": the flagship essays, one card each.
+import { Image } from "astro:assets";
+import { getEntry, type CollectionEntry } from "astro:content";
+
+interface Props {
+  essays: CollectionEntry<"articles">[];
+}
+
+const { essays } = Astro.props;
+const copy = (await getEntry("pageCopy", "home-bench"))?.data;
+const month = (date: Date) => date.toLocaleDateString("en-US", { month: "short", year: "numeric", timeZone: "UTC" }).toUpperCase();
+---
+
+{
+  essays.length > 0 && (
+    <section class="bench" aria-labelledby="bench-title">
+      <div class="bench-head">
+        <h2 id="bench-title" class="bench-title">{copy?.heading}</h2>
+        <p class="bench-note">{copy?.intro}</p>
+      </div>
+      <ul class="bench-grid">
+        {
+          essays.map((essay, index) => (
+            <li>
+              <a href={essay.data.path} class="bench-card" data-bench-card>
+                <div class="bench-banner">
+                  <Image src={essay.data.hero_image} alt="" width={640} quality="mid" class="bench-img" loading="lazy" />
+                </div>
+                <p class="bench-meta">
+                  {String(index + 1).padStart(2, "0")} · Essay · {month(essay.data.dateModified ?? essay.data.date)}
+                </p>
+                <h3 class="bench-card-title">{essay.data.title}</h3>
+              </a>
+            </li>
+          ))
+        }
+      </ul>
+    </section>
+  )
+}
+
+<style>
+  .bench {
+    padding: 28px 0 72px;
+    border-top: 2px solid var(--color-text);
+  }
+  .bench-head {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 24px;
+    align-items: baseline;
+    justify-content: space-between;
+  }
+  .bench-title {
+    margin: 0;
+    font-size: clamp(32px, 4vw, 44px);
+    font-weight: 800;
+    letter-spacing: -0.03em;
+  }
+  .bench-note {
+    margin: 0;
+    font-family: var(--font-mono);
+    font-size: 13px;
+    color: var(--color-text-tertiary);
+  }
+  .bench-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
+    gap: 32px;
+    margin: 32px 0 0;
+    padding: 0;
+    list-style: none;
+  }
+  /* The whole card is boxed: banner on top, a rule, then the words. */
+  .bench-card {
+    display: block;
+    height: 100%;
+    border: 2px solid var(--color-text);
+    color: inherit;
+    text-decoration: none;
+    transition: transform 0.2s ease;
+  }
+  .bench-card:hover,
+  .bench-card:focus-visible {
+    transform: translateY(-4px);
+  }
+  .bench-banner {
+    aspect-ratio: 379 / 220;
+    overflow: hidden;
+    border-bottom: 2px solid var(--color-text);
+  }
+  .bench-img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    transition: transform 0.4s ease;
+  }
+  .bench-card:hover .bench-img {
+    transform: scale(1.05);
+  }
+  .bench-meta {
+    margin: 20px 22px 8px;
+    font-family: var(--font-mono);
+    font-size: 12px;
+    letter-spacing: 0.08em;
+    color: var(--color-text-tertiary);
+  }
+  .bench-card-title {
+    margin: 0 22px 24px;
+    font-size: 26px;
+    font-weight: 600;
+    line-height: 1.15;
+    letter-spacing: -0.02em;
+    overflow-wrap: anywhere;
+  }
+  .bench-card:hover .bench-card-title {
+    text-decoration: underline;
+    text-underline-offset: 4px;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .bench-card,
+    .bench-img {
+      transition: none;
+    }
+    .bench-card:hover,
+    .bench-card:focus-visible,
+    .bench-card:hover .bench-img {
+      transform: none;
+    }
+  }
+</style>

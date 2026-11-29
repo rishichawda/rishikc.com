@@ -1,4 +1,5 @@
 ---
+import { getCollection } from "astro:content";
 import { AUTHOR_NAME } from "../utils/jsonLd";
 import { CONTENT_LICENSE } from "../utils/topics";
 import { CODE_LICENSE_PATH, licenseContext, noticeParts } from "../utils/license";
@@ -34,24 +35,22 @@ const socialLinks = [
   },
 ];
 
-const footerLinks = [
-  { label: "Articles", path: "/articles/" },
-  { label: "Projects", path: "/projects/" },
-  { label: "Gallery", path: "/gallery/" },
-  { label: "Career", path: "/career/" },
-  { label: "About", path: "/about/" },
-  { label: "Contact", path: "/contact/" },
-  { label: "Privacy Policy", path: "/privacy/" },
-];
+const secondaryLinks = (await getCollection("footerLinks")).map((link) => link.data).sort((a, b) => a.order - b.order);
+const surpriseLines = (await getCollection("footerLines")).map((line) => line.data.text);
 ---
 
 <footer class="site-footer" role="contentinfo">
   <div class="footer-container">
-    <!-- Divider -->
-    <div class="footer-divider"></div>
+    <div class="footer-top">
+      <p class="footer-surprise" data-footer-surprise></p>
+      <nav class="footer-nav" aria-label="Footer navigation">
+        {secondaryLinks.map((link) => (
+          <a href={link.href} class="footer-link">{link.label}</a>
+        ))}
+      </nav>
+    </div>
 
-    <div class="footer-content">
-      <!-- Social links -->
+    <div class="footer-bottom">
       <div class="footer-social">
         {socialLinks.map((link) => (
           <a
@@ -68,78 +67,94 @@ const footerLinks = [
           </a>
         ))}
       </div>
-
-      <!-- Copyright -->
-      <p class="footer-copyright">
-        © {copyrightYear} {AUTHOR_NAME}
-      </p>
-      <p class="footer-license">
-        {noticeLinks.map(({ part, link }) =>
-          link ? (
-            <a href={link.href} rel={link.external ? "noopener noreferrer" : undefined} target={link.external ? "_blank" : undefined}>{link.label}</a>
-          ) : (
-            part
-          ),
-        )}
-        {" "}<a href={CONTENT_LICENSE.termsPath}>{CONTENT_LICENSE.termsLabel}</a>
-      </p>
-
-      <!-- Footer navigation -->
-      <nav class="footer-nav" aria-label="Footer navigation">
-        {footerLinks.map((link, index) => (
-          <>
-            {index > 0 && <span class="footer-sep" aria-hidden="true">·</span>}
-            <a href={link.path} class="footer-link">{link.label}</a>
-          </>
-        ))}
-      </nav>
+      <div class="footer-legal">
+        <p class="footer-copyright">© {copyrightYear} {AUTHOR_NAME}</p>
+        <p class="footer-license">
+          {noticeLinks.map(({ part, link }) =>
+            link ? (
+              <a href={link.href} rel={link.external ? "noopener noreferrer" : undefined} target={link.external ? "_blank" : undefined}>{link.label}</a>
+            ) : (
+              part
+            ),
+          )}
+          {" "}<a href={CONTENT_LICENSE.termsPath}>{CONTENT_LICENSE.termsLabel}</a>
+        </p>
+      </div>
     </div>
-
-    <!-- Scroll footer surprise (easter egg slot) -->
-    <p class="footer-surprise" data-footer-surprise aria-hidden="true"></p>
+    <script type="application/json" data-footer-lines set:html={JSON.stringify(surpriseLines)} />
   </div>
 </footer>
 
 <style>
   .site-footer {
-    padding: var(--space-12) 0 var(--space-8);
+    margin-top: var(--space-12);
+    padding: 0 var(--page-gutter);
   }
 
   .footer-container {
-    max-width: var(--max-content);
+    max-width: var(--content-inner);
     margin: 0 auto;
-    padding: 0 var(--space-6);
+    border-top: 2px solid var(--color-text);
   }
 
-  .footer-divider {
-    height: 1px;
-    background: var(--color-border);
-    margin-bottom: var(--space-8);
-  }
-
-  .footer-content {
+  .footer-top {
     display: flex;
-    flex-direction: column;
+    flex-wrap: wrap;
+    gap: 0 32px;
     align-items: center;
-    gap: var(--space-4);
+    justify-content: space-between;
+    padding: 12px 0;
+    font-family: var(--font-mono);
+    font-size: 13px;
+  }
+
+  .footer-surprise {
+    margin: 0;
+    min-height: 1.5em;
+    color: var(--color-text-secondary);
+  }
+
+  .footer-nav {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 24px;
+  }
+
+  .footer-link {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    color: var(--color-text);
+    text-decoration: none;
+  }
+
+  .footer-link:hover {
+    text-decoration: underline;
+    text-underline-offset: 4px;
+  }
+
+  .footer-bottom {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 32px;
+    align-items: center;
+    padding: 4px 0 var(--space-8);
+    border-top: 1px solid var(--color-border);
   }
 
   .footer-social {
     display: flex;
-    gap: var(--space-4);
+    gap: var(--space-2);
   }
 
   .social-link {
     display: flex;
     align-items: center;
     justify-content: center;
-    width: 36px;
-    height: 36px;
-    border-radius: var(--radius-full);
+    width: 44px;
+    height: 44px;
     color: var(--color-text-tertiary);
-    transition: color var(--duration-fast) ease,
-                background var(--duration-fast) ease,
-                transform var(--duration-fast) ease;
+    transition: color var(--duration-fast) ease;
   }
 
   .social-link:hover {
@@ -147,20 +162,20 @@ const footerLinks = [
   }
 
   .social-icon {
-    width: 24px;
-    height: 24px;
+    width: 22px;
+    height: 22px;
   }
 
   .footer-copyright,
   .footer-license {
-    font-family: var(--font-ui);
-    font-size: var(--text-ui-small);
-    color: var(--color-text-muted);
+    margin: 0;
+    font-family: var(--font-mono);
+    font-size: 12px;
+    color: var(--color-text-tertiary);
   }
 
   .footer-license {
-    max-width: 60ch;
-    text-align: center;
+    max-width: 70ch;
   }
 
   .footer-license a {
@@ -168,88 +183,21 @@ const footerLinks = [
     text-decoration: underline;
   }
 
-  .footer-nav {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: var(--space-3);
-    flex-wrap: wrap;
-  }
-
-  .footer-link {
-    font-family: var(--font-ui);
-    font-size: var(--text-ui-small);
-    color: var(--color-text-tertiary);
-    text-decoration: none;
-    transition: color var(--duration-fast) ease;
-  }
-
-  .footer-link:hover {
-    color: var(--color-text);
-  }
-
-  .footer-sep {
-    color: var(--color-text-muted);
-    font-size: var(--text-ui-small);
-  }
-
-  @media (max-width: 767px) {
-    .footer-nav {
-      gap: var(--space-2);
+  @media (prefers-reduced-motion: reduce) {
+    .social-link {
+      transition: none;
     }
-    .footer-sep {
-      display: none;
-    }
-    .footer-link {
-      padding: var(--space-1) var(--space-2);
-    }
-  }
-
-  .footer-surprise {
-    text-align: center;
-    margin-top: var(--space-6);
-    font-family: var(--font-body);
-    font-size: var(--text-body-sm);
-    color: var(--color-text-muted);
-    opacity: 0;
-    transform: translateY(8px);
-    transition: opacity var(--duration-slow) ease,
-                transform var(--duration-slow) ease;
-  }
-
-  .footer-surprise.visible {
-    opacity: 1;
-    transform: translateY(0);
   }
 </style>
 
 <script>
-  function initFooterSurprise() {
-    const surprise = document.querySelector<HTMLElement>('[data-footer-surprise]');
-    if (!surprise) return;
-
-    const messages = [
-      "You've reached the bottom. Time for a coffee? ☕",
-      "Thanks for scrolling all the way down. That means a lot.",
-      "The best code, like the best coffee, is made with care.",
-      "If you're reading this, we should probably be friends.",
-    ];
-
-    surprise.textContent = messages[Math.floor(Math.random() * messages.length)];
-
-    const observer = new IntersectionObserver(
-      (entries) => {
-        entries.forEach((entry) => {
-          if (entry.isIntersecting) {
-            surprise.classList.add('visible');
-            surprise.setAttribute('aria-hidden', 'false');
-          }
-        });
-      },
-      { threshold: 1.0 }
-    );
-    observer.observe(surprise);
+  function initFooterLine() {
+    const line = document.querySelector<HTMLElement>('[data-footer-surprise]');
+    if (!line) return;
+    const lines: string[] = JSON.parse(document.querySelector('[data-footer-lines]')?.textContent ?? '[]');
+    if (lines.length === 0) return;
+    line.textContent = lines[Math.floor(Math.random() * lines.length)];
   }
 
-  document.addEventListener('astro:page-load', initFooterSurprise);
+  document.addEventListener('astro:page-load', initFooterLine);
 </script>

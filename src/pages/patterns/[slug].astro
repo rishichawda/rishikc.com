@@ -1,0 +1,142 @@
+---
+import { getCollection, getEntry, render } from "astro:content";
+import type { CollectionEntry } from "astro:content";
+import BaseLayout from "../../layouts/base_layout.astro";
+import Prose from "../../components/article/prose.astro";
+import ExternalLink from "../../components/article/ExternalLink.astro";
+import Breadcrumbs from "../../components/common/breadcrumbs.astro";
+import TableOfContents from "../../components/article/table_of_contents.astro";
+import { fillTemplate } from "../../utils/cardText.mjs";
+import { hasContents } from "../../utils/patternContents.mjs";
+import { authorRef, buildWebPageEntity } from "../../utils/jsonLd";
+import { patternCardImage } from "../../utils/cards";
+import "remark-notes-plugin/styles.css";
+
+export async function getStaticPaths() {
+    const patterns = await getCollection("patterns");
+    return patterns.map((pattern) => ({ params: { slug: pattern.id }, props: { pattern } }));
+}
+
+interface Props {
+    pattern: CollectionEntry<"patterns">;
+}
+
+const { pattern } = Astro.props as Props;
+const { Content, headings, remarkPluginFrontmatter } = await render(pattern);
+const readingMinutes: number | undefined = remarkPluginFrontmatter.readingMinutes;
+const labels = (await getEntry("pageCopy", "notebook"))?.data.labels;
+const withContents = hasContents(headings, readingMinutes);
+const domains = await getCollection("patternDomains");
+const domain = domains.find((entry) => entry.id === pattern.data.domain.id)?.data.label ?? pattern.data.domain.id;
+const modified = pattern.data.dateModified ?? pattern.data.date;
+const day = (date: Date) => date.toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric", timeZone: "UTC" });
+
+const pageUrl = new URL(pattern.data.path, Astro.site || "https://rishikc.com").toString();
+const pageSchemaEntities = [
+    buildWebPageEntity({
+        url: pageUrl,
+        name: pattern.data.title,
+        description: pattern.data.description,
+        dateModified: modified.toISOString(),
+        mainEntity: {
+            "@type": "Article",
+            headline: pattern.data.title,
+            description: pattern.data.description,
+            datePublished: pattern.data.date.toISOString(),
+            dateModified: modified.toISOString(),
+            author: authorRef,
+        },
+    }),
+];
+---
+
+<BaseLayout
+    page_info={{
+        title: pattern.data.title,
+        description: pattern.data.description,
+        keywords: (pattern.data.tags ?? [pattern.data.title]).join(", "),
+        image: patternCardImage(pattern.id, `${pattern.data.title}. ${pattern.data.description}`),
+        type: "article",
+        datePublished: pattern.data.date.toISOString(),
+        dateModified: modified.toISOString(),
+    }}
+    activeRoute="/projects/"
+    pageSchemaEntities={pageSchemaEntities}
+>
+    <div class:list={["pattern-page", { "with-contents": withContents }]}>
+        <Breadcrumbs items={[{ label: "Patterns", href: "/patterns/" }, { label: pattern.data.title }]} />
+        <article>
+            <header class="pattern-header">
+                <p class="pattern-domain">{domain}</p>
+                <h1 class="pattern-title">{pattern.data.title}</h1>
+                <p class="pattern-meta">
+                    <time datetime={pattern.data.date.toISOString().slice(0, 10)}>{day(pattern.data.date)}</time>
+                    {pattern.data.dateModified && <span> · Updated <time datetime={pattern.data.dateModified.toISOString().slice(0, 10)}>{day(pattern.data.dateModified)}</time></span>}
+                    {readingMinutes && labels?.readTime && <span> · {fillTemplate(labels.readTime, { n: readingMinutes })}</span>}
+                    {pattern.data.maturity && <span class="pattern-stamp" data-maturity={pattern.data.maturity}>{pattern.data.maturity}</span>}
+                </p>
+            </header>
+            <div class="pattern-body" id="article-body">
+                {withContents && <TableOfContents headings={headings} />}
+                <Prose>
+                    <Content components={{ a: ExternalLink }} />
+                </Prose>
+            </div>
+        </article>
+    </div>
+</BaseLayout>
+
+<style>
+    .pattern-page {
+        max-width: 720px;
+        margin: 0 auto;
+        padding: 0 var(--space-6) var(--space-16);
+    }
+    /* A long, sectioned pattern gets the essay's two columns: the contents rail beside the text. */
+    .pattern-page.with-contents {
+        max-width: var(--max-content);
+        padding: 0 var(--page-gutter) var(--space-16);
+    }
+    .with-contents .pattern-body {
+        display: grid;
+        grid-template-columns: 241px minmax(0, 720px);
+        justify-content: center;
+        gap: 48px;
+    }
+    @media (max-width: 1023px) {
+        .with-contents .pattern-body {
+            grid-template-columns: minmax(0, 720px);
+        }
+    }
+    .with-contents .pattern-header {
+        max-width: 1009px;
+        margin: 0 auto;
+    }
+    .pattern-header {
+        padding: var(--space-12) 0 var(--space-8);
+    }
+    .pattern-domain,
+    .pattern-meta {
+        margin: 0;
+        font-family: var(--font-mono);
+        font-size: 12px;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        color: var(--color-text-tertiary);
+    }
+    .pattern-title {
+        margin: 12px 0;
+        font-size: clamp(2.25rem, 5vw, 3.75rem);
+        font-weight: 800;
+        line-height: 1.02;
+        letter-spacing: -0.04em;
+        overflow-wrap: anywhere;
+    }
+    .pattern-stamp {
+        margin-left: 10px;
+        padding: 1px 8px;
+        background: var(--color-accent);
+        color: #101412;
+        font-size: 11px;
+    }
+</style>

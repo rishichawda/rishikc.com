@@ -10,6 +10,7 @@ import { bitCardImage } from "../../utils/cards";
 import { CONTENT_LICENSE, LOCALE, entity } from "../../utils/topics";
 import { findMentions } from "../../utils/mentions";
 import Breadcrumbs from "../../components/common/breadcrumbs.astro";
+import LinkPost from "../../components/notebook/link_post.astro";
 import "remark-notes-plugin/styles.css";
 
 export async function getStaticPaths() {
@@ -51,8 +52,11 @@ const pageUrl = new URL(
 // A hero that is a gallery photograph is blocked by robots.txt, so it is not used as the share image.
 // A bit with no usable hero gets a generated card carrying its title.
 const hero = bit.data.hero_image;
-const share = hero && !isPhotograph(hero) ? shareImage(`/shares/bits/${bit.id}.jpg`, bit.data.title) : bitCardImage(bit.id, bit.data.title);
+const share = hero && !isPhotograph(hero) ? shareImage(`/shares/bits/${bit.id}.jpg`, bit.data.title) : bitCardImage(bit.id, bit.data.title, bit.data.description);
 const isoDate = bit.data.date.toISOString();
+// A note revised after it was written reports the revision as its modified date.
+const modified = bit.data.dateModified ?? bit.data.date;
+const modifiedIso = modified.toISOString();
 
 // Terms the text uses often; the thresholds are in content/about/structured-data.json.
 const mentioned = findMentions(bit.body ?? "").map((id) => entity(id));
@@ -65,7 +69,7 @@ const bitEntity: Record<string, unknown> = {
     description: bit.data.description,
     image: new URL(share.src, Astro.site || "https://rishikc.com").toString(),
     datePublished: isoDate,
-    dateModified: isoDate,
+    dateModified: modifiedIso,
     author: authorRef,
     publisher: authorRef,
     copyrightHolder: authorRef,
@@ -88,7 +92,7 @@ const pageSchemaEntities = [
         url: pageUrl,
         name: bit.data.title,
         description: bit.data.description,
-        dateModified: isoDate,
+        dateModified: modifiedIso,
         mainEntity: { "@id": `${pageUrl}#article` },
     }),
     bitEntity,
@@ -103,7 +107,7 @@ const pageSchemaEntities = [
         keywords: bit.data.tags?.join(', ') || bit.data.title,
         type: "article",
         datePublished: isoDate,
-        dateModified: isoDate,
+        dateModified: modifiedIso,
         tags: bit.data.tags,
         copyrightYear: bit.data.date.getUTCFullYear(),
     }}
@@ -113,7 +117,7 @@ const pageSchemaEntities = [
 
     <div class="bit-page">
         <Breadcrumbs items={[
-            { label: "Bits", href: "/bits/" },
+            { label: "Notebook", href: "/bits/" },
             { label: bit.data.title },
         ]} />
 
@@ -124,6 +128,13 @@ const pageSchemaEntities = [
                     <a href="/about/" class="bit-author">{profile.name}</a>
                     <span aria-hidden="true"> · </span>
                     <time datetime={bit.data.date.toISOString()}>{formatDate(bit.data.date)}</time>
+                    {bit.data.dateModified && (
+                        <>
+                            <span aria-hidden="true"> · </span>
+                            <span>Updated <time datetime={bit.data.dateModified.toISOString()}>{formatDate(bit.data.dateModified)}</time></span>
+                        </>
+                    )}
+                    {bit.data.maturity && <span class="bit-stamp" data-maturity={bit.data.maturity}>{bit.data.maturity}</span>}
                 </div>
                 {bit.data.tags && bit.data.tags.length > 0 && (
                     <div class="bit-tags">
@@ -135,6 +146,9 @@ const pageSchemaEntities = [
             </header>
 
             <div class="bit-body">
+                {bit.data.kind === 'link' && bit.data.link && (
+                    <LinkPost url={bit.data.link.url} title={bit.data.link.title} author={bit.data.link.author} />
+                )}
                 <Prose>
                     <Content components={{ a: ExternalLink }} />
                 </Prose>
@@ -162,23 +176,33 @@ const pageSchemaEntities = [
 
 <style>
     .bit-page {
-        max-width: 720px;
+        max-width: 840px;
         margin: 0 auto;
         padding: 0 var(--space-6);
     }
 
     .bit-header {
-        padding: var(--space-16) 0 var(--space-10);
-        text-align: center;
+        padding: var(--space-12) 0 var(--space-8);
+        text-align: left;
     }
     .bit-title {
         font-family: var(--font-display);
-        font-size: var(--text-display);
-        font-weight: 700;
-        letter-spacing: -0.025em;
+        font-size: clamp(2.25rem, 5vw, 3.75rem);
+        font-weight: 800;
+        letter-spacing: -0.04em;
         color: var(--color-text);
         margin: 0 0 var(--space-4);
-        line-height: 1.15;
+        line-height: 1.02;
+        overflow-wrap: anywhere;
+    }
+    .bit-stamp {
+        margin-left: 10px;
+        padding: 1px 8px;
+        background: var(--color-accent);
+        color: #101412;
+        font-size: 11px;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
     }
     .bit-meta {
         font-family: var(--font-mono);
@@ -191,17 +215,15 @@ const pageSchemaEntities = [
     .bit-tags {
         display: flex;
         gap: var(--space-2);
-        justify-content: center;
+        justify-content: flex-start;
         flex-wrap: wrap;
     }
     .tag-pill {
-        font-family: var(--font-ui);
+        font-family: var(--font-mono);
         font-size: 12px;
-        padding: 4px 12px;
-        border-radius: 9999px;
-        background: var(--color-brand-lighter);
-        color: var(--color-brand-dark);
-        font-weight: 500;
+        padding: 3px 10px;
+        border: 1px solid var(--color-border-strong);
+        color: var(--color-text);
     }
 
     .bit-body {
@@ -222,8 +244,8 @@ const pageSchemaEntities = [
         flex-direction: column;
         gap: var(--space-2);
         padding: var(--space-5);
-        border: 1px solid var(--color-border);
-        border-radius: 12px;
+        border: 2px solid var(--color-text);
+        border-radius: 0;
         text-decoration: none;
         color: inherit;
         transition: transform 200ms, box-shadow 200ms;
@@ -252,5 +274,9 @@ const pageSchemaEntities = [
 
     @media (max-width: 639px) {
         .bit-nav { grid-template-columns: 1fr; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+        .nav-card { transition: none; }
+        .nav-card:hover { transform: none; }
     }
 </style>

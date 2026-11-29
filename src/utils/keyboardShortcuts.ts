@@ -7,6 +7,7 @@ const shortcuts: Record<string, () => void> = {
     toggle?.click();
   },
   h: () => window.location.assign('/'),
+  '/': () => openSearchPage(),
   '?': () => {
     document.dispatchEvent(new CustomEvent('toggle-shortcuts-modal'));
   },
@@ -58,6 +59,11 @@ function navigateArticle(direction: 'prev' | 'next') {
 let pendingPrefix: string | null = null;
 let prefixTimeout: number | null = null;
 
+// On the search page the page itself focuses its field; going to /search/ again would drop the query.
+function openSearchPage() {
+  if (!window.location.pathname.startsWith('/search')) window.location.assign('/search/');
+}
+
 function handleKeydown(e: KeyboardEvent) {
   const tag = (e.target as HTMLElement).tagName;
   if (['INPUT', 'TEXTAREA', 'SELECT'].includes(tag)) return;
@@ -67,7 +73,7 @@ function handleKeydown(e: KeyboardEvent) {
   if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
     e.preventDefault();
     document.dispatchEvent(new CustomEvent('open-search'));
-    window.location.assign('/search/');
+    openSearchPage();
   }
 
   if (e.metaKey || e.ctrlKey || e.altKey) return;

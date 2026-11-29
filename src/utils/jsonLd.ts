@@ -300,10 +300,10 @@ export function buildBreadcrumbList(
   const segments = pathname.split("/").filter(Boolean);
 
   const sectionLabels: Record<string, string> = {
-    articles: "Articles",
-    gallery: "Gallery",
-    bits: "Bits",
-    projects: "Projects",
+    articles: "Essays",
+    gallery: "Darkroom",
+    bits: "Notebook",
+    projects: "Bench",
     about: "About",
     career: "Career",
     contact: "Contact",
@@ -380,6 +380,19 @@ export function buildWebPageEntity(options: {
   }
 
   return page;
+}
+
+/** One kind of client project the author takes on, offered through the contact page. */
+export function buildServiceEntity(service: { id: string; title: string; description: string }): Record<string, unknown> {
+  return {
+    "@type": "Service",
+    "@id": `${SITE_URL}/#service-${service.id}`,
+    name: service.title,
+    serviceType: service.title,
+    description: service.description,
+    provider: authorRef,
+    url: `${SITE_URL}/contact/`,
+  };
 }
 
 /**

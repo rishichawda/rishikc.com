@@ -58,12 +58,41 @@ export interface StructuredData {
   mentions: { minimumCount: number; limit: number; terms: { pattern: string; wikidata: string; flags?: string }[] };
 }
 
-export interface Card { kicker: string; title: string; subtitle: string }
+export interface Card {
+  kicker: string;
+  title: string;
+  subtitle: string;
+  /** An id from rooms.json: the room highlighted in the card's room strip. */
+  room?: string;
+  /** A file under content/assets/share-icons/, drawn at the card's bottom right. */
+  icon?: string;
+  /** The label at the header's right end on the home card, which has no wordmark. */
+  tag?: string;
+  theme?: "light" | "dark";
+  motif?: "none" | "ruled" | "dots";
+}
+
+export interface ShareCardLabels {
+  essay: string;
+  essaySeries: string;
+  pattern: string;
+  /** A template using {n}. */
+  readTime: string;
+  parts: { one: string; other: string };
+  maturity: Record<"seedling" | "growing" | "evergreen", string>;
+  /** A template using {name}: the line that credits the author in alt text. */
+  byline: string;
+  /** The path shown after the site name in each card kind's footer. */
+  sections: Record<"article" | "series" | "bit" | "pattern", string>;
+}
 
 export interface ShareCards {
   footer: string;
   default: Card;
   bit: Pick<Card, "kicker" | "subtitle">;
+  labels: ShareCardLabels;
+  /** A file under content/assets/share-icons/, drawn small on each series card. */
+  seriesIcon: string;
   pages: Record<string, Card>;
 }
 

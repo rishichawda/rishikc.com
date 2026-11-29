@@ -199,6 +199,35 @@ for (const page of pages) {
   }
 }
 
+// ── Internal links must resolve to a built page or file ──
+// Root-relative and same-origin absolute links only. A relative href is not checked: the only ones in dist
+// are code samples. A #fragment is dropped, so the page is checked and the anchor is not.
+const linkTargets = new Map();
+async function linkResolves(pathname) {
+  if (!linkTargets.has(pathname)) {
+    const base = join(dist, decodeURIComponent(pathname));
+    const candidates = pathname.endsWith('/') ? [join(base, 'index.html')] : [base, join(base, 'index.html'), `${base}.html`];
+    let found = false;
+    for (const candidate of candidates) if ((found = (await stat(candidate).catch(() => null))?.isFile() ?? false)) break;
+    linkTargets.set(pathname, found);
+  }
+  return linkTargets.get(pathname);
+}
+for (const page of pages) {
+  for (const tag of page.html.matchAll(/<a\s([^>]*)>/gi)) {
+    const href = attributes(tag[1]).href;
+    if (!href || !(href.startsWith('/') && !href.startsWith('//')) && !isSiteUrl(href)) continue;
+    let url;
+    try {
+      url = new URL(href, SITE);
+    } catch {
+      fail(page.path, `link with an invalid address ${href}`);
+      continue;
+    }
+    if (!(await linkResolves(url.pathname))) fail(page.path, `internal link to a page that is not built ${url.pathname}`);
+  }
+}
+
 // ── Photography stays under /_astro/photos/ and robots.txt keeps crawlers out of it ──
 const PHOTO_PATH = '/_astro/photos/';
 const repoRoot = fileURLToPath(new URL('../../', import.meta.url));
@@ -331,15 +360,15 @@ if (await exists(join(dist, 'llms-full.txt')) && shortName(await readFile(join(d
 
 // ── Titles: the brand suffix only on short hub pages; every other name and title is bare ──
 const BRAND = ' | Rishi Kumar Chawda';
-const HUBS = new Set(['/404', '/about/', '/articles/', '/articles/series/', '/bits/', '/career/', '/contact/', '/gallery/', '/license/', '/privacy/', '/projects/', '/reads/', '/search/']);
+const HUBS = new Set(['/404', '/about/', '/articles/', '/articles/series/', '/bits/', '/career/', '/colophon/', '/contact/', '/gallery/', '/library/', '/license/', '/patterns/', '/privacy/', '/projects/', '/reads/', '/search/']);
 for (const page of pages) {
   const suffixed = page.title.endsWith(BRAND);
   if (HUBS.has(page.path)) {
     if (!suffixed) fail(page.path, 'hub page title lacks the brand suffix');
-    if (page.title.length > 60) fail(page.path, `hub page title is ${page.title.length} characters`);
   } else if (suffixed) {
     fail(page.path, 'content page title carries the brand suffix');
   }
+  if (page.title.length > 60) fail(page.path, `title is over 60 characters (${page.title.length})`);
   for (const key of ['og:title', 'twitter:title']) {
     if (page.meta(key)?.includes(BRAND)) fail(page.path, `${key} carries the brand suffix`);
   }
@@ -599,7 +628,7 @@ for (const page of pages) {
 }
 const seriesPages = pages.filter((p) => p.path.startsWith('/articles/series/') && p.path !== '/articles/series/');
 for (const page of seriesPages) {
-  if (page.meta('og:image')?.includes('/og/')) fail(page.path, 'series page uses a card; it should use the hero of part 1');
+  if (!page.meta('og:image')?.includes('/og/series/')) fail(page.path, 'series page does not use its series card');
 }
 
 // ── A <time> element's visible date matches its datetime attribute (both read in UTC) ──

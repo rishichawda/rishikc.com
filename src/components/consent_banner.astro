@@ -1,0 +1,171 @@
+---
+// Asks once whether Google Analytics may run, and loads it only after a yes.
+// Without a measurement ID there is no analytics, so there is nothing to ask and nothing renders.
+// The choice itself is kept by utils/analyticsConsent.ts; the privacy page reuses the same buttons.
+import { getEntry } from "astro:content";
+
+interface Props {
+  measurementId?: string;
+}
+
+const { measurementId } = Astro.props;
+const copy = (await getEntry("consent", "banner"))?.data;
+---
+
+{
+  measurementId && copy && (
+    <div data-analytics data-ga-id={measurementId} data-status-granted={copy.statusGranted} data-status-denied={copy.statusDenied} data-status-unset={copy.statusUnset}>
+      <section class="consent" data-consent-banner aria-label={copy.regionLabel} hidden>
+        <p class="consent-text">
+          <span class="consent-title">{copy.title}</span> {copy.body}
+          <a class="consent-link" href={copy.privacyHref}>{copy.privacyLabel}</a>
+        </p>
+        <div class="consent-actions">
+          <button type="button" class="consent-button" data-consent-set="granted">{copy.grantLabel}</button>
+          <button type="button" class="consent-button" data-consent-set="denied">{copy.denyLabel}</button>
+        </div>
+      </section>
+    </div>
+  )
+}
+
+<style>
+  /* A small boxed card in the lower right corner. The two choices look the same: refusing is as easy as allowing. */
+  .consent {
+    position: fixed;
+    right: 16px;
+    bottom: 16px;
+    z-index: 60;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    width: min(360px, calc(100vw - 2 * var(--page-gutter)));
+    padding: 12px 14px;
+    border: 2px solid var(--color-text);
+    background: var(--color-bg);
+    color: var(--color-text);
+  }
+  .consent[hidden] {
+    display: none;
+  }
+  .consent-text {
+    margin: 0;
+    font-size: 14px;
+    line-height: 1.4;
+  }
+  .consent-title {
+    font-weight: 800;
+  }
+  .consent-link {
+    margin-left: 4px;
+    color: inherit;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+  .consent-actions {
+    display: flex;
+    gap: 8px;
+  }
+  .consent-button {
+    min-height: 40px;
+    padding: 6px 12px;
+    border: 2px solid var(--color-text);
+    background: transparent;
+    color: var(--color-text);
+    font-family: var(--font-mono);
+    font-size: 12px;
+    cursor: pointer;
+  }
+  .consent-button:hover {
+    background: var(--color-text);
+    color: var(--color-bg);
+  }
+</style>
+
+<script>
+  import { readConsent, writeConsent, type Consent } from '../utils/analyticsConsent';
+
+  const store = (): Storage | null => {
+    try {
+      return window.localStorage;
+    } catch {
+      return null;
+    }
+  };
+
+  const root = () => document.querySelector<HTMLElement>('[data-analytics]');
+
+  // GA4 runs in Partytown's worker, as it did before consent existed. The scripts are added only after a yes, and
+  // `ptupdate` tells Partytown to pick up scripts added after page load.
+  function loadAnalytics(id: string) {
+    const w = window as unknown as Record<string, unknown>;
+    w[`ga-disable-${id}`] = false;
+    if (w['__analyticsLoaded']) return;
+    w['__analyticsLoaded'] = true;
+    const loader = document.createElement('script');
+    loader.type = 'text/partytown';
+    loader.src = `https://www.googletagmanager.com/gtag/js?id=${id}`;
+    const config = document.createElement('script');
+    config.type = 'text/partytown';
+    config.textContent = `window.dataLayer = window.dataLayer || []; function gtag() { dataLayer.push(arguments); } gtag('js', new Date()); gtag('config', ${JSON.stringify(id)});`;
+    document.head.append(loader, config);
+    window.dispatchEvent(new CustomEvent('ptupdate'));
+  }
+
+  // Withdrawing consent stops further hits for this page and removes the cookies GA4 set (`_ga` and `_ga_<container-id>`).
+  function stopAnalytics(id: string) {
+    (window as unknown as Record<string, unknown>)[`ga-disable-${id}`] = true;
+    const host = window.location.hostname;
+    const parts = host.split('.');
+    const domains = ['', host, `.${host}`, ...(parts.length > 2 ? [`.${parts.slice(-2).join('.')}`] : [])];
+    document.cookie.split(';').forEach((entry) => {
+      const name = entry.split('=')[0].trim();
+      if (name !== '_ga' && !name.startsWith('_ga_')) return;
+      domains.forEach((domain) => {
+        document.cookie = `${name}=; expires=Thu, 01 Jan 1970 00:00:00 GMT; path=/${domain ? `; domain=${domain}` : ''}`;
+      });
+    });
+  }
+
+  function showStatus(choice: Consent | null) {
+    const box = root();
+    if (!box) return;
+    const text = choice === 'granted' ? box.dataset.statusGranted : choice === 'denied' ? box.dataset.statusDenied : box.dataset.statusUnset;
+    document.querySelectorAll<HTMLElement>('[data-consent-status]').forEach((el) => (el.textContent = text ?? ''));
+  }
+
+  function apply(choice: Consent | null) {
+    const box = root();
+    const id = box?.dataset.gaId;
+    if (!box || !id) return;
+    const banner = box.querySelector<HTMLElement>('[data-consent-banner]');
+    if (banner) banner.hidden = choice !== null;
+    if (choice === 'granted') loadAnalytics(id);
+    // No choice counts as off: cookies set before this banner existed are removed too.
+    if (choice !== 'granted') stopAnalytics(id);
+    showStatus(choice);
+  }
+
+  function init() {
+    apply(readConsent(store()));
+  }
+
+  let listening = false;
+  function listen() {
+    if (listening) return;
+    listening = true;
+    document.addEventListener('click', (event) => {
+      const button = (event.target as HTMLElement | null)?.closest<HTMLElement>('[data-consent-set]');
+      if (!button) return;
+      const choice = button.dataset.consentSet as Consent;
+      const wasLoaded = Boolean((window as unknown as Record<string, unknown>)['__analyticsLoaded']);
+      writeConsent(store(), choice);
+      apply(choice);
+      // GA4 runs in Partytown's worker, out of reach of a flag set here. A reload is what actually stops it.
+      if (choice === 'denied' && wasLoaded) window.location.reload();
+    });
+  }
+
+  listen();
+  document.addEventListener('astro:page-load', init);
+</script>

@@ -1,0 +1,264 @@
+---
+import { getCollection, getEntry } from "astro:content";
+import BaseLayout from "../layouts/base_layout.astro";
+import { AUTHOR_NAME, buildWebPageEntity } from "../utils/jsonLd";
+
+const page_info = {
+    title: "Colophon: How This Site Is Made",
+    brandSuffix: true,
+    description: `The stack, the type and the hosting behind this site by ${AUTHOR_NAME}, and what changed lately.`,
+    keywords: "colophon, site stack, Astro, Tailwind, how this site is built",
+};
+
+const copy = (await getEntry("pageCopy", "colophon"))?.data;
+const facts = (await getCollection("colophonFacts")).map((fact) => fact.data).sort((a, b) => a.order - b.order);
+const changes = (await getCollection("changelog"))
+    .map((change) => change.data)
+    .sort((a, b) => b.date.getTime() - a.date.getTime());
+const day = (date: Date) => date.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" });
+
+const pageUrl = new URL(Astro.url.pathname, Astro.site || "https://rishikc.com").toString();
+const pageSchemaEntities = [
+    buildWebPageEntity({
+        url: pageUrl,
+        name: `Colophon of ${AUTHOR_NAME}`,
+        description: page_info.description,
+    }),
+];
+---
+
+<BaseLayout page_info={page_info} activeRoute="/colophon/" pageSchemaEntities={pageSchemaEntities}>
+    <div class="colophon">
+        <header class="page-header">
+            <h1 class="page-title">Colophon</h1>
+            {copy && <p class="page-subtitle">{copy.intro}</p>}
+        </header>
+
+        <section aria-labelledby="stack-title">
+            <h2 id="stack-title" class="sr-only">Stack</h2>
+            <dl class="facts">
+                {facts.map((fact) => (
+                    <div class="fact">
+                        <dt>{fact.label}</dt>
+                        <dd>{fact.href ? <a href={fact.href} target="_blank" rel="noopener noreferrer">{fact.value}<span class="sr-only"> (opens in a new tab)</span></a> : fact.value}</dd>
+                    </div>
+                ))}
+            </dl>
+        </section>
+
+        {copy?.heading && copy.body && (
+            <section class="writeup" aria-labelledby="writeup-title">
+                <h2 id="writeup-title" class="section-title">{copy.heading}</h2>
+                <div class="writeup-body" data-colophon-writeup>
+                    {copy.body.map((paragraph) => <p>{paragraph}</p>)}
+                </div>
+            </section>
+        )}
+
+        <section class="changes" aria-labelledby="changes-title">
+            <div class="section-head"><h2 id="changes-title" class="section-title">Changelog</h2>{copy?.note && <p class="section-note">{copy.note}</p>}</div>
+            {changes.length > 0 ? (
+                <ul class="log" data-changelog>
+                    {changes.map((change) => (
+                        <li class="entry">
+                            <span class="entry-version">{change.version}</span>
+                            <time class="entry-date" datetime={change.date.toISOString().slice(0, 10)}>{day(change.date)}</time>
+                            <p class="entry-summary">{change.summary}</p>
+                        </li>
+                    ))}
+                </ul>
+            ) : (
+                <p class="empty" data-changelog-empty>No entries yet. Notable changes to the site will be listed here, newest first.</p>
+            )}
+        </section>
+    </div>
+</BaseLayout>
+
+<style>
+    .colophon {
+        max-width: var(--max-content);
+        margin: 0 auto;
+        padding: 0 var(--page-gutter) var(--space-12);
+    }
+    .page-header {
+        padding: 56px 0 28px;
+    }
+    .page-title {
+        margin: 0;
+        font-size: clamp(48px, 8vw, 112px);
+        font-weight: 800;
+        line-height: 0.95;
+        letter-spacing: -0.045em;
+    }
+    .page-subtitle {
+        max-width: 58ch;
+        margin: 20px 0 0;
+        font-size: 19px;
+        line-height: 1.5;
+        color: var(--color-text-secondary);
+    }
+    .section-head {
+    }
+    .section-title {
+        margin: 0;
+        font-size: clamp(28px, 4vw, 44px);
+        font-weight: 800;
+        letter-spacing: -0.03em;
+    }
+    .facts {
+        margin: 0;
+    }
+    .fact {
+        display: grid;
+        grid-template-columns: 200px minmax(0, 1fr);
+        gap: 4px 24px;
+        padding: 16px 0;
+        border-bottom: 1px solid var(--color-border);
+    }
+    .fact dt {
+        font-family: var(--font-mono);
+        font-size: 12px;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        color: var(--color-text-tertiary);
+    }
+    .fact dd {
+        margin: 0;
+        font-size: 19px;
+        font-weight: 600;
+    }
+    .fact dd a {
+        color: inherit;
+        text-decoration: underline;
+        text-decoration-color: var(--color-accent);
+        text-decoration-thickness: 3px;
+        text-underline-offset: 5px;
+    }
+    .changes {
+        padding-top: 56px;
+    }
+    .log {
+        margin: 0;
+        padding: 0;
+        list-style: none;
+    }
+    .entry {
+        display: grid;
+        grid-template-columns: 120px 140px minmax(0, 1fr);
+        gap: 4px 24px;
+        padding: 16px 0;
+        border-bottom: 1px solid var(--color-border);
+    }
+    .entry-version,
+    .entry-date {
+        font-family: var(--font-mono);
+        font-size: 13px;
+    }
+    .entry-date {
+        color: var(--color-text-tertiary);
+    }
+    .entry-summary {
+        margin: 0;
+    }
+    .empty {
+        max-width: 62ch;
+        margin: 24px 0 0;
+        padding: 24px;
+        border: 2px dashed var(--color-border-strong);
+        font-family: var(--font-mono);
+        font-size: 14px;
+        color: var(--color-text-secondary);
+    }
+    @media (max-width: 720px) {
+        .fact,
+        .entry {
+            grid-template-columns: minmax(0, 1fr);
+        }
+    }
+
+    /* Canvas layout: title with intro at its right, facts as a three-column grid, each fact under its own rule. */
+    .page-header {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 16px 48px;
+        align-items: flex-end;
+        justify-content: space-between;
+        padding: 72px 0 40px;
+    }
+    .page-title {
+        font-size: clamp(56px, 9vw, 122px);
+    }
+    .page-subtitle {
+        flex: 0 1 460px;
+        margin: 0;
+        font-size: 20px;
+    }
+    .colophon section {
+        padding: 28px 0 56px;
+        border-top: 2px solid var(--color-text);
+    }
+    .facts {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr));
+        gap: 28px 48px;
+    }
+    .fact {
+        display: block;
+        padding: 22px 0 0;
+        border-top: 1px solid var(--color-text);
+        border-bottom: 0;
+    }
+    .fact dt {
+        margin-bottom: 6px;
+        font-size: 11px;
+        color: var(--color-text-secondary);
+    }
+    .fact dd {
+        font-size: 24px;
+        font-weight: 600;
+        line-height: 1.2;
+        letter-spacing: -0.01em;
+        overflow-wrap: anywhere;
+    }
+    .fact dd a {
+        text-decoration-thickness: 2px;
+    }
+    .section-head {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px 24px;
+        align-items: baseline;
+        justify-content: space-between;
+    }
+    .section-note {
+        margin: 0;
+        font-family: var(--font-mono);
+        font-size: 13px;
+        color: var(--color-text-secondary);
+    }
+    .writeup-body {
+        max-width: 640px;
+        margin-top: 24px;
+        font-size: 20px;
+        line-height: 1.55;
+    }
+    .writeup-body p {
+        margin: 0 0 18px;
+    }
+    .log {
+        margin-top: 24px;
+        border-top: 1px solid var(--color-text);
+        border-bottom: 1px solid var(--color-text);
+    }
+    .entry {
+        padding: 14px 0;
+        border-bottom: 0;
+    }
+    .entry + .entry {
+        border-top: 1px solid var(--color-border-strong);
+    }
+    .entry-version,
+    .entry-date {
+        color: var(--color-text-secondary);
+    }
+</style>

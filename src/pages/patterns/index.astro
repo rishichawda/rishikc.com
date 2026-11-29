@@ -1,0 +1,58 @@
+---
+import Catalogue from "../../components/patterns/catalogue.astro";
+import BaseLayout from "../../layouts/base_layout.astro";
+import { AUTHOR_NAME, buildWebPageEntity } from "../../utils/jsonLd";
+
+const page_info = {
+    title: "Patterns: Recurring Shapes",
+    brandSuffix: true,
+    description: `Recurring shapes ${AUTHOR_NAME} keeps noticing in UI, engineering, photography, science, mathematics and the real world.`,
+    keywords: "patterns, design patterns, engineering, photography, science, mathematics",
+};
+
+const pageUrl = new URL(Astro.url.pathname, Astro.site || "https://rishikc.com").toString();
+const pageSchemaEntities = [
+    buildWebPageEntity({
+        type: "CollectionPage",
+        url: pageUrl,
+        name: `Patterns by ${AUTHOR_NAME}`,
+        description: page_info.description,
+    }),
+];
+---
+
+<BaseLayout page_info={page_info} activeRoute="/projects/" pageSchemaEntities={pageSchemaEntities}>
+    <div class="patterns">
+        <header class="page-header">
+            <h1 class="page-title">Patterns</h1>
+            <p class="page-subtitle">A catalogue of recurring shapes: in interfaces and in engineering, and in photography, science, mathematics and the world outside.</p>
+        </header>
+
+        <Catalogue />
+    </div>
+</BaseLayout>
+
+<style>
+    .patterns {
+        max-width: var(--max-content);
+        margin: 0 auto;
+        padding: 0 var(--page-gutter) var(--space-12);
+    }
+    .page-header {
+        padding: 56px 0 28px;
+    }
+    .page-title {
+        margin: 0;
+        font-size: clamp(48px, 8vw, 112px);
+        font-weight: 800;
+        line-height: 0.95;
+        letter-spacing: -0.045em;
+    }
+    .page-subtitle {
+        max-width: 60ch;
+        margin: 20px 0 0;
+        font-size: 19px;
+        line-height: 1.5;
+        color: var(--color-text-secondary);
+    }
+</style>

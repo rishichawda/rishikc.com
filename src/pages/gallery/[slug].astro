@@ -9,8 +9,7 @@ import { previewImage } from "../../utils/shareImage";
 import { ROBOTS } from "../../utils/topics";
 import Lightbox from "../../components/gallery/lightbox.astro";
 import Breadcrumbs from "../../components/common/breadcrumbs.astro";
-import masonry from "masonry-layout/dist/masonry.pkgd.min?url";
-import imagesloaded from "imagesloaded/imagesloaded.pkgd.min?url";
+import { frameName } from "../../utils/frameName";
 
 interface Social {
   platform: string;
@@ -113,339 +112,234 @@ const pageSchemaEntities = [
 ---
 
 <BaseLayout page_info={page_info} pageSchemaEntities={pageSchemaEntities}>
+  <div class="folder-page">
+    <Breadcrumbs items={[
+      { label: "Darkroom", href: "/gallery/" },
+      { label: title },
+    ]} />
 
-  <div class="gallery-page min-h-screen">
-    <div class="page-container">
-      <Breadcrumbs items={[
-        { label: "Gallery", href: "/gallery/" },
-        { label: title },
-      ]} />
-
-      <div class="page-header">
-        <h1
-          class="page-title"
-          transition:name={`${gallery.id}-title`}
-        >
-          {title}
-        </h1>
-        <p
-          class="page-subtitle"
-          transition:name={`${gallery.id}-description`}
-        >
-          {description}
+    <header class="page-header">
+      <h1 class="page-title" transition:name={`${gallery.id}-title`}>{title}</h1>
+      <div class="page-intro">
+        <p class="page-subtitle" transition:name={`${gallery.id}-description`}>{description}</p>
+        <p class="page-facts">
+          {images.length} frames{gallery.data.date ? ` · ${gallery.data.date.getUTCFullYear()}` : ""}{tags && tags.length > 0 ? ` · ${tags.join(" · ")}` : ""}
         </p>
-        {tags && tags.length > 0 && (
-          <div class="tag-list">
-            {tags.map((tag) => (
-              <span
-                class="tag-pill"
-                transition:name={`${gallery.id}-${tag}`}
-              >
-                {tag}
-              </span>
-            ))}
-          </div>
-        )}
       </div>
+    </header>
 
-      <!-- Masonry Grid -->
-      <div id="masonry-grid" class="masonry-grid">
+    <section class="browser" aria-label={`Photographs in ${title}`}>
+      <div class="pathbar">
+        <p class="path">~/darkroom/{gallery.data.directory}/</p>
+        <p class="path-meta">{images.length} items · open a frame for full size</p>
+      </div>
+      <div class="sheet" data-contact-sheet>
         {images.map((image, index) => (
           <button
             type="button"
-            class="grid-item group lightbox-trigger"
+            class="frame lightbox-trigger"
+            data-frame
             data-cursor="image"
             data-caption={image.caption || ""}
-            data-camera={image.camera || ""}
+            data-camera={image.camera || gallery.data.camera || ""}
             data-lens={image.lens || ""}
-            data-settings={image.settings || ""}
-            data-location={image.location || ""}
-            aria-label={`View full size: ${image.alt || image.caption || `photo ${index + 1}`}`}
+            data-settings={image.settings || gallery.data.settings || ""}
+            data-location={image.location || gallery.data.location || ""}
+            data-date={image.date ? image.date.toISOString().slice(0, 10) : ""}
+            data-folder={gallery.data.directory}
+            data-name={frameName(image.src.src) ?? `frame-${index + 1}`}
+            data-credit={image.credit || ""}
+            aria-label={`${String(index + 1).padStart(2, "0")} ${frameName(image.src.src) ?? `frame-${index + 1}`}. View full size: ${image.alt || image.caption || `photo ${index + 1}`}`}
           >
-            <Image
-              src={image.src}
-              alt=""
-              role="presentation"
-              class="grid-image"
-              widths={[400, 800, 1200]}
-              sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
-              loading={index < 3 ? "eager" : "lazy"}
-            />
-            {image.caption && (
-              <div class="caption-overlay">
-                <p class="caption-text">{image.caption}</p>
-              </div>
-            )}
+            <span class="frame-box">
+              <Image
+                src={image.src}
+                alt=""
+                role="presentation"
+                class="frame-image"
+                widths={[400, 800]}
+                sizes="(max-width: 640px) 50vw, (max-width: 900px) 33vw, 280px"
+                loading={index < 4 ? "eager" : "lazy"}
+              />
+            </span>
+            <span class="frame-meta">
+              <span class="frame-number" data-frame-number>{String(index + 1).padStart(2, "0")}</span>
+              <span class="frame-name" data-frame-name>{frameName(image.src.src) ?? `frame-${index + 1}`}</span>
+            </span>
           </button>
         ))}
       </div>
+      <p class="status">All photographs © {profile.name}. All rights reserved.</p>
+    </section>
 
-      <p class="copyright-text">
-        All photographs displayed in this gallery are the intellectual property
-        of {profile.name}. Any reproduction, distribution, or use of these
-        images, in whole or in part, without explicit written permission from
-        the copyright holder is strictly prohibited.
-      </p>
-    </div>
+    <p class="copyright-text">
+      All photographs displayed in this gallery are the intellectual property
+      of {profile.name}. Any reproduction, distribution, or use of these
+      images, in whole or in part, without explicit written permission from
+      the copyright holder is strictly prohibited.
+    </p>
   </div>
 
   <Lightbox />
-
-  <script src={masonry} is:inline></script>
-  <script src={imagesloaded} is:inline></script>
-
-  <script is:inline>
-    document.addEventListener("astro:page-load", () => {
-      const grid = document.querySelector("#masonry-grid");
-      if (grid) {
-        const imgLoad = imagesLoaded(grid);
-
-        imgLoad.on("always", function () {
-          const msnry = new Masonry(grid, {
-            itemSelector: ".grid-item",
-            columnWidth: ".grid-item",
-            percentPosition: true,
-            gutter: 16,
-          });
-
-          window.addEventListener("resize", () => {
-            let newGutter = 16;
-            if (window.innerWidth >= 640) {
-              newGutter = 24;
-            }
-            msnry.options.gutter = newGutter;
-            msnry.layout();
-          });
-
-          setTimeout(() => msnry.layout(), 100);
-        });
-      }
-    });
-  </script>
 </BaseLayout>
 
 <style>
-  .page-container {
+  .folder-page {
     max-width: var(--max-content);
     margin: 0 auto;
-    padding: var(--space-16) var(--space-4) var(--space-12);
+    padding: 0 var(--page-gutter) var(--space-12);
   }
-
-  @media (min-width: 640px) {
-    .page-container {
-      padding: var(--space-20) var(--space-6) var(--space-16);
-    }
+  .folder-page :global(.breadcrumbs) {
+    padding: 0;
+    margin-top: var(--space-6);
   }
-
-  /* ─── Back Link ─── */
-  .back-link {
-    display: inline-flex;
-    align-items: center;
-    padding: var(--space-2) var(--space-5);
-    background: var(--color-surface);
-    border: 1px solid var(--color-border);
-    border-radius: var(--radius-full);
-    color: var(--color-text-secondary);
-    font-family: var(--font-ui);
-    font-size: var(--text-body-sm);
-    font-weight: 500;
-    transition: all var(--duration-normal) ease;
-    margin-bottom: var(--space-12);
-  }
-
-  @media (min-width: 640px) {
-    .back-link {
-      margin-bottom: var(--space-16);
-    }
-  }
-
-  .back-link:hover {
-    color: var(--color-brand);
-    border-color: var(--color-brand-light);
-    box-shadow: var(--shadow-subtle);
-  }
-
-  .back-arrow {
-    width: 16px;
-    height: 16px;
-    margin-right: var(--space-2);
-    transition: transform var(--duration-normal) ease;
-  }
-
-  .back-link:hover .back-arrow {
-    transform: translateX(-2px);
-  }
-
-  /* ─── Page Header ─── */
   .page-header {
-    max-width: 768px;
-    margin: 0 auto var(--space-16);
-    text-align: center;
-  }
-
-  @media (min-width: 640px) {
-    .page-header {
-      margin-bottom: var(--space-20);
-    }
-  }
-
-  .page-title {
-    font-family: var(--font-display);
-    font-size: var(--text-display);
-    font-weight: 700;
-    color: var(--color-text);
-    letter-spacing: -0.025em;
-    line-height: 1.1;
-    margin-bottom: var(--space-6);
-  }
-
-  @media (min-width: 640px) {
-    .page-title {
-      margin-bottom: var(--space-8);
-    }
-  }
-
-  .page-subtitle {
-    color: var(--color-text-secondary);
-    font-size: var(--text-body-lg);
-    line-height: 1.6;
-    font-weight: 300;
-    max-width: 640px;
-    margin: 0 auto;
-  }
-
-  .tag-list {
     display: flex;
     flex-wrap: wrap;
-    gap: var(--space-2);
-    justify-content: center;
-    margin-top: var(--space-8);
+    gap: 16px 48px;
+    align-items: flex-end;
+    justify-content: space-between;
+    padding: 28px 0 40px;
   }
-
-  @media (min-width: 640px) {
-    .tag-list {
-      gap: var(--space-3);
-      margin-top: var(--space-10);
-    }
-  }
-
-  .tag-pill {
-    font-size: var(--text-caption);
-    background: var(--color-brand-lighter);
-    color: var(--color-brand-darker);
-    padding: var(--space-2) var(--space-5);
-    border-radius: var(--radius-full);
-    letter-spacing: 0.05em;
-    text-transform: uppercase;
-    font-weight: 500;
-    transition: background var(--duration-normal) ease;
-  }
-
-  .tag-pill:hover {
-    background: var(--color-brand-light);
-  }
-
-  /* ─── Masonry Grid ─── */
-  .masonry-grid {
-    position: relative;
+  .page-title {
     margin: 0;
-    padding: var(--space-4) 0;
+    max-width: 8em;
+    font-size: clamp(48px, 8vw, 104px);
+    font-weight: 800;
+    line-height: 0.95;
+    letter-spacing: -0.045em;
+    overflow-wrap: anywhere;
+  }
+  .page-intro {
+    flex: 0 1 440px;
+  }
+  .page-subtitle {
+    margin: 0;
+    font-size: 20px;
+    line-height: 1.5;
+    color: var(--color-text-secondary);
+  }
+  .page-facts {
+    margin: 16px 0 0;
+    font-family: var(--font-mono);
+    font-size: 12px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--color-text-secondary);
   }
 
-  .grid-item {
-    width: 100%;
-    margin-bottom: 1rem;
-    position: relative;
-    aspect-ratio: auto;
-    overflow: hidden;
-    border-radius: var(--radius-md);
-    box-shadow: var(--shadow-subtle);
-    transition: box-shadow var(--duration-normal) ease;
-    cursor: pointer;
-    border: none;
-    padding: 0;
+  /* The folder as a boxed window: path bar, a four-column contact sheet, a status bar. */
+  .browser {
+    border: 2px solid var(--color-text);
+  }
+  .pathbar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 24px;
+    justify-content: space-between;
+    padding: 12px 18px;
+    border-bottom: 2px solid var(--color-text);
+    font-family: var(--font-mono);
+    font-size: 13px;
+  }
+  .path,
+  .path-meta {
+    margin: 0;
+  }
+  .path-meta {
+    color: var(--color-text-secondary);
+  }
+  .sheet {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  .frame {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding: 14px;
+    border: 0;
+    border-right: 1px solid var(--color-border-strong);
+    border-bottom: 1px solid var(--color-border-strong);
     background: transparent;
-    display: block;
+    color: var(--color-text);
     text-align: left;
+    cursor: pointer;
   }
-
-  .grid-item:hover {
-    box-shadow: var(--shadow-elevated);
+  .frame:nth-child(4n) {
+    border-right: 0;
   }
-
-  .grid-item:focus-visible {
-    outline: 2px solid var(--color-brand);
-    outline-offset: 2px;
+  .frame:hover,
+  .frame:focus-visible {
+    background: var(--color-text);
+    color: var(--color-bg);
   }
-
-  @media (min-width: 640px) {
-    .grid-item {
-      width: calc(50% - 12px);
-      margin-bottom: 1.5rem;
-    }
+  .frame-box {
+    display: block;
+    aspect-ratio: 4 / 3;
+    overflow: hidden;
+    background: #070908;
   }
-
-  @media (min-width: 1024px) {
-    .grid-item {
-      width: calc(33.333% - 16px);
-      margin-bottom: 1.5rem;
-    }
-  }
-
-  .grid-image {
+  /* A contact sheet shows each frame whole: the photograph keeps its own shape inside an even cell. */
+  .frame-image {
+    display: block;
     width: 100%;
     height: 100%;
-    object-fit: cover;
-    transition: transform var(--duration-slow) ease;
+    object-fit: contain;
   }
-
-  .grid-item:hover .grid-image {
-    transform: scale(1.05);
+  .frame-meta {
+    display: flex;
+    gap: 10px;
+    justify-content: space-between;
+    font-family: var(--font-mono);
+    font-size: 11px;
   }
-
-  /* ─── Caption Overlay ─── */
-  .caption-overlay {
-    position: absolute;
-    bottom: 0;
-    left: 0;
-    right: 0;
-    background: linear-gradient(to top, rgba(0, 0, 0, 0.7) 0%, transparent 100%);
-    padding: var(--space-8) var(--space-4) var(--space-4);
-    opacity: 0;
-    transform: translateY(4px);
-    transition:
-      opacity var(--duration-normal) ease,
-      transform var(--duration-normal) ease;
-    pointer-events: none;
+  .frame-number {
+    flex: none;
+    letter-spacing: 0.08em;
   }
-
-  .grid-item:hover .caption-overlay,
-  .grid-item:focus-visible .caption-overlay {
-    opacity: 1;
-    transform: translateY(0);
+  .frame-name {
+    min-width: 0;
+    overflow-wrap: anywhere;
+    text-align: right;
+    opacity: 0.85;
   }
-
-  .caption-text {
-    color: rgba(255, 255, 255, 0.9);
-    font-size: var(--text-body-sm);
-    font-weight: 300;
-    line-height: 1.4;
+  .status {
     margin: 0;
+    padding: 14px 18px;
+    background: var(--color-text);
+    color: var(--color-bg);
+    font-family: var(--font-mono);
+    font-size: 13px;
   }
-
-  /* ─── Copyright ─── */
   .copyright-text {
-    text-align: center;
-    font-size: var(--text-caption);
-    color: var(--color-text-muted);
-    margin-top: var(--space-12);
-    font-weight: 300;
+    max-width: 90ch;
+    margin: 32px 0 0;
+    font-family: var(--font-mono);
+    font-size: 12px;
+    line-height: 1.6;
+    color: var(--color-text-secondary);
   }
-
-  @media (min-width: 640px) {
-    .copyright-text {
-      font-size: var(--text-body-sm);
-      margin-top: var(--space-16);
+  @media (max-width: 1000px) {
+    .sheet {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+    .frame:nth-child(4n) {
+      border-right: 1px solid var(--color-border-strong);
+    }
+    .frame:nth-child(3n) {
+      border-right: 0;
+    }
+  }
+  @media (max-width: 640px) {
+    .sheet {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .frame:nth-child(3n) {
+      border-right: 1px solid var(--color-border-strong);
+    }
+    .frame:nth-child(2n) {
+      border-right: 0;
     }
   }
 </style>

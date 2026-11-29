@@ -1,0 +1,1227 @@
+{
+ "note": "Labelled queries for the relevance-ranking work. relevant lists record ids: the page path for essays, notes, links, patterns and photo collections; book:<title>; quote:<first 60 characters>. legacyPass is true when the search of 2026-11-28 had a relevant record in its top 3. Labels are the assistant's reading of titles, tags and descriptions; body queries are words found in one essay body and in no metadata. In the repository copy (.github/scripts/search-queries.json) the negative queries kubernetes and blockchain are replaced by words no content holds, because a pattern body mentions both. The series query was added when the essay archive search moved to the engine: the archive has always searched series names, so the index must too.",
+ "queries": [
+  {
+   "group": "title",
+   "query": "redux toolkit",
+   "relevant": [
+    "/articles/modern-redux-toolkit-rtk-query-2025/"
+   ],
+   "legacyPass": true
+  },
+  {
+   "group": "title",
+   "query": "service worker",
+   "relevant": [
+    "/articles/service-worker-caching-strategies-offline-patterns/",
+    "/bits/dont-version-the-service-worker-url/"
+   ],
+   "legacyPass": true
+  },
+  {
+   "group": "title",
+   "query": "web forms",
+   "relevant": [
+    "/articles/accessible-web-forms/",
+    "/articles/stopped-bot-emails-with-a-multi-step-contact-form/"
+   ],
+   "legacyPass": true
+  },
+  {
+   "group": "title",
+   "query": "declaration merging",
+   "relevant": [
+    "/articles/typescript-declaration-merging-module-augmentation/"
+   ],
+   "legacyPass": true
+  },
+  {
+   "group": "title",
+   "query": "type guards",
+   "relevant": [
+    "/articles/typescript-type-guards-narrowing/"
+   ],
+   "legacyPass": true
+  },
+  {
+   "group": "title",
+   "query": "strict mode",
+   "relevant": [
+    "/articles/typescript-strict-mode-best-practices/"
+   ],
+   "legacyPass": true
+  },
+  {
+   "group": "title",
+   "query": "utility types",
+   "relevant": [
+    "/articles/typescript-utility-types-advanced-patterns/"
+   ],
+   "legacyPass": true
+  },
+  {
+   "group": "title",
+   "query": "image optimization",
+   "relevant": [
+    "/articles/image-optimization-responsive-nextgen-webp-avif-automation/"
+   ],
+   "legacyPass": true
+  },
+  {
+   "group": "title",
+   "query": "core web vitals",
+   "relevant": [
+    "/articles/advanced-core-web-vitals-optimization/",
+    "/articles/core-web-vitals-2026-optimization-quick-wins/",
+    "/articles/core-web-vitals-guide-2026-lcp-inp-cls/",
+    "/articles/core-web-vitals-optimization-strategies/",
+    "/articles/core-web-vitals-seo-impact-ranking-factors/"
+   ],
+   "legacyPass": true
+  },
+  {
+   "group": "title",
+   "query": "lighthouse",
+   "relevant": [
+    "/articles/automate-lighthouse-audits-progressive-web-app/",
+    "/articles/automated-performance-testing-lighthouse-ci-github-actions-rum/"
+   ],
+   "legacyPass": true
+  },
+  {
+   "group": "title",
+   "query": "json-ld",
+   "relevant": [
+    "/articles/json-ld-structured-data-web-development/",
+    "/articles/structured-data-formats-compared-microdata-jsonld-rdfa-2026/"
+   ],
+   "legacyPass": true
+  },
+  {
+   "group": "title",
+   "query": "microdata",
+   "relevant": [
+    "/articles/microformats-microdata-structured-data-web-development/",
+    "/articles/structured-data-formats-compared-microdata-jsonld-rdfa-2026/"
+   ],
+   "legacyPass": true
+  },
+  {
+   "group": "title",
+   "query": "link juice",
+   "relevant": [
+    "/articles/link-juice-nofollow-noreferrer-link-balancing/"
+   ],
+   "legacyPass": true
+  },
+  {
+   "group": "title",
+   "query": "seo checklist",
+   "relevant": [
+    "/articles/ultimate-web-developer-seo-check-list/"
+   ],
+   "legacyPass": true
+  },
+  {
+   "group": "title",
+   "query": "apk size",
+   "relevant": [
+    "/articles/shrink-react-native-application-build-size-android/"
+   ],
+   "legacyPass": true
+  },
+  {
+   "group": "title",
+   "query": "android emulator",
+   "relevant": [
+    "/articles/native-app-emulator-android-mac-linux-ios-install-command-line/"
+   ],
+   "legacyPass": true
+  },
+  {
+   "group": "title",
+   "query": "mcp",
+   "relevant": [
+    "/articles/do-you-need-an-mcp-server-or-just-an-api/",
+    "/bits/mcp-server-is-just-an-api-with-better-manners/"
+   ],
+   "legacyPass": true
+  },
+  {
+   "group": "title",
+   "query": "dbscan",
+   "relevant": [
+    "/bits/photo-organiser-auto-cluster-dbscan/"
+   ],
+   "legacyPass": true
+  },
+  {
+   "group": "title",
+   "query": "isbn",
+   "relevant": [
+    "/patterns/what-an-isbn-check-digit-catches-and-the-swaps-it-misses/"
+   ],
+   "legacyPass": true
+  },
+  {
+   "group": "title",
+   "query": "birthday problem",
+   "relevant": [
+    "/patterns/collisions-arrive-long-before-the-boxes-are-full/"
+   ],
+   "legacyPass": true
+  },
+  {
+   "group": "title",
+   "query": "pigeonhole",
+   "relevant": [
+    "/patterns/more-things-than-boxes-means-a-shared-box/"
+   ],
+   "legacyPass": true
+  },
+  {
+   "group": "title",
+   "query": "time zones",
+   "relevant": [
+    "/patterns/the-railways-switched-clocks-and-some-towns-kept-theirs/"
+   ],
+   "legacyPass": true
+  },
+  {
+   "group": "title",
+   "query": "empty state",
+   "relevant": [
+    "/patterns/an-empty-state-says-what-will-arrive/"
+   ],
+   "legacyPass": true
+  },
+  {
+   "group": "title",
+   "query": "littles law",
+   "relevant": [
+    "/patterns/average-wait-is-queue-length-over-arrival-rate/"
+   ],
+   "legacyPass": true
+  },
+  {
+   "group": "concept",
+   "query": "accessibility testing",
+   "relevant": [
+    "/articles/accessibility-testing-ci-integration/",
+    "/articles/accessible-web-forms/",
+    "/articles/web-accessibility-developer-guide/"
+   ],
+   "legacyPass": true
+  },
+  {
+   "group": "concept",
+   "query": "offline",
+   "relevant": [
+    "/articles/advanced-pwa-features-offline-push-background-sync/",
+    "/articles/service-worker-caching-strategies-offline-patterns/",
+    "/bits/dont-version-the-service-worker-url/"
+   ],
+   "legacyPass": true
+  },
+  {
+   "group": "concept",
+   "query": "security",
+   "relevant": [
+    "/articles/do-you-need-an-mcp-server-or-just-an-api/",
+    "/articles/encrypt-persisted-data-react-native-mobile-application/",
+    "/bits/devsecops-delivery-discipline-not-tool-stack/",
+    "/bits/ncsc-vulnerability-patch-wave/",
+    "/bits/permission-checks-ai-code-lies-best/",
+    "/bits/pin-github-actions-to-commit-sha/",
+    "/patterns/the-check-that-ties-caller-to-object/"
+   ],
+   "legacyPass": true
+  },
+  {
+   "group": "concept",
+   "query": "supply chain",
+   "relevant": [
+    "/bits/pin-github-actions-to-commit-sha/",
+    "/patterns/pin-the-name-that-cannot-move/"
+   ],
+   "legacyPass": true
+  },
+  {
+   "group": "concept",
+   "query": "react native",
+   "relevant": [
+    "/articles/encrypt-persisted-data-react-native-mobile-application/",
+    "/articles/native-app-emulator-android-mac-linux-ios-install-command-line/",
+    "/articles/shrink-react-native-application-build-size-android/"
+   ],
+   "legacyPass": true
+  },
+  {
+   "group": "concept",
+   "query": "photography",
+   "relevant": [
+    "/articles/camera-care-dry-cabinets-cleaning-maintenance/",
+    "/articles/lessons-from-photography-composition-light-creativity-tech/",
+    "/bits/composition-in-code-and-photography/",
+    "/bits/photo-organiser-auto-cluster-dbscan/",
+    "/patterns/a-backdrop-can-change-in-24-seconds/",
+    "/patterns/four-birds-one-shutter-speed/",
+    "/gallery/bird-photography/",
+    "/gallery/landscape-photography/",
+    "/gallery/monochrome/",
+    "/gallery/portraits/",
+    "/gallery/street-photography/"
+   ],
+   "legacyPass": true
+  },
+  {
+   "group": "concept",
+   "query": "technical debt",
+   "relevant": [
+    "/bits/hidden-technical-debt-most-of-the-system-is-not-the-model/",
+    "/bits/ncsc-vulnerability-patch-wave/"
+   ],
+   "legacyPass": true
+  },
+  {
+   "group": "concept",
+   "query": "testing strategy",
+   "relevant": [
+    "/bits/testing-strategy-risk-map-not-checklist/",
+    "/bits/high-leverage-tests/",
+    "/articles/testing-confidence-allocation-problem/",
+    "/patterns/rank-the-failures-then-spend-in-that-order/"
+   ],
+   "legacyPass": true
+  },
+  {
+   "group": "concept",
+   "query": "access control",
+   "relevant": [
+    "/bits/permission-checks-ai-code-lies-best/",
+    "/patterns/the-check-that-ties-caller-to-object/"
+   ],
+   "legacyPass": true
+  },
+  {
+   "group": "concept",
+   "query": "pwa",
+   "relevant": [
+    "/articles/advanced-pwa-features-offline-push-background-sync/",
+    "/articles/automate-lighthouse-audits-progressive-web-app/",
+    "/articles/service-worker-caching-strategies-offline-patterns/",
+    "/bits/dont-version-the-service-worker-url/"
+   ],
+   "legacyPass": true
+  },
+  {
+   "group": "concept",
+   "query": "typescript",
+   "relevant": [
+    "/articles/modern-redux-toolkit-rtk-query-2025/",
+    "/articles/rebuilding-my-site-with-astro/",
+    "/articles/typescript-declaration-merging-module-augmentation/",
+    "/articles/typescript-strict-mode-best-practices/",
+    "/articles/typescript-type-guards-narrowing/",
+    "/articles/typescript-utility-types-advanced-patterns/"
+   ],
+   "legacyPass": true
+  },
+  {
+   "group": "concept",
+   "query": "authorization",
+   "relevant": [
+    "/bits/permission-checks-ai-code-lies-best/",
+    "/patterns/the-check-that-ties-caller-to-object/"
+   ],
+   "legacyPass": true
+  },
+  {
+   "group": "concept",
+   "query": "birds",
+   "relevant": [
+    "/gallery/bird-photography/",
+    "/patterns/four-birds-one-shutter-speed/",
+    "/patterns/a-backdrop-can-change-in-24-seconds/"
+   ],
+   "legacyPass": true
+  },
+  {
+   "group": "concept",
+   "query": "street",
+   "relevant": [
+    "/gallery/street-photography/",
+    "/gallery/monochrome/"
+   ],
+   "legacyPass": true
+  },
+  {
+   "group": "concept",
+   "query": "black and white",
+   "relevant": [
+    "/gallery/monochrome/"
+   ],
+   "legacyPass": true
+  },
+  {
+   "group": "concept",
+   "query": "github actions",
+   "relevant": [
+    "/articles/github-actions-frontend-automation-webhooks/",
+    "/bits/github-sha-on-pull-request-target/",
+    "/bits/pin-github-actions-to-commit-sha/"
+   ],
+   "legacyPass": true
+  },
+  {
+   "group": "concept",
+   "query": "performance",
+   "relevant": [
+    "/articles/advanced-core-web-vitals-optimization/",
+    "/articles/advanced-pwa-features-offline-push-background-sync/",
+    "/articles/automate-lighthouse-audits-progressive-web-app/",
+    "/articles/automated-performance-testing-lighthouse-ci-github-actions-rum/",
+    "/articles/core-web-vitals-2026-optimization-quick-wins/",
+    "/articles/core-web-vitals-guide-2026-lcp-inp-cls/",
+    "/articles/core-web-vitals-optimization-strategies/",
+    "/articles/core-web-vitals-seo-impact-ranking-factors/",
+    "/articles/image-optimization-responsive-nextgen-webp-avif-automation/",
+    "/articles/service-worker-caching-strategies-offline-patterns/",
+    "/articles/threejs-offscreencanvas-web-worker-pagespeed/"
+   ],
+   "legacyPass": true
+  },
+  {
+   "group": "concept",
+   "query": "python",
+   "relevant": [
+    "/bits/notes-repo-pinned-python-packages/",
+    "/bits/photo-organiser-auto-cluster-dbscan/"
+   ],
+   "legacyPass": true
+  },
+  {
+   "group": "concept",
+   "query": "chef",
+   "relevant": [
+    "/bits/compliance-quiet-setting-still-printed-the-report/",
+    "/bits/github-sha-on-pull-request-target/",
+    "/bits/ruby-3-4-warns-on-string-literal-mutation/"
+   ],
+   "legacyPass": true
+  },
+  {
+   "group": "concept",
+   "query": "mindfulness",
+   "relevant": [
+    "/articles/trains-and-buddhist-principle-of-impermanence/"
+   ],
+   "legacyPass": true
+  },
+  {
+   "group": "concept",
+   "query": "habits",
+   "relevant": [
+    "/bits/excellence-is-a-habit/",
+    "book:Atomic Habits"
+   ],
+   "legacyPass": true
+  },
+  {
+   "group": "short",
+   "query": "ci",
+   "relevant": [
+    "/articles/accessibility-testing-ci-integration/",
+    "/articles/automated-performance-testing-lighthouse-ci-github-actions-rum/",
+    "/articles/testing-confidence-allocation-problem/",
+    "/bits/github-sha-on-pull-request-target/",
+    "/bits/pin-github-actions-to-commit-sha/",
+    "/patterns/pin-the-name-that-cannot-move/"
+   ],
+   "legacyPass": true
+  },
+  {
+   "group": "short",
+   "query": "a11y",
+   "relevant": [
+    "/articles/accessibility-testing-ci-integration/",
+    "/articles/accessible-web-forms/",
+    "/articles/web-accessibility-developer-guide/"
+   ],
+   "legacyPass": true
+  },
+  {
+   "group": "short",
+   "query": "seo",
+   "relevant": [
+    "/articles/advanced-core-web-vitals-optimization/",
+    "/articles/core-web-vitals-2026-optimization-quick-wins/",
+    "/articles/core-web-vitals-guide-2026-lcp-inp-cls/",
+    "/articles/core-web-vitals-optimization-strategies/",
+    "/articles/core-web-vitals-seo-impact-ranking-factors/",
+    "/articles/json-ld-structured-data-web-development/",
+    "/articles/link-juice-nofollow-noreferrer-link-balancing/",
+    "/articles/microformats-microdata-structured-data-web-development/",
+    "/articles/structured-data-formats-compared-microdata-jsonld-rdfa-2026/",
+    "/articles/ultimate-web-developer-seo-check-list/"
+   ],
+   "legacyPass": true
+  },
+  {
+   "group": "short",
+   "query": "aria",
+   "relevant": [
+    "/articles/web-accessibility-developer-guide/",
+    "/articles/accessible-web-forms/"
+   ],
+   "legacyPass": true
+  },
+  {
+   "group": "short",
+   "query": "wcag",
+   "relevant": [
+    "/articles/accessibility-testing-ci-integration/",
+    "/articles/accessible-web-forms/",
+    "/articles/web-accessibility-developer-guide/"
+   ],
+   "legacyPass": true
+  },
+  {
+   "group": "short",
+   "query": "rtk",
+   "relevant": [
+    "/articles/modern-redux-toolkit-rtk-query-2025/"
+   ],
+   "legacyPass": true
+  },
+  {
+   "group": "short",
+   "query": "lcp",
+   "relevant": [
+    "/articles/advanced-core-web-vitals-optimization/",
+    "/articles/core-web-vitals-2026-optimization-quick-wins/",
+    "/articles/core-web-vitals-guide-2026-lcp-inp-cls/"
+   ],
+   "legacyPass": true
+  },
+  {
+   "group": "short",
+   "query": "inp",
+   "relevant": [
+    "/articles/advanced-core-web-vitals-optimization/",
+    "/articles/core-web-vitals-2026-optimization-quick-wins/",
+    "/articles/core-web-vitals-guide-2026-lcp-inp-cls/"
+   ],
+   "legacyPass": true
+  },
+  {
+   "group": "short",
+   "query": "ai",
+   "relevant": [
+    "/articles/do-you-need-an-mcp-server-or-just-an-api/",
+    "/articles/nobody-trained-me-manage-five-ai-agents/",
+    "/articles/will-artificial-intelligence-replace-web-developers/",
+    "/bits/evaluation-beats-prompt-cleverness/",
+    "/bits/mcp-server-is-just-an-api-with-better-manners/",
+    "/bits/permission-checks-ai-code-lies-best/",
+    "/bits/ncsc-vulnerability-patch-wave/",
+    "/bits/dijkstra-programs-that-want-things/"
+   ],
+   "legacyPass": true
+  },
+  {
+   "group": "short",
+   "query": "npm",
+   "relevant": [
+    "/bits/npm-warn-old-lockfile/"
+   ],
+   "legacyPass": true
+  },
+  {
+   "group": "short",
+   "query": "ruby",
+   "relevant": [
+    "/bits/compliance-quiet-setting-still-printed-the-report/",
+    "/bits/ruby-3-4-warns-on-string-literal-mutation/"
+   ],
+   "legacyPass": true
+  },
+  {
+   "group": "short",
+   "query": "art",
+   "relevant": [
+    "/articles/will-artificial-intelligence-replace-web-developers/"
+   ],
+   "legacyPass": true
+  },
+  {
+   "group": "typo",
+   "query": "acessibility",
+   "relevant": [
+    "/articles/accessibility-testing-ci-integration/",
+    "/articles/accessible-web-forms/",
+    "/articles/web-accessibility-developer-guide/"
+   ],
+   "legacyPass": false
+  },
+  {
+   "group": "typo",
+   "query": "typscript",
+   "relevant": [
+    "/articles/modern-redux-toolkit-rtk-query-2025/",
+    "/articles/rebuilding-my-site-with-astro/",
+    "/articles/typescript-declaration-merging-module-augmentation/",
+    "/articles/typescript-strict-mode-best-practices/",
+    "/articles/typescript-type-guards-narrowing/",
+    "/articles/typescript-utility-types-advanced-patterns/"
+   ],
+   "legacyPass": false
+  },
+  {
+   "group": "typo",
+   "query": "sercice worker",
+   "relevant": [
+    "/articles/service-worker-caching-strategies-offline-patterns/",
+    "/bits/dont-version-the-service-worker-url/"
+   ],
+   "legacyPass": false
+  },
+  {
+   "group": "typo",
+   "query": "lighthosue",
+   "relevant": [
+    "/articles/automate-lighthouse-audits-progressive-web-app/",
+    "/articles/automated-performance-testing-lighthouse-ci-github-actions-rum/"
+   ],
+   "legacyPass": false
+  },
+  {
+   "group": "typo",
+   "query": "perfomance",
+   "relevant": [
+    "/articles/advanced-core-web-vitals-optimization/",
+    "/articles/advanced-pwa-features-offline-push-background-sync/",
+    "/articles/automate-lighthouse-audits-progressive-web-app/",
+    "/articles/automated-performance-testing-lighthouse-ci-github-actions-rum/",
+    "/articles/core-web-vitals-2026-optimization-quick-wins/",
+    "/articles/core-web-vitals-guide-2026-lcp-inp-cls/",
+    "/articles/core-web-vitals-optimization-strategies/",
+    "/articles/core-web-vitals-seo-impact-ranking-factors/",
+    "/articles/image-optimization-responsive-nextgen-webp-avif-automation/",
+    "/articles/service-worker-caching-strategies-offline-patterns/",
+    "/articles/threejs-offscreencanvas-web-worker-pagespeed/"
+   ],
+   "legacyPass": false
+  },
+  {
+   "group": "typo",
+   "query": "redx",
+   "relevant": [
+    "/articles/modern-redux-toolkit-rtk-query-2025/",
+    "/articles/managing-react-application-state-without-redux/",
+    "/articles/architecting-react-applications-redux-store-services-and-sagas/",
+    "/articles/encrypt-persisted-data-react-native-mobile-application/"
+   ],
+   "legacyPass": false
+  },
+  {
+   "group": "typo",
+   "query": "photograhy",
+   "relevant": [
+    "/articles/camera-care-dry-cabinets-cleaning-maintenance/",
+    "/articles/lessons-from-photography-composition-light-creativity-tech/",
+    "/bits/composition-in-code-and-photography/",
+    "/bits/photo-organiser-auto-cluster-dbscan/",
+    "/patterns/a-backdrop-can-change-in-24-seconds/",
+    "/patterns/four-birds-one-shutter-speed/",
+    "/gallery/bird-photography/",
+    "/gallery/landscape-photography/",
+    "/gallery/monochrome/",
+    "/gallery/portraits/",
+    "/gallery/street-photography/"
+   ],
+   "legacyPass": false
+  },
+  {
+   "group": "typo",
+   "query": "securty",
+   "relevant": [
+    "/articles/do-you-need-an-mcp-server-or-just-an-api/",
+    "/articles/encrypt-persisted-data-react-native-mobile-application/",
+    "/bits/devsecops-delivery-discipline-not-tool-stack/",
+    "/bits/ncsc-vulnerability-patch-wave/",
+    "/bits/permission-checks-ai-code-lies-best/",
+    "/bits/pin-github-actions-to-commit-sha/",
+    "/patterns/the-check-that-ties-caller-to-object/"
+   ],
+   "legacyPass": false
+  },
+  {
+   "group": "typo",
+   "query": "authorisation",
+   "relevant": [
+    "/bits/permission-checks-ai-code-lies-best/",
+    "/patterns/the-check-that-ties-caller-to-object/"
+   ],
+   "legacyPass": false
+  },
+  {
+   "group": "stem",
+   "query": "tests",
+   "relevant": [
+    "/articles/accessibility-testing-ci-integration/",
+    "/articles/automate-lighthouse-audits-progressive-web-app/",
+    "/articles/automated-performance-testing-lighthouse-ci-github-actions-rum/",
+    "/articles/testing-confidence-allocation-problem/",
+    "/bits/high-leverage-tests/",
+    "/bits/testing-strategy-risk-map-not-checklist/",
+    "/patterns/rank-the-failures-then-spend-in-that-order/"
+   ],
+   "legacyPass": true
+  },
+  {
+   "group": "stem",
+   "query": "optimising",
+   "relevant": [
+    "/articles/advanced-core-web-vitals-optimization/",
+    "/articles/core-web-vitals-2026-optimization-quick-wins/",
+    "/articles/core-web-vitals-optimization-strategies/",
+    "/articles/image-optimization-responsive-nextgen-webp-avif-automation/",
+    "/articles/shrink-react-native-application-build-size-android/",
+    "/articles/threejs-offscreencanvas-web-worker-pagespeed/",
+    "/articles/ultimate-web-developer-seo-check-list/"
+   ],
+   "legacyPass": false
+  },
+  {
+   "group": "stem",
+   "query": "caching",
+   "relevant": [
+    "/articles/service-worker-caching-strategies-offline-patterns/",
+    "/bits/dont-version-the-service-worker-url/"
+   ],
+   "legacyPass": true
+  },
+  {
+   "group": "stem",
+   "query": "cached",
+   "relevant": [
+    "/articles/service-worker-caching-strategies-offline-patterns/",
+    "/bits/dont-version-the-service-worker-url/"
+   ],
+   "legacyPass": true
+  },
+  {
+   "group": "stem",
+   "query": "forms",
+   "relevant": [
+    "/articles/accessible-web-forms/",
+    "/articles/stopped-bot-emails-with-a-multi-step-contact-form/"
+   ],
+   "legacyPass": true
+  },
+  {
+   "group": "stem",
+   "query": "collisions",
+   "relevant": [
+    "/patterns/collisions-arrive-long-before-the-boxes-are-full/",
+    "/patterns/more-things-than-boxes-means-a-shared-box/"
+   ],
+   "legacyPass": true
+  },
+  {
+   "group": "stem",
+   "query": "queues",
+   "relevant": [
+    "/patterns/average-wait-is-queue-length-over-arrival-rate/"
+   ],
+   "legacyPass": true
+  },
+  {
+   "group": "stem",
+   "query": "photographs",
+   "relevant": [
+    "/articles/camera-care-dry-cabinets-cleaning-maintenance/",
+    "/articles/lessons-from-photography-composition-light-creativity-tech/",
+    "/bits/composition-in-code-and-photography/",
+    "/bits/photo-organiser-auto-cluster-dbscan/",
+    "/patterns/a-backdrop-can-change-in-24-seconds/",
+    "/patterns/four-birds-one-shutter-speed/",
+    "/gallery/bird-photography/",
+    "/gallery/landscape-photography/",
+    "/gallery/monochrome/",
+    "/gallery/portraits/",
+    "/gallery/street-photography/"
+   ],
+   "legacyPass": false
+  },
+  {
+   "group": "stem",
+   "query": "pins",
+   "relevant": [
+    "/bits/pin-github-actions-to-commit-sha/",
+    "/patterns/pin-the-name-that-cannot-move/"
+   ],
+   "legacyPass": false
+  },
+  {
+   "group": "phrase",
+   "query": "how to read unfamiliar code",
+   "relevant": [
+    "/bits/how-to-read-unfamiliar-code/"
+   ],
+   "legacyPass": true
+  },
+  {
+   "group": "phrase",
+   "query": "reduce android app size",
+   "relevant": [
+    "/articles/shrink-react-native-application-build-size-android/"
+   ],
+   "legacyPass": true
+  },
+  {
+   "group": "phrase",
+   "query": "stop spam in contact form",
+   "relevant": [
+    "/articles/stopped-bot-emails-with-a-multi-step-contact-form/"
+   ],
+   "legacyPass": true
+  },
+  {
+   "group": "phrase",
+   "query": "pin github actions",
+   "relevant": [
+    "/bits/pin-github-actions-to-commit-sha/",
+    "/patterns/pin-the-name-that-cannot-move/"
+   ],
+   "legacyPass": true
+  },
+  {
+   "group": "phrase",
+   "query": "what is json-ld",
+   "relevant": [
+    "/articles/json-ld-structured-data-web-development/",
+    "/articles/structured-data-formats-compared-microdata-jsonld-rdfa-2026/"
+   ],
+   "legacyPass": true
+  },
+  {
+   "group": "phrase",
+   "query": "offline support for web app",
+   "relevant": [
+    "/articles/advanced-pwa-features-offline-push-background-sync/",
+    "/articles/service-worker-caching-strategies-offline-patterns/"
+   ],
+   "legacyPass": true
+  },
+  {
+   "group": "phrase",
+   "query": "react state without redux",
+   "relevant": [
+    "/articles/managing-react-application-state-without-redux/"
+   ],
+   "legacyPass": true
+  },
+  {
+   "group": "phrase",
+   "query": "typescript best practices",
+   "relevant": [
+    "/articles/typescript-strict-mode-best-practices/"
+   ],
+   "legacyPass": true
+  },
+  {
+   "group": "phrase",
+   "query": "performance testing in ci",
+   "relevant": [
+    "/articles/automated-performance-testing-lighthouse-ci-github-actions-rum/"
+   ],
+   "legacyPass": true
+  },
+  {
+   "group": "phrase",
+   "query": "should i build an mcp server",
+   "relevant": [
+    "/articles/do-you-need-an-mcp-server-or-just-an-api/",
+    "/bits/mcp-server-is-just-an-api-with-better-manners/"
+   ],
+   "legacyPass": true
+  },
+  {
+   "group": "nonessay",
+   "query": "atomic habits",
+   "relevant": [
+    "book:Atomic Habits"
+   ],
+   "legacyPass": true
+  },
+  {
+   "group": "nonessay",
+   "query": "meditations",
+   "relevant": [
+    "book:Meditations"
+   ],
+   "legacyPass": true
+  },
+  {
+   "group": "nonessay",
+   "query": "alchemist",
+   "relevant": [
+    "book:The Alchemist"
+   ],
+   "legacyPass": true
+  },
+  {
+   "group": "nonessay",
+   "query": "murakami",
+   "relevant": [
+    "book:Norwegian Wood"
+   ],
+   "legacyPass": true
+  },
+  {
+   "group": "nonessay",
+   "query": "marcus aurelius",
+   "relevant": [
+    "book:Meditations"
+   ],
+   "legacyPass": true
+  },
+  {
+   "group": "nonessay",
+   "query": "paulo coelho",
+   "relevant": [
+    "book:The Alchemist"
+   ],
+   "legacyPass": true
+  },
+  {
+   "group": "nonessay",
+   "query": "monochrome",
+   "relevant": [
+    "/gallery/monochrome/"
+   ],
+   "legacyPass": true
+  },
+  {
+   "group": "nonessay",
+   "query": "waterfalls",
+   "relevant": [
+    "/gallery/landscape-photography/"
+   ],
+   "legacyPass": true
+  },
+  {
+   "group": "nonessay",
+   "query": "mountains",
+   "relevant": [
+    "/gallery/landscape-photography/"
+   ],
+   "legacyPass": true
+  },
+  {
+   "group": "nonessay",
+   "query": "portrait",
+   "relevant": [
+    "/gallery/portraits/"
+   ],
+   "legacyPass": true
+  },
+  {
+   "group": "nonessay",
+   "query": "heritage",
+   "relevant": [
+    "/gallery/culture/"
+   ],
+   "legacyPass": true
+  },
+  {
+   "group": "nonessay",
+   "query": "hardships",
+   "relevant": [
+    "quote:Of all the hardships a person had to face, none was more pun"
+   ],
+   "legacyPass": true
+  },
+  {
+   "group": "nonessay",
+   "query": "blue planet",
+   "relevant": [
+    "quote:We are each of us like our little blue planet, hung in black"
+   ],
+   "legacyPass": true
+  },
+  {
+   "group": "nonessay",
+   "query": "seagull",
+   "relevant": [
+    "book:Jonathan Livingston Seagull"
+   ],
+   "legacyPass": true
+  },
+  {
+   "group": "punct",
+   "query": "pull_request_target",
+   "relevant": [
+    "/bits/github-sha-on-pull-request-target/"
+   ],
+   "legacyPass": true
+  },
+  {
+   "group": "punct",
+   "query": "remark-notes-plugin",
+   "relevant": [
+    "/bits/remark-notes-plugin-blockquotes/"
+   ],
+   "legacyPass": true
+  },
+  {
+   "group": "punct",
+   "query": "axe-core",
+   "relevant": [
+    "/articles/accessibility-testing-ci-integration/"
+   ],
+   "legacyPass": true
+  },
+  {
+   "group": "punct",
+   "query": "mixlib-shellout",
+   "relevant": [
+    "/bits/ruby-3-4-warns-on-string-literal-mutation/"
+   ],
+   "legacyPass": true
+  },
+  {
+   "group": "punct",
+   "query": "github_sha",
+   "relevant": [
+    "/bits/github-sha-on-pull-request-target/"
+   ],
+   "legacyPass": true
+  },
+  {
+   "group": "punct",
+   "query": "ci-cd",
+   "relevant": [
+    "/articles/accessibility-testing-ci-integration/",
+    "/articles/automated-performance-testing-lighthouse-ci-github-actions-rum/",
+    "/articles/testing-confidence-allocation-problem/",
+    "/bits/pin-github-actions-to-commit-sha/"
+   ],
+   "legacyPass": true
+  },
+  {
+   "group": "punct",
+   "query": "react-native",
+   "relevant": [
+    "/articles/encrypt-persisted-data-react-native-mobile-application/",
+    "/articles/native-app-emulator-android-mac-linux-ios-install-command-line/",
+    "/articles/shrink-react-native-application-build-size-android/"
+   ],
+   "legacyPass": true
+  },
+  {
+   "group": "negative",
+   "query": "flibbertigibbet",
+   "relevant": [],
+   "legacyPass": null
+  },
+  {
+   "group": "negative",
+   "query": "quuxcorge",
+   "relevant": [],
+   "legacyPass": null
+  },
+  {
+   "group": "negative",
+   "query": "xyzzy",
+   "relevant": [],
+   "legacyPass": null
+  },
+  {
+   "group": "negative",
+   "query": "zzzzzzzz",
+   "relevant": [],
+   "legacyPass": null
+  },
+  {
+   "group": "body",
+   "query": "quarterly",
+   "relevant": [
+    "/articles/accessibility-testing-ci-integration/"
+   ],
+   "legacyPass": false
+  },
+  {
+   "group": "body",
+   "query": "keystrokes",
+   "relevant": [
+    "/articles/advanced-core-web-vitals-optimization/"
+   ],
+   "legacyPass": false
+  },
+  {
+   "group": "body",
+   "query": "freelancing",
+   "relevant": [
+    "/articles/architecting-react-applications/"
+   ],
+   "legacyPass": false
+  },
+  {
+   "group": "body",
+   "query": "dependable",
+   "relevant": [
+    "/articles/automate-lighthouse-audits-progressive-web-app/"
+   ],
+   "legacyPass": false
+  },
+  {
+   "group": "body",
+   "query": "licensed",
+   "relevant": [
+    "/articles/camera-care-dry-cabinets-cleaning-maintenance/"
+   ],
+   "legacyPass": false
+  },
+  {
+   "group": "body",
+   "query": "nonetheless",
+   "relevant": [
+    "/articles/core-web-vitals-guide-2026-lcp-inp-cls/"
+   ],
+   "legacyPass": false
+  },
+  {
+   "group": "body",
+   "query": "interstitials",
+   "relevant": [
+    "/articles/core-web-vitals-seo-impact-ranking-factors/"
+   ],
+   "legacyPass": false
+  },
+  {
+   "group": "body",
+   "query": "keychain",
+   "relevant": [
+    "/articles/encrypt-persisted-data-react-native-mobile-application/"
+   ],
+   "legacyPass": false
+  },
+  {
+   "group": "body",
+   "query": "moreover",
+   "relevant": [
+    "/articles/grays-and-whites/"
+   ],
+   "legacyPass": false
+  },
+  {
+   "group": "body",
+   "query": "manipulative",
+   "relevant": [
+    "/articles/json-ld-structured-data-web-development/"
+   ],
+   "legacyPass": false
+  },
+  {
+   "group": "body",
+   "query": "maximize",
+   "relevant": [
+    "/articles/link-juice-nofollow-noreferrer-link-balancing/"
+   ],
+   "legacyPass": false
+  },
+  {
+   "group": "body",
+   "query": "prefixes",
+   "relevant": [
+    "/articles/microformats-microdata-structured-data-web-development/"
+   ],
+   "legacyPass": false
+  },
+  {
+   "group": "body",
+   "query": "leftmost",
+   "relevant": [
+    "/articles/native-app-emulator-android-mac-linux-ios-install-command-line/"
+   ],
+   "legacyPass": false
+  },
+  {
+   "group": "body",
+   "query": "kilobytes",
+   "relevant": [
+    "/articles/rebuilding-my-site-with-astro/"
+   ],
+   "legacyPass": false
+  },
+  {
+   "group": "body",
+   "query": "enabling",
+   "relevant": [
+    "/articles/shrink-react-native-application-build-size-android/"
+   ],
+   "legacyPass": false
+  },
+  {
+   "group": "body",
+   "query": "mismatched",
+   "relevant": [
+    "/articles/structured-data-formats-compared-microdata-jsonld-rdfa-2026/"
+   ],
+   "legacyPass": false
+  },
+  {
+   "group": "body",
+   "query": "gzipped",
+   "relevant": [
+    "/articles/threejs-offscreencanvas-web-worker-pagespeed/"
+   ],
+   "legacyPass": false
+  },
+  {
+   "group": "body",
+   "query": "members",
+   "relevant": [
+    "/articles/typescript-declaration-merging-module-augmentation/"
+   ],
+   "legacyPass": false
+  },
+  {
+   "group": "body",
+   "query": "narrows",
+   "relevant": [
+    "/articles/typescript-type-guards-narrowing/"
+   ],
+   "legacyPass": false
+  },
+  {
+   "group": "body",
+   "query": "metatags",
+   "relevant": [
+    "/articles/ultimate-web-developer-seo-check-list/"
+   ],
+   "legacyPass": false
+  },
+  {
+   "group": "body",
+   "query": "mechanical",
+   "relevant": [
+    "/articles/will-artificial-intelligence-replace-web-developers/"
+   ],
+   "legacyPass": false
+  },
+  {
+   "group": "series",
+   "query": "improving page performance",
+   "relevant": [
+    "/articles/advanced-core-web-vitals-optimization/",
+    "/articles/core-web-vitals-optimization-strategies/",
+    "/articles/image-optimization-responsive-nextgen-webp-avif-automation/"
+   ],
+   "legacyPass": false
+  }
+ ]
+}

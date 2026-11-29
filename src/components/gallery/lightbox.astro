@@ -3,52 +3,28 @@
 ---
 
 <div id="gallery-lightbox" class="gallery-lightbox" role="dialog" aria-modal="true" aria-label="Image viewer">
-  <!-- Top bar: counter + close -->
-  <div class="absolute top-0 left-0 right-0 z-[202] flex items-center justify-between px-5 py-4">
-    <span id="lightbox-counter" class="meta-label text-gallery-text/60 text-xs select-none"></span>
-    <button
-      type="button"
-      class="gallery-lightbox-close"
-      aria-label="Close image viewer"
-    >
-      <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
-        <line x1="18" y1="6" x2="6" y2="18"></line>
-        <line x1="6" y1="6" x2="18" y2="18"></line>
-      </svg>
-    </button>
-  </div>
-
-  <!-- Prev / Next arrows -->
-  <button
-    type="button"
-    id="lightbox-prev"
-    class="gallery-lightbox-nav gallery-lightbox-nav--prev"
-    aria-label="Previous image"
-  >
-    <svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
-      <polyline points="15 18 9 12 15 6"></polyline>
-    </svg>
-  </button>
-  <button
-    type="button"
-    id="lightbox-next"
-    class="gallery-lightbox-nav gallery-lightbox-nav--next"
-    aria-label="Next image"
-  >
-    <svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
-      <polyline points="9 6 15 12 9 18"></polyline>
-    </svg>
-  </button>
-
-  <!-- Image -->
-  <img id="lightbox-image" src="" alt="" />
-
-  <!-- Bottom bar: caption + metadata -->
-  <div id="lightbox-caption-bar" class="absolute bottom-0 left-0 right-0 z-[202] px-6 py-5 bg-gradient-to-t from-black/80 via-black/50 to-transparent pointer-events-none">
-    <div class="max-w-3xl mx-auto">
-      <p id="lightbox-caption" class="text-gallery-text/80 text-sm sm:text-base font-light italic text-center mb-2"></p>
-      <div id="lightbox-meta" class="flex flex-wrap items-center justify-center gap-x-4 gap-y-1 text-gallery-text/50 text-[0.65rem] tracking-wider uppercase font-mono"></div>
+  <div class="viewer-window" data-viewer-window>
+    <div class="viewer-bar">
+      <span id="lightbox-path" class="viewer-path"></span>
+      <span class="viewer-actions">
+        <span id="lightbox-counter" class="viewer-counter" aria-live="polite"></span>
+        <button type="button" class="gallery-lightbox-close" aria-label="Close image viewer">Close <span class="viewer-key" aria-hidden="true">Esc</span></button>
+      </span>
     </div>
+    <div class="viewer-body">
+      <div class="viewer-stage">
+        <img id="lightbox-image" src="" alt="" />
+        <button type="button" id="lightbox-prev" class="gallery-lightbox-nav gallery-lightbox-nav--prev" aria-label="Previous image"><span aria-hidden="true">&larr;</span></button>
+        <button type="button" id="lightbox-next" class="gallery-lightbox-nav gallery-lightbox-nav--next" aria-label="Next image"><span aria-hidden="true">&rarr;</span></button>
+      </div>
+      <aside id="lightbox-caption-bar" class="viewer-rail" data-rail aria-label="About this photograph">
+        <p class="rail-label">How it was made</p>
+        <dl id="lightbox-meta" class="rail-list"></dl>
+        <p id="lightbox-caption" class="rail-caption"></p>
+        <p id="lightbox-rights" class="rail-rights"></p>
+      </aside>
+    </div>
+    <div class="viewer-foot"><span>&larr; &rarr; previous / next</span><span>Esc closes</span></div>
   </div>
 </div>
 
@@ -104,31 +80,41 @@
       var camera = trigger.getAttribute("data-camera") || "";
       var lens = trigger.getAttribute("data-lens") || "";
       var settings = trigger.getAttribute("data-settings") || "";
-      var location = trigger.getAttribute("data-location") || "";
+      var place = trigger.getAttribute("data-location") || "";
+      var date = trigger.getAttribute("data-date") || "";
+      var name = trigger.getAttribute("data-name") || "";
+      var folder = trigger.getAttribute("data-folder") || "";
+      var credit = trigger.getAttribute("data-credit") || "";
 
+      var pathEl = document.getElementById("lightbox-path");
       var metaEl = document.getElementById("lightbox-meta");
+      var rightsEl = document.getElementById("lightbox-rights");
+      var rail = document.getElementById("lightbox-caption-bar");
 
+      if (pathEl) pathEl.textContent = [folder, name].filter(Boolean).join(" / ");
       if (captionEl) captionEl.textContent = caption;
+      if (rightsEl) rightsEl.textContent = credit;
 
-      // Build metadata pills
+      // The rail lists what is known about the frame, one row each; an unknown one is left out.
       if (metaEl) {
         metaEl.innerHTML = "";
-        var items = [camera, lens, settings, location].filter(Boolean);
-        items.forEach(function(label, i) {
-          if (i > 0) {
-            var sep = document.createElement("span");
-            sep.textContent = "·";
-            sep.style.opacity = "0.4";
-            metaEl.appendChild(sep);
-          }
-          var span = document.createElement("span");
-          span.textContent = label;
-          metaEl.appendChild(span);
+        var shownDate = date ? new Date(date + "T00:00:00Z").toLocaleDateString("en-US", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" }) : "";
+        [["Camera", camera], ["Lens", lens], ["Exposure", settings], ["Place", place], ["Date", shownDate]].forEach(function(row) {
+          if (!row[1]) return;
+          var wrap = document.createElement("div");
+          wrap.className = "rail-row";
+          var dt = document.createElement("dt");
+          dt.textContent = row[0];
+          var dd = document.createElement("dd");
+          dd.textContent = row[1];
+          wrap.appendChild(dt);
+          wrap.appendChild(dd);
+          metaEl.appendChild(wrap);
         });
       }
 
-      var hasContent = caption || camera || lens || settings || location;
-      if (captionBar) captionBar.style.display = hasContent ? "" : "none";
+      var hasContent = caption || camera || lens || settings || place || date;
+      if (rail) rail.style.display = hasContent ? "" : "none";
 
       updateCounter();
 
