@@ -346,6 +346,12 @@ const pageSchemaEntities = [
         text-align: center;
         pointer-events: none;
     }
+    /* The back link and theme switch sit in a 48px row at the top; on narrow screens the title would run into it. */
+    @media (max-width: 900px) {
+        .page-header {
+            top: 76px;
+        }
+    }
     .page-title {
         font-family: var(--font-display);
         font-size: clamp(40px, 4.6vw, 72px);
