@@ -233,7 +233,10 @@ function start(m, post) {
       photo.close();
     }).catch(function () {});
   }
-  var backgroundReady = applyTheme(m.theme);
+  // The first reveal waits for the photo, but not for good: after BACKGROUND_TIMEOUT_MS the cards show over the haze,
+  // and a photo that arrives later still paints.
+  var BACKGROUND_TIMEOUT_MS = 15000;
+  var backgroundReady = Promise.race([applyTheme(m.theme), new Promise(function (resolve) { setTimeout(resolve, BACKGROUND_TIMEOUT_MS); })]);
   var bgMat = new THREE.ShaderMaterial({ uniforms: { map: { value: bgTex } }, vertexShader: VS, fragmentShader: FS_BG, depthWrite: false, depthTest: false });
   var bgGeo = new THREE.PlaneGeometry(1, 1);
   var bg = new THREE.Mesh(bgGeo, bgMat); bg.position.copy(BG_POS); bg.renderOrder = -10;

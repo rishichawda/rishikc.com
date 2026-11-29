@@ -19,6 +19,9 @@ const readContent = async (path) => JSON.parse(await readFile(new URL(`../../${p
 
 const url = (path) => new URL(path, baseUrl).href;
 
+/** The page's own headings. Playwright selectors reach into shadow roots, and the Astro dev toolbar draws four `<h1>` there. */
+const H1 = 'body > :not(astro-dev-toolbar) h1';
+
 /** Throw with `message` unless `condition` is truthy. */
 const assert = (condition, message) => {
   if (!condition) throw new Error(message);
@@ -33,13 +36,13 @@ const open = async (page, path) => {
 
 check('smoke-home', async (page) => {
   await open(page, '/');
-  const count = await page.locator('h1').count();
+  const count = await page.locator(H1).count();
   assert(count === 1, `expected exactly one <h1> on /, found ${count}`);
 });
 
 check('fonts-tokens', async (page) => {
   await open(page, '/');
-  const family = await page.locator('h1').first().evaluate((el) => getComputedStyle(el).fontFamily);
+  const family = await page.locator(H1).first().evaluate((el) => getComputedStyle(el).fontFamily);
   assert(/^"?Bricolage Grotesque/.test(family), `<h1> font-family is ${family}`);
   const mono = await page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--font-mono'));
   assert(mono.includes('IBM Plex Mono'), `--font-mono is ${mono.trim()}`);
@@ -112,7 +115,7 @@ check('home-identity', async (page) => {
   const { headline } = (await readContent('content/about/profile.json')).data;
   assert(headline, 'content/about/profile.json has no data.headline');
   await open(page, '/');
-  const headings = await page.locator('h1').allTextContents();
+  const headings = await page.locator(H1).allTextContents();
   assert(headings.length === 1, `expected one <h1>, found ${headings.length}`);
   assert(headings[0].trim() === headline, `<h1> is "${headings[0].trim()}", expected the profile headline`);
 });
@@ -291,7 +294,7 @@ check('essay-reading-progress', async (page) => {
 check('gallery-folder-sheet', async (page) => {
   await page.setViewportSize({ width: 1360, height: 900 });
   await open(page, '/gallery/bird-photography/');
-  assert((await page.locator('h1').count()) === 1, 'expected one <h1>');
+  assert((await page.locator(H1).count()) === 1, 'expected one <h1>');
   const sheet = page.locator('[data-contact-sheet]');
   assert((await sheet.count()) === 1, 'no contact sheet on the folder page');
   const frames = await sheet.locator('[data-frame]').evaluateAll((els) => els.map((el) => ({
@@ -876,8 +879,8 @@ check('about-statement-beliefs', async (page) => {
   assert(typeof statement === 'string' && statement.length > 0, 'profile.json has no statement for the About headline');
   assert(Array.isArray(beliefs) && beliefs.length === 3, `the About design shows three beliefs, profile.json has ${beliefs?.length ?? 0}`);
   await open(page, '/about/');
-  assert((await page.locator('h1').count()) === 1, 'expected one <h1>');
-  assert((await page.locator('h1').textContent()).trim() === statement, 'the About <h1> is not the statement in profile.json');
+  assert((await page.locator(H1).count()) === 1, 'expected one <h1>');
+  assert((await page.locator(H1).textContent()).trim() === statement, 'the About <h1> is not the statement in profile.json');
   const titles = await page.locator('main .belief-title').allTextContents();
   assert(JSON.stringify(titles.map((t) => t.trim())) === JSON.stringify(beliefs.map((b) => b.title)), `belief titles render as ${JSON.stringify(titles)}`);
   const heading = await page.locator('main h2').allTextContents();
@@ -904,8 +907,8 @@ check('404-dots', async (page) => {
   const copy = (await readContent('content/about/not-found.json'))[0];
   await open(page, '/404.html');
   assert((await page.locator('#game-dot').count()) === 1, 'the catch-the-dot game is gone');
-  assert((await page.locator('h1').count()) === 1, 'expected one <h1>');
-  assert((await page.locator('h1').textContent()).trim() === copy.heading, `<h1> is "${(await page.locator('h1').textContent()).trim()}", expected "${copy.heading}"`);
+  assert((await page.locator(H1).count()) === 1, 'expected one <h1>');
+  assert((await page.locator(H1).textContent()).trim() === copy.heading, `<h1> is "${(await page.locator(H1).textContent()).trim()}", expected "${copy.heading}"`);
   assert((await page.locator('[data-not-found-text]').textContent().catch(() => '')).trim() === copy.text, 'the 404 text is not the text in not-found.json');
   const text = await page.locator('main').innerText();
   assert(!/\p{Extended_Pictographic}/u.test(text), 'the 404 page shows an emoji');
@@ -1031,7 +1034,7 @@ check('search-shows-all', async (page) => {
 
 check('search-a11y', async (page) => {
   await open(page, '/search/');
-  assert((await page.locator('h1').count()) === 1, `expected one <h1> on /search/, found ${await page.locator('h1').count()}`);
+  assert((await page.locator(H1).count()) === 1, `expected one <h1> on /search/, found ${await page.locator(H1).count()}`);
   await open(page, '/search/?q=zzzxqwv');
   await page.waitForSelector('[data-no-results]:not([hidden])');
   const live = await page.locator('[data-results-info]').textContent();
@@ -1044,13 +1047,14 @@ check('mobile-menu-resize', async (page) => {
   const button = page.locator('[data-mobile-menu-toggle]');
   await button.click();
   assert((await button.getAttribute('aria-label')) === 'Close menu', `the toggle reads "${await button.getAttribute('aria-label')}" while the menu is open`);
-  // Tab must be able to reach the toggle that closes the menu.
-  const reached = new Set();
-  for (let i = 0; i < 14; i++) {
+  // Tab must be able to reach the toggle that closes the menu. Focus leaves the menu through the banner and the
+  // header before it gets there (13 presses on the build), and the dev toolbar adds more stops, so allow plenty.
+  let reachedToggle = false;
+  for (let i = 0; i < 40 && !reachedToggle; i++) {
     await page.keyboard.press('Tab');
-    reached.add(await page.evaluate(() => document.activeElement?.hasAttribute('data-mobile-menu-toggle') ? 'toggle' : 'other'));
+    reachedToggle = await page.evaluate(() => document.activeElement?.hasAttribute('data-mobile-menu-toggle') ?? false);
   }
-  assert(reached.has('toggle'), 'the toggle is outside the focus trap: Tab never reaches it');
+  assert(reachedToggle, 'the toggle is outside the focus trap: Tab never reaches it');
   await page.setViewportSize({ width: 1200, height: 800 });
   await page.waitForTimeout(300);
   const state = await page.evaluate(() => ({
