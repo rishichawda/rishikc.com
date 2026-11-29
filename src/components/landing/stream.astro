@@ -128,9 +128,23 @@ const month = (date: Date) => date.toLocaleDateString("en-US", { month: "short",
     .stream-row {
       grid-template-columns: minmax(0, 1fr) auto;
     }
+    .stream-row {
+      padding: 14px 0;
+    }
+    .stream-kind,
+    .stream-aside {
+      font-size: 11px;
+    }
     .stream-link {
       grid-column: 1 / -1;
       grid-row: 2;
+      font-size: 19px;
+    }
+    .stream-attribution {
+      font-size: 13px;
+    }
+    .stream-stamp {
+      font-size: 12px;
     }
   }
 </style>
