@@ -89,6 +89,13 @@ const pageSchemaEntities = [
             {copy && <p class="page-subtitle">{copy.intro}</p>}
         </header>
 
+        {copy?.notice && (
+            <div class="porting-notice" role="note">
+                <p class="porting-notice-label">{copy.labels?.noticeLabel}</p>
+                <p class="porting-notice-text">{copy.notice}</p>
+            </div>
+        )}
+
         <TendedStrip items={tended} variant="block" note={copy?.note} />
 
         <section class="maturity-key" aria-labelledby="maturity-key-label" data-maturity-key>
@@ -169,6 +176,46 @@ const pageSchemaEntities = [
         font-size: 20px;
         line-height: 1.5;
         color: var(--color-text-secondary);
+    }
+    /* Temporary: shown while the older notes are still being moved over. Remove the `notice` copy to drop it. */
+    .porting-notice {
+        display: grid;
+        grid-template-columns: auto minmax(0, 1fr);
+        gap: 8px 32px;
+        margin: 0 0 40px;
+        padding: 20px 24px;
+        border: 2px dashed color-mix(in srgb, var(--color-accent) 70%, transparent);
+        /* An orange wash with rough diagonal hatching, like a shaded margin note. */
+        background-color: color-mix(in srgb, var(--color-accent) 7%, transparent);
+        background-image: repeating-linear-gradient(135deg, color-mix(in srgb, var(--color-accent) 16%, transparent) 0 1px, transparent 1px 9px);
+    }
+    .porting-notice p {
+        margin: 0;
+    }
+    .porting-notice-label {
+        font-family: var(--font-mono);
+        font-size: 12px;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        color: var(--color-text-secondary);
+    }
+    /* The box spans the page; the text runs in as many 26rem columns as fit, so lines stay readable and no side sits empty. */
+    .porting-notice-text {
+        column-width: 26rem;
+        column-gap: 40px;
+        font-size: 17px;
+        line-height: 1.55;
+        color: var(--color-text-secondary);
+    }
+    @media (max-width: 720px) {
+        .porting-notice {
+            grid-template-columns: minmax(0, 1fr);
+            padding: 16px 20px;
+        }
+        .porting-notice-text {
+            font-size: 16px;
+            line-height: 1.5;
+        }
     }
     .notebook :global(.tended-block) {
         margin-bottom: 40px;
