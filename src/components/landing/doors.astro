@@ -48,6 +48,21 @@ const { doors } = Astro.props;
     border-left: 0;
     padding-left: 0;
   }
+  /* Below the width where three doors fit in a row they stack in one column. A left rule divides nothing
+     there; a top rule separates them instead. */
+  @media (max-width: 959px) {
+    .doors {
+      grid-template-columns: 1fr;
+    }
+    .door {
+      border-left: 0;
+      padding-left: 0;
+      padding-right: 0;
+    }
+    .door + .door {
+      border-top: 1px solid var(--color-border);
+    }
+  }
   .door:hover {
     background: var(--color-bg-alt);
   }
