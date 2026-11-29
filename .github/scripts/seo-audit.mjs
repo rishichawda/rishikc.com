@@ -248,7 +248,15 @@ if (await exists(galleryDir)) {
     if (!photo && underPhotos) fail('photos', `non-gallery file under ${PHOTO_PATH}: ${relative(dist, file)}`);
     if (photo && /\.jpe?g$/i.test(file)) published.add(stem(file));
   }
-  for (const name of galleryStems) if (!published.has(name)) fail('photos', `gallery photo ${name} has no original in dist`);
+  // Photographs the author has not chosen to publish yet are named in seo-known-issues.json.
+  const known = JSON.parse(await readFile(new URL('./seo-known-issues.json', import.meta.url), 'utf8'));
+  for (const name of galleryStems) {
+    if (published.has(name)) {
+      if (name in known.unpublishedPhotos) console.log(`notice: ${name} is published now; remove it from seo-known-issues.json`);
+      continue;
+    }
+    if (!(name in known.unpublishedPhotos)) fail('photos', `gallery photo ${name} has no original in dist`);
+  }
 } else {
   fail('photos', 'content/gallery not found, so the photo placement checks cannot run');
 }

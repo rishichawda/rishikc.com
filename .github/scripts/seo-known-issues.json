@@ -1,0 +1,5 @@
+{
+  "unpublishedPhotos": {
+    "grays-and-whites": "The file is in content/gallery/monochrome but no gallery.json lists it, so the build does not publish it. Remove this entry when the photograph is listed or the file is removed."
+  }
+}

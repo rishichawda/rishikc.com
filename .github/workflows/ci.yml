@@ -87,6 +87,41 @@ jobs:
           retention-days: 1
           if-no-files-found: error
 
+  seo-search:
+    name: SEO and search index
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      # The SEO audit reads the private content submodule (gallery originals, structured-data files).
+      - name: Checkout with the private content submodule
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          submodules: true
+          token: ${{ secrets.READ_ONLY_PAT }}
+          persist-credentials: false
+      - name: Set up Node
+        uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version-file: .nvmrc
+          cache: yarn
+      - name: Install dependencies without running install scripts
+        run: yarn install --immutable
+        env:
+          YARN_ENABLE_SCRIPTS: "false"
+      - name: Download the built site
+        uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
+        with:
+          name: dist
+          path: dist
+      # --offline skips the live Wikidata label check, so a Wikidata outage cannot fail a pull request.
+      - name: Audit head tags, structured data and photo rights
+        run: node .github/scripts/seo-audit.mjs --offline
+      - name: Audit the search index
+        run: yarn audit:search
+
   a11y:
     name: Accessibility (axe)
     needs: build
