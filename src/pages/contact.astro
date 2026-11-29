@@ -216,9 +216,15 @@ const pageSchemaEntities = [
   /* Page Header */
   .work-note {
     max-width: 700px;
-    margin: auto auto var(--space-12);
+    margin: var(--space-12) 0;
     padding: 14px 18px;
     border: 2px solid var(--color-text);
+  }
+  /* Line up with the form column (the step list column is 300px wide). */
+  @media (min-width: 900px) {
+    .work-note {
+      margin-left: 300px;
+    }
   }
   .work-note-title {
     margin: 0 0 8px;
