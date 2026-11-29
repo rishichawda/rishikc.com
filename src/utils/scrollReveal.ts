@@ -99,6 +99,8 @@ export function initScrollReveals() {
       ...(blur ? { filter: 'blur(8px)' } : {}),
       duration: 0.6,
       ease: 'power2.out' as const,
+      // Drop the leftover inline transform when the tween ends, so the element is not kept as a transformed layer.
+      clearProps: 'opacity,transform,filter',
     };
 
     if (useScrollTrigger(el)) {
