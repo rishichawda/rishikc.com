@@ -159,11 +159,10 @@ const rooms = (await getCollection("rooms")).map((room) => room.data).sort((a, b
     // The page behind the open menu must not take focus or be read.
     const inertTargets = () =>
       ['#main-content', 'footer'].map((selector) => document.querySelector<HTMLElement>(selector)).filter((el): el is HTMLElement => el !== null);
-    // The toggle closes the menu, so it is part of the trap: it sits above the overlay, after the menu's own controls.
-    const focusable = () => [
-      ...Array.from(menu.querySelectorAll<HTMLElement>('a[href], button:not([disabled]), [tabindex]:not([tabindex="-1"])')),
-      button,
-    ];
+    // The toggle closes the menu, so it is part of the trap. It comes before the menu in the document, so the list is
+    // in document order: the trap wraps from the last menu control to the toggle and back, and Tab never leaves it.
+    const menuControls = () => Array.from(menu.querySelectorAll<HTMLElement>('a[href], button:not([disabled]), [tabindex]:not([tabindex="-1"])'));
+    const focusable = () => [button, ...menuControls()];
 
     function trapFocus(event: KeyboardEvent) {
       if (event.key !== 'Tab') return;
@@ -189,7 +188,7 @@ const rooms = (await getCollection("rooms")).map((room) => room.data).sort((a, b
       inertTargets().forEach((el) => (open ? el.setAttribute('inert', '') : el.removeAttribute('inert')));
       if (open) {
         document.addEventListener('keydown', trapFocus, { signal });
-        focusable()[0]?.focus();
+        menuControls()[0]?.focus();
       } else {
         document.removeEventListener('keydown', trapFocus);
       }

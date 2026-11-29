@@ -1047,12 +1047,18 @@ check('mobile-menu-resize', async (page) => {
   const button = page.locator('[data-mobile-menu-toggle]');
   await button.click();
   assert((await button.getAttribute('aria-label')) === 'Close menu', `the toggle reads "${await button.getAttribute('aria-label')}" while the menu is open`);
-  // Tab must be able to reach the toggle that closes the menu. Focus leaves the menu through the banner and the
-  // header before it gets there (13 presses on the build), and the dev toolbar adds more stops, so allow plenty.
+  // Tab must cycle through the menu's controls and the toggle that closes it, and never leave them.
+  const controls = await page.locator('[data-mobile-menu] a[href], [data-mobile-menu] button:not([disabled])').count();
   let reachedToggle = false;
-  for (let i = 0; i < 40 && !reachedToggle; i++) {
+  for (let i = 0; i < controls + 2; i++) {
     await page.keyboard.press('Tab');
-    reachedToggle = await page.evaluate(() => document.activeElement?.hasAttribute('data-mobile-menu-toggle') ?? false);
+    const where = await page.evaluate(() => {
+      const el = document.activeElement;
+      if (el?.hasAttribute('data-mobile-menu-toggle')) return 'toggle';
+      return el?.closest('[data-mobile-menu]') ? 'menu' : `outside: ${el?.tagName.toLowerCase()} ${(el?.textContent ?? '').trim().slice(0, 20)}`;
+    });
+    assert(where === 'toggle' || where === 'menu', `Tab left the open menu for ${where}`);
+    reachedToggle ||= where === 'toggle';
   }
   assert(reachedToggle, 'the toggle is outside the focus trap: Tab never reaches it');
   await page.setViewportSize({ width: 1200, height: 800 });
