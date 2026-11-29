@@ -1596,11 +1596,11 @@ __metadata:
   linkType: hard
 
 "@qwik.dev/partytown@npm:^1.0.1":
-  version: 1.0.3
-  resolution: "@qwik.dev/partytown@npm:1.0.3"
+  version: 1.0.5
+  resolution: "@qwik.dev/partytown@npm:1.0.5"
   bin:
     partytown: bin/partytown.cjs
-  checksum: 10c0/21d98813c4ec8925a47fed7da124e093ca75a798b3996e8c0f97a954449bc453e5279153944ea7e8ce59f6eeb96932655513d31213ab10e9b3bd6e6b668e7c81
+  checksum: 10c0/bec824c4aad0b50d785d1daf92c6f0f68f314eea8a9fb443d4f5cfa2b62f1cf280f2008ed84c28562056384bac111412430ce2e7dc585134a1888e1a68f91064
   languageName: node
   linkType: hard
 
