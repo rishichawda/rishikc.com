@@ -47,16 +47,15 @@ const rooms = byOrder(await getCollection("rooms"));
 const credentialDefs = (await getCollection("credentials")).map((entry) => ({ id: entry.id, ...entry.data })).sort((a, b) => a.order - b.order);
 const credentialTemplates = Object.fromEntries(credentialDefs.map((def) => [def.id, def.template ?? ""]));
 
-// The credentials row: current role and team, earlier employers, open-source totals.
-const [current, ...earlier] = profile.experience;
-// "Since" counts from the first role at the company, not the current one: positions are listed newest first and
-// carry "MM-YYYY" starts, so the earliest start of all of them is when the person joined.
-const joined = (current?.positions ?? [])
-	.map((position) => position.start_date ?? "")
-	.filter(Boolean)
-	.sort((a, b) => a.split("-").reverse().join("-").localeCompare(b.split("-").reverse().join("-")))[0] ?? "";
-const [startMonth, startYear] = joined.split("-");
-const month = startMonth ? new Date(Date.UTC(2000, Number(startMonth) - 1, 1)).toLocaleDateString("en-US", { month: "short", timeZone: "UTC" }) : "";
+// The credentials row: role, the path through employers (oldest first, each from its first role), open-source totals.
+// Positions carry "MM-YYYY" starts, so the year is the part after the dash.
+const pathStops = profile.experience
+	.map((job) => ({
+		company: job.company,
+		year: Math.min(...job.positions.map((position) => Number((position.start_date ?? "").split("-")[1])).filter(Boolean)),
+	}))
+	.filter((stop) => Number.isFinite(stop.year))
+	.sort((a, b) => a.year - b.year);
 const openSource = (await getEntry("projects", "open_source_contributions_stats"))?.data as
 	| { total_contributions: number; total_repositories: number }
 	| undefined;
@@ -64,9 +63,9 @@ const openSource = (await getEntry("projects", "open_source_contributions_stats"
 const fill = (template: string, values: Record<string, string | number>) =>
 	template.replace(/\{(\w+)\}/g, (_, key) => String(values[key] ?? ""));
 const credentialValues: Record<string, string> = {
-	role: current?.positions[0]?.title ?? "",
-	team: current && startYear ? fill(credentialTemplates.team, { company: current.company, month, year: startYear }) : (current?.company ?? ""),
-	before: earlier.map((job) => job.company).join(" · "),
+	role: profile.title ?? "",
+	// Non-breaking spaces keep each stop whole when the row wraps.
+	path: pathStops.map((stop) => fill(credentialTemplates.path, stop).replaceAll(" ", " ")).join(" · "),
 	openSource: openSource ? fill(credentialTemplates.openSource, { contributions: openSource.total_contributions.toLocaleString("en-US"), repositories: openSource.total_repositories }) : "",
 };
 const credentials = credentialDefs.map((def) => ({ label: def.label, value: credentialValues[def.id] })).filter((credential) => credential.value);
