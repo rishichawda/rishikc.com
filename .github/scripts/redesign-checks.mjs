@@ -745,7 +745,8 @@ check('darkroom-folder', async (page) => {
     } catch {
       continue;
     }
-    const folder = page.locator(`[data-folder="${gallery.directory}"]`);
+    // Frames carry data-folder too (the viewer reads it), so name the folder buttons by their class.
+    const folder = page.locator(`button.folder[data-folder="${gallery.directory}"]`);
     assert((await folder.count()) === 1, `no folder button for ${gallery.directory}`);
     await folder.click();
     const frames = await page.locator(`[data-folder-panel="${gallery.directory}"]:not([hidden]) [data-frame]`).count();

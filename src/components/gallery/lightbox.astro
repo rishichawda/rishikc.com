@@ -49,8 +49,12 @@
     let triggers = [];
     let currentIndex = 0;
 
+    // Only frames the visitor can see take part: the Darkroom index keeps every folder in the page and
+    // hides all but the open one, so previous and next must stay inside that folder.
     function collectTriggers() {
-      triggers = Array.from(document.querySelectorAll(".lightbox-trigger"));
+      triggers = Array.from(document.querySelectorAll(".lightbox-trigger")).filter(function(el) {
+        return !el.closest("[hidden]");
+      });
     }
 
     function updateCounter() {
@@ -172,9 +176,12 @@
     }
 
     // Attach click handlers
-    collectTriggers();
-    triggers.forEach((trigger, i) => {
-      trigger.addEventListener("click", () => openLightbox(i));
+    // The index of a frame depends on which ones are visible when it is clicked, so look it up then.
+    document.querySelectorAll(".lightbox-trigger").forEach((trigger) => {
+      trigger.addEventListener("click", () => {
+        collectTriggers();
+        openLightbox(triggers.indexOf(trigger));
+      });
     });
 
     closeBtn?.addEventListener("click", closeLightbox);

@@ -4,6 +4,7 @@ import BaseLayout from "../../layouts/base_layout.astro";
 import "../../styles/global.css";
 import "../../styles/gallery.css";
 import StoryCard from "../../components/gallery/story_card.astro";
+import Lightbox from "../../components/gallery/lightbox.astro";
 import { getCollection, getEntry } from "astro:content";
 import { buildWebPageEntity, photoRights } from "../../utils/jsonLd";
 import { ROBOTS } from "../../utils/topics";
@@ -104,9 +105,14 @@ const folders = [...galleries]
       image: image.src,
       name: frameName(image.src.src) ?? `frame-${index + 1}`,
       caption: image.caption ?? image.alt ?? "",
-      camera: image.camera ?? gallery.data.camera ?? "",
-      settings: image.settings ?? gallery.data.settings ?? "",
-      credit: image.credit ?? "",
+      // What the viewer's side panel shows, resolved the same way as on the folder pages.
+      note: image.caption || "",
+      camera: image.camera || gallery.data.camera || "",
+      lens: image.lens || "",
+      settings: image.settings || gallery.data.settings || "",
+      location: image.location || gallery.data.location || "",
+      date: image.date ? image.date.toISOString().slice(0, 10) : "",
+      credit: image.credit || "",
     })),
   }));
 
@@ -168,11 +174,16 @@ const pageSchemaEntities = [
                     <li>
                       <button
                         type="button"
-                        class="frame"
+                        class="frame lightbox-trigger"
                         data-frame
                         data-name={frame.name}
+                        data-caption={frame.note}
                         data-camera={frame.camera}
+                        data-lens={frame.lens}
                         data-settings={frame.settings}
+                        data-location={frame.location}
+                        data-date={frame.date}
+                        data-folder={folder.directory}
                         data-credit={frame.credit}
                         aria-label={`${frame.name}: ${frame.caption || folder.title}`}
                         aria-pressed="false"
@@ -250,6 +261,8 @@ const pageSchemaEntities = [
       </p>
     </footer>
   </div>
+
+  {folders.length > 0 && <Lightbox />}
 </BaseLayout>
 
 <style>
