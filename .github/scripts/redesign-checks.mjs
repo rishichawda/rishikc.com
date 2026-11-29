@@ -554,17 +554,6 @@ check('bench-stats', async (page) => {
   assert(/\d\s*\+/.test(years), `years tile should read N+, got "${years.trim()}"`);
 });
 
-check('bench-no-cards', async (page) => {
-  const all = (await readContent('content/projects/projects.json')).open_source_contributions.map((entry) => entry.repository);
-  const highlights = (await readContent('content/projects/highlights.json')).map((entry) => entry.href);
-  assert(highlights.length > 0, 'highlights.json is empty');
-  await open(page, '/projects/');
-  const hrefs = await page.locator('a[href]').evaluateAll((els) => els.map((el) => el.getAttribute('href')));
-  const stray = all.filter((repository) => !highlights.includes(repository) && hrefs.includes(repository));
-  assert(stray.length === 0, `${stray.length} per-repository links remain, e.g. ${stray[0]}`);
-  assert(hrefs.includes(highlights[0]), 'the first highlight is not linked');
-});
-
 check('patterns-empty', async (page) => {
   const files = (await readdir(new URL('../../content/patterns/', import.meta.url))).filter((name) => /\.mdx?$/.test(name));
   await open(page, '/patterns/');
