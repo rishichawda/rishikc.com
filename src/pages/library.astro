@@ -229,6 +229,26 @@ const pageSchemaEntities = [
         font-size: 15px;
         line-height: 1.5;
     }
+    /* Two covers per row on phones, so a shelf reads as a shelf instead of a single long column. */
+    @media (max-width: 640px) {
+        .books {
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 28px 14px;
+        }
+        .cover {
+            padding: 10px;
+        }
+        .cover-title {
+            font-size: 16px;
+        }
+        .book-title {
+            font-size: 16px;
+        }
+        .book-author,
+        .book-take {
+            font-size: 14px;
+        }
+    }
     .book-link {
         display: inline-flex;
         align-items: center;
