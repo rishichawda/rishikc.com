@@ -65,6 +65,22 @@
       }
     }
 
+    // The viewer shows the full-size file, which the page's lazy thumbnails never fetch. Fetching the next and
+    // previous frame as soon as one is shown means pressing an arrow swaps in an image that is already loaded.
+    // The Image objects are kept so the browser does not drop the requests.
+    var preloaded = [];
+    function preloadNeighbours() {
+      preloaded = [1, -1, 2].map(function(offset) {
+        var neighbour = triggers[(currentIndex + offset + triggers.length) % triggers.length];
+        var source = neighbour && neighbour.querySelector("img");
+        if (!source || neighbour === triggers[currentIndex]) return null;
+        var image = new Image();
+        image.decoding = "async";
+        image.src = source.src;
+        return image;
+      });
+    }
+
     function showImage(index) {
       if (index < 0 || index >= triggers.length) return;
       currentIndex = index;
@@ -121,6 +137,7 @@
       if (rail) rail.style.display = hasContent ? "" : "none";
 
       updateCounter();
+      preloadNeighbours();
 
       // Show/hide nav arrows
       if (prevBtn) prevBtn.style.display = triggers.length > 1 ? "" : "none";
