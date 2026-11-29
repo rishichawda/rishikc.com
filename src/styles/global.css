@@ -248,7 +248,6 @@
       scroll-behavior: auto !important;
     }
 
-    .scroll-reveal,
     .gallery-reveal {
       opacity: 1;
       transform: none;

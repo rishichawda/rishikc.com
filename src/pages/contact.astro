@@ -48,7 +48,7 @@ const pageSchemaEntities = [
       {copy && <p class="page-subtitle">{copy.intro}</p>}
     </section>
 
-    <div class="form-container" data-reveal>
+    <div class="form-container">
       <!-- Progress Steps -->
       <div class="progress-bar" role="progressbar" aria-valuenow="1" aria-valuemin="1" aria-valuemax="4" aria-label="Form progress: Step 1 of 4">
         <ol class="steps-list">
@@ -186,7 +186,7 @@ const pageSchemaEntities = [
       </section>
     )}
 
-    <div class="contact-footer" data-reveal>
+    <div class="contact-footer">
       <p class="footer-text">You can also find me on</p>
       <div class="social-links">
         {profile.socials.filter((s: Social) => ['GitHub', 'LinkedIn', 'Instagram'].includes(s.platform)).map((social: Social) => (
