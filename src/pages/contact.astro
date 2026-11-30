@@ -681,6 +681,10 @@ const pageSchemaEntities = [
   .form-container > :not(.progress-bar) {
     grid-column: 2;
   }
+  /* The progress bar is hidden after a send, so the message centres on the whole container. */
+  .form-container > .success-state {
+    grid-column: 1 / -1;
+  }
   .steps-list {
     display: flex;
     flex-direction: column;
@@ -1198,7 +1202,8 @@ const pageSchemaEntities = [
           form.style.display = '';
           const progressBar = document.querySelector('.progress-bar') as HTMLElement;
           if (progressBar) progressBar.style.display = '';
-          // Reset to step 1
+          // Reset to step 1; the step it was left from keeps gsap's inline fade and slide.
+          gsap.set(steps, { clearProps: 'opacity,transform' });
           currentStep = 1;
           steps.forEach((s, i) => s.classList.toggle('active', i === 0));
           dots.forEach((d, i) => { d.classList.toggle('active', i === 0); d.classList.remove('completed'); });
