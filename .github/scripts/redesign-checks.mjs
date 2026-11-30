@@ -340,6 +340,40 @@ check('gallery-viewer-rail', async (page) => {
   assert((await page.locator('#gallery-lightbox.active').count()) === 0, 'Escape did not close the viewer');
 });
 
+check('darkroom-viewer-back', async (page) => {
+  // On a phone the Back gesture must close the open viewer, not leave the Darkroom; and closing the viewer any other way must not leave a stray history entry behind.
+  await open(page, '/');
+  await page.locator('header a[href="/gallery/"]').first().click();
+  await page.waitForURL('**/gallery/');
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.evaluate(() => { document.body.dataset.marker = 'kept'; });
+  const frame = page.locator('.lightbox-trigger:visible').first();
+  const closed = async (why) => assert((await page.locator('#gallery-lightbox.active').count()) === 0, `the viewer is still open after ${why}`);
+  const onDarkroom = async (why) => {
+    assert(new URL(page.url()).pathname === '/gallery/', `${why} left the Darkroom for ${new URL(page.url()).pathname}`);
+    assert((await page.evaluate(() => document.body.dataset.marker)) === 'kept', `${why} swapped the page instead of only closing the viewer`);
+  };
+  await frame.click();
+  assert((await page.locator('#gallery-lightbox.active').count()) === 1, 'the viewer did not open');
+  await page.goBack();
+  await page.waitForTimeout(400);
+  await closed('Back');
+  await onDarkroom('Back from the open viewer');
+  await frame.click();
+  await page.locator('#gallery-lightbox .gallery-lightbox-close').click();
+  await page.waitForTimeout(400);
+  await closed('Close');
+  await onDarkroom('Close');
+  await frame.click();
+  await page.keyboard.press('Escape');
+  await page.waitForTimeout(400);
+  await closed('Escape');
+  await onDarkroom('Escape');
+  // Three open-and-close rounds later one Back still leaves for the page before the Darkroom.
+  await page.goBack();
+  await page.waitForURL((u) => u.pathname === '/');
+});
+
 check('reads-full-screen', async (page) => {
   await page.setViewportSize({ width: 1360, height: 800 });
   await open(page, '/reads/');
