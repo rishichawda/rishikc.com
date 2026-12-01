@@ -529,31 +529,82 @@ function initKonamiCode(): void {
   window.addEventListener('keydown', onKonamiKey, true);
 }
 
-function triggerKonami(): void {
-  // Brief invert
-  document.documentElement.style.filter = 'invert(1)';
-  setTimeout(() => {
-    document.documentElement.style.filter = '';
-  }, 500);
+const KONAMI_CONFETTI = 170;
+const KONAMI_COLORS = ['#FF5A1F', '#FFB59A', '#f59e0b', '#10b981', '#38bdf8', '#e2e8f0', '#ef4444'];
+const KONAMI_ACHIEVEMENT_MS = 3600;
 
-  // CSS confetti
+function triggerKonami(): void {
+  // Motion and light effects are left out under reduced motion; the card still shows.
   if (!REDUCED_MOTION) {
+    // The edge glow of a game unlock: the screen brightens from its sides, then settles.
+    const glow = document.createElement('div');
+    glow.className = 'konami-glow';
+    glow.setAttribute('aria-hidden', 'true');
+    document.body.appendChild(glow);
+    setTimeout(() => glow.remove(), 1900);
+
     const confetti = document.createElement('div');
     confetti.className = 'konami-confetti';
     confetti.setAttribute('aria-hidden', 'true');
-    for (let i = 0; i < 30; i++) {
+    for (let i = 0; i < KONAMI_CONFETTI; i++) {
       const piece = document.createElement('span');
       piece.className = 'konami-piece';
       piece.style.setProperty('--x', String(Math.random()));
-      piece.style.setProperty('--delay', `${Math.random() * 0.5}s`);
-      piece.style.setProperty('--color', ['#FF5A1F', '#e2e8f0', '#f59e0b', '#10b981', '#ef4444'][Math.floor(Math.random() * 5)]);
+      piece.style.setProperty('--w', `${6 + Math.random() * 8}px`);
+      piece.style.setProperty('--h', `${6 + Math.random() * 12}px`);
+      piece.style.setProperty('--delay', `${Math.random() * 1.1}s`);
+      piece.style.setProperty('--dur', `${2 + Math.random() * 1.6}s`);
+      piece.style.setProperty('--sway', `${Math.round((Math.random() - 0.5) * 240)}px`);
+      piece.style.setProperty('--spin', `${Math.round((Math.random() - 0.5) * 1440)}deg`);
+      piece.style.setProperty('--color', KONAMI_COLORS[Math.floor(Math.random() * KONAMI_COLORS.length)]);
       confetti.appendChild(piece);
     }
     document.body.appendChild(confetti);
-    setTimeout(() => confetti.remove(), 2500);
+    setTimeout(() => confetti.remove(), 4800);
   }
 
-  showToast('Achievement unlocked: Retro Gamer 🕹️');
+  showAchievement('Achievement unlocked', 'Retro Gamer');
+}
+
+// A large game-style card in the upper middle of the screen.
+function showAchievement(label: string, title: string): void {
+  document.querySelector('.ee-achievement')?.remove();
+
+  const svgNs = 'http://www.w3.org/2000/svg';
+  const badge = document.createElementNS(svgNs, 'svg');
+  badge.setAttribute('class', 'ee-achievement-badge');
+  badge.setAttribute('viewBox', '0 0 64 64');
+  badge.setAttribute('aria-hidden', 'true');
+  badge.setAttribute('fill', 'none');
+  badge.setAttribute('stroke', 'currentColor');
+  badge.setAttribute('stroke-width', '4');
+  badge.setAttribute('stroke-linejoin', 'round');
+  const ring = document.createElementNS(svgNs, 'circle');
+  for (const [key, value] of Object.entries({ cx: '32', cy: '32', r: '28' })) ring.setAttribute(key, value);
+  const star = document.createElementNS(svgNs, 'path');
+  star.setAttribute('d', 'M32 14l5.6 11.4 12.6 1.8-9.1 8.9 2.1 12.5L32 42.7l-11.2 5.9 2.1-12.5-9.1-8.9 12.6-1.8z');
+  star.setAttribute('fill', 'currentColor');
+  badge.append(ring, star);
+
+  const text = document.createElement('div');
+  const labelEl = document.createElement('p');
+  labelEl.className = 'ee-achievement-label';
+  labelEl.textContent = label;
+  const titleEl = document.createElement('p');
+  titleEl.className = 'ee-achievement-title';
+  titleEl.textContent = title;
+  text.append(labelEl, titleEl);
+
+  const card = document.createElement('div');
+  card.className = 'ee-achievement';
+  card.setAttribute('role', 'status');
+  card.append(badge, text);
+  document.body.appendChild(card);
+
+  setTimeout(() => {
+    card.classList.add('leaving');
+    setTimeout(() => card.remove(), 420);
+  }, KONAMI_ACHIEVEMENT_MS);
 }
 
 /* ─────────────────────────────────────────────────
