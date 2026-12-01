@@ -15,7 +15,8 @@ const REDUCED_MOTION = typeof window !== 'undefined'
  * Effect: CSS confetti dots + "🎉 You made it!" text
  * ───────────────────────────────────────────────── */
 function initArticleCelebration(): void {
-  const bar = document.getElementById('reading-progress-bar');
+  // The progress bar in the table of contents; articles without a contents list have none.
+  const bar = document.querySelector<HTMLElement>('[data-reading-progress] [role="progressbar"]');
   if (!bar) return;
 
   // Parse reading time from the meta — looks for "X min read"
