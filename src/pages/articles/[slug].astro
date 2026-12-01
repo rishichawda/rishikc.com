@@ -3,6 +3,7 @@ import { getCollection, getEntry, render } from "astro:content";
 import BlogPost from "../../layouts/article.astro";
 import Prose from "../../components/article/prose.astro";
 import RelatedArticles from "../../components/article/related_articles.astro";
+import Faq from "../../components/article/faq.astro";
 import BaseLayout from "../../layouts/base_layout.astro";
 import TableOfContents from "../../components/article/table_of_contents.astro";
 import ExternalLink from "../../components/article/ExternalLink.astro";
@@ -181,6 +182,9 @@ if (post.data.faq && post.data.faq.length > 0) {
 				<Content components={{ a: ExternalLink }} />
 			</Prose>
 		</BlogPost>
+
+		<!-- Visible copy of the FAQPage questions in the JSON-LD above -->
+		<Faq items={post.data.faq ?? []} />
 
 		<!-- Series Navigation -->
 		{seriesInfo && (
