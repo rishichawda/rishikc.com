@@ -1792,6 +1792,75 @@ check('quote-no-share-button', async (page) => {
   }
 });
 
+// Uniform hover: cards lift on a hard ink shadow, list rows fill.
+check('cursor-door-tint', async (page) => {
+  // The doors at the bottom of the home page take the same plain tint as the stream rows, with no lift.
+  page.setDefaultTimeout(8000);
+  await open(page, '/');
+  const door = page.locator('[data-doors] a').first();
+  const look = () => door.evaluate((el) => ({ background: getComputedStyle(el).backgroundColor, shadow: getComputedStyle(el).boxShadow, transform: getComputedStyle(el).transform }));
+  const resting = await look();
+  await moveTo(page, door);
+  await page.waitForTimeout(350);
+  const hovered = await look();
+  const tint = await page.evaluate(() => {
+    const probe = document.createElement('span');
+    probe.style.color = 'var(--color-brand-lighter)';
+    document.body.append(probe);
+    const color = getComputedStyle(probe).color;
+    probe.remove();
+    return color;
+  });
+  assert(hovered.background === tint && resting.background !== tint, `a door's background is ${resting.background} at rest and ${hovered.background} on hover, expected ${tint}`);
+  assert(hovered.shadow === 'none' && hovered.transform === 'none', `a door lifts on hover: ${hovered.shadow} ${hovered.transform}`);
+});
+
+check('cursor-bench-card-hover', async (page) => {
+  // The featured article cards keep their own hover: a 4px lift, no shadow.
+  page.setDefaultTimeout(8000);
+  await open(page, '/');
+  const card = page.locator('[data-bench-card]').first();
+  await moveTo(page, card);
+  await page.waitForTimeout(350);
+  const look = await card.evaluate((el) => ({ shadow: getComputedStyle(el).boxShadow, transform: getComputedStyle(el).transform }));
+  assert(look.shadow === 'none', `a featured card has a hover shadow: ${look.shadow}`);
+  assert(look.transform === 'matrix(1, 0, 0, 1, 0, -4)', `a featured card's hover transform is ${look.transform}, expected a 4px lift`);
+});
+
+check('about-thread-hover', async (page) => {
+  // The four thread cards on About take the same plain tint as the doors and stream rows.
+  page.setDefaultTimeout(8000);
+  await open(page, '/about/');
+  const card = page.locator('.thread-link').first();
+  assert((await card.count()) === 1, 'no thread cards on About');
+  const background = () => card.evaluate((el) => getComputedStyle(el).backgroundColor);
+  const resting = await background();
+  await moveTo(page, card);
+  await page.waitForTimeout(350);
+  const hovered = await background();
+  assert(hovered !== resting && hovered !== 'rgba(0, 0, 0, 0)', `a thread card's background is ${resting} at rest and ${hovered} on hover`);
+});
+
+check('cursor-row-fill', async (page) => {
+  page.setDefaultTimeout(8000);
+  await open(page, '/');
+  const row = page.locator('[data-stream] .stream-row').first();
+  assert((await row.count()) === 1, 'no stream row on the home page');
+  const background = () => row.evaluate((el) => getComputedStyle(el).backgroundColor);
+  const resting = await background();
+  await moveTo(page, row);
+  await page.waitForTimeout(350);
+  const hovered = await background();
+  assert(hovered !== resting && hovered !== 'rgba(0, 0, 0, 0)', `the row background is ${resting} at rest and ${hovered} on hover`);
+});
+
+check('cursor-lift-reduced', async (page) => {
+  page.setDefaultTimeout(8000);
+  await open(page, '/');
+  const durations = await page.locator('[data-doors] a').first().evaluate((el) => getComputedStyle(el).transitionDuration);
+  assert(durations.split(',').every((part) => parseFloat(part) < 0.001), `under reduced motion a door's transition-duration is ${durations}`);
+}, { reducedMotion: 'reduce' });
+
 cursorCheck('cursor-paints', async (page) => {
   for (const path of ['/', '/bits/', '/library/', '/contact/']) {
     await open(page, path);

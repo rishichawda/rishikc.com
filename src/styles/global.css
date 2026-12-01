@@ -1331,3 +1331,23 @@ body {
   opacity: 1;
   transform: translateX(-50%) translateY(0);
 }
+
+/* Hover: cards lift on a hard ink shadow and list rows fill under the pointer. Components opt in with data-lift and data-row. */
+[data-lift] {
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+@media (hover: hover) and (pointer: fine) {
+  [data-lift]:hover,
+  [data-lift]:focus-visible {
+    box-shadow: 4px 4px 0 var(--color-text);
+    transform: translate(-3px, -3px);
+  }
+  [data-row]:hover {
+    background: var(--color-brand-lighter);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  [data-lift] {
+    transition: none;
+  }
+}
