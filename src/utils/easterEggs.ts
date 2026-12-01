@@ -700,9 +700,13 @@ let memeList: Promise<NoPhotoMeme[]> | null = null;
 let nextMeme: NoPhotoMeme | null = null;
 
 function loadMemes(): Promise<NoPhotoMeme[]> {
-  memeList ??= fetch('/api/egg-memes.json')
+  // Revalidated each time: a list that was empty once (before the collection existed, say) must not stay cached.
+  memeList ??= fetch('/api/egg-memes.json', { cache: 'no-cache' })
     .then((response) => response.json() as Promise<{ items: NoPhotoMeme[] }>)
-    .then((data) => data.items)
+    .then((data) => {
+      if (data.items.length === 0) memeList = null; // an empty list is not worth keeping: ask again next time
+      return data.items;
+    })
     .catch(() => {
       memeList = null; // try again next time
       return [];
