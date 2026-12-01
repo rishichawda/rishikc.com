@@ -154,8 +154,43 @@ const rooms = (await getCollection("rooms")).map((room) => room.data).sort((a, b
       padding: 9px 0;
     }
   }
+  /* From 900px up the header is tall at the top of the page and condenses once the page is scrolled. Its box keeps its
+     full height, so the content below does not jump; only the painted bar shrinks, and it stays pinned. */
+  @media (min-width: 900px) {
+    .site-header {
+      min-height: 102px;
+      background: none;
+    }
+    .site-header::before {
+      content: '';
+      position: absolute;
+      inset: 0 0 auto 0;
+      z-index: -1;
+      height: 102px;
+      background: var(--color-bg);
+      transition: height 250ms ease;
+    }
+    .nav-container {
+      position: relative;
+      pointer-events: auto;
+      transition: padding 250ms ease;
+    }
+    .site-header.is-condensed {
+      pointer-events: none;
+    }
+    .site-header.is-condensed::before {
+      height: 64px;
+    }
+    .site-header.is-condensed .nav-container {
+      padding: 9px 0;
+    }
+  }
   @media (prefers-reduced-motion: reduce) {
     .nav-name {
+      transition: none;
+    }
+    .site-header::before,
+    .nav-container {
       transition: none;
     }
   }
@@ -169,6 +204,20 @@ const rooms = (await getCollection("rooms")).map((room) => room.data).sort((a, b
     pageListeners?.abort();
     pageListeners = new AbortController();
     const { signal } = pageListeners;
+
+    // Condense the header once the page has been scrolled, and release it near the top. The two thresholds differ
+    // so it does not flicker at the edge.
+    const header = document.querySelector<HTMLElement>('.site-header');
+    if (header) {
+      let frame = 0;
+      const update = () => {
+        frame = 0;
+        if (window.scrollY > 60) header.classList.add('is-condensed');
+        else if (window.scrollY < 20) header.classList.remove('is-condensed');
+      };
+      window.addEventListener('scroll', () => { if (!frame) frame = requestAnimationFrame(update); }, { passive: true, signal });
+      update();
+    }
     const mobileMenuBtn = document.querySelector<HTMLButtonElement>('[data-mobile-menu-toggle]');
     const mobileMenu = document.querySelector<HTMLElement>('[data-mobile-menu]');
     if (!mobileMenuBtn || !mobileMenu) return;

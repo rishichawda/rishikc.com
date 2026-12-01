@@ -135,7 +135,8 @@
   --stagger-hero: 120ms;
 
   /* ─── Nav Height ─── */
-  --nav-height: 101px;
+  /* The header's height once the page has been scrolled and it is condensed, the one that stays on screen. */
+  --nav-height: 62px;
   /* The side margin of every page container: the canvas boards use 40px at desktop width. */
   --page-gutter: 40px;
 }
@@ -393,10 +394,10 @@ html {
   height: 100%;
 }
 
+/* No fixed height: the sticky header lives in the body, and a body only as tall as the window lets it scroll away. */
 body {
   margin: 0;
   width: 100%;
-  height: 100%;
   overflow-x: clip;
 }
 
