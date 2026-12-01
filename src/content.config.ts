@@ -1,6 +1,7 @@
 import { defineCollection, reference, z } from 'astro:content';
 import { glob, file } from 'astro/loaders';
 import { MATURITIES } from './utils/maturity';
+import { TOOL_IDS, EXTRA_IDS } from './cursor/ids.mjs';
 
 const articles = defineCollection({
     loader: glob({ pattern: "**/*.{md,mdx}", base: "./content/articles" }),
@@ -198,7 +199,16 @@ const rooms = defineCollection({
         // Other routes that belong to this room, so its nav link stays marked while a visitor is on them.
         also: z.array(z.string()).optional(),
         blurb: z.string(),
+        // The room's cursor tool and its extras, loaded by route (see src/cursor/). A room with none uses the baseline.
+        cursor: z.enum(TOOL_IDS).optional(),
+        cursorExtras: z.array(z.enum(EXTRA_IDS)).optional(),
     }),
+})
+
+// Strings the cursor tools draw: glyphs and labels, keyed by id.
+const cursorCopy = defineCollection({
+    loader: file("content/about/cursor-copy.json", { parser: (text) => JSON.parse(text) }),
+    schema: z.object({ text: z.string() }),
 })
 
 const footerLines = defineCollection({
@@ -413,4 +423,4 @@ const series = defineCollection({
     }),
 });
 
-export const collections = { articles, leadCluster, stopWords, bits, patterns, patternDomains, quotes, logo, gallery, photo_stories, rooms, footerLines, footerLinks, library, libraryStatuses, changelog, colophonFacts, credentials, statTiles, contactIntents, searchTypes, pageCopy, threads, notFound, darkroomNotice, consent, privacy, shortcuts, eggMemes, notebookKinds, maturityKinds, homeActions, doors, profile, services, projects, highlights, series, wikidata, structuredData, shareCards, llms };
+export const collections = { articles, leadCluster, stopWords, bits, patterns, patternDomains, quotes, logo, gallery, photo_stories, rooms, cursorCopy, footerLines, footerLinks, library, libraryStatuses, changelog, colophonFacts, credentials, statTiles, contactIntents, searchTypes, pageCopy, threads, notFound, darkroomNotice, consent, privacy, shortcuts, eggMemes, notebookKinds, maturityKinds, homeActions, doors, profile, services, projects, highlights, series, wikidata, structuredData, shareCards, llms };

@@ -14,6 +14,7 @@
     "audit:search": "node .github/scripts/search-audit.mjs",
     "test:cards": "TZ=Asia/Kolkata node --test .github/scripts/card-text.test.mjs",
     "test:patterns": "node --test .github/scripts/pattern-contents.test.mjs",
+    "test:cursor": "node --test .github/scripts/cursor-room.test.mjs",
     "test:ranking": "node --test .github/scripts/plain-text.test.mjs .github/scripts/related.test.mjs .github/scripts/search-engine.test.mjs"
   },
   "dependencies": {
