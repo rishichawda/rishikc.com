@@ -692,6 +692,106 @@ body {
   to { opacity: 0; }
 }
 
+/* Typed "cheese": the words on a card, then the camera frame, shutter blades and flash */
+.cheese-say {
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  z-index: 99997;
+  margin: 0;
+  transform: translate(-50%, -50%);
+  padding: 0.25em 0.6em;
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: clamp(2.5rem, 9vw, 6rem);
+  line-height: 1.05;
+  letter-spacing: -0.02em;
+  white-space: nowrap;
+  color: var(--color-text);
+  background: var(--color-surface);
+  border: 2px solid var(--color-text);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-elevated);
+  pointer-events: none;
+  animation: cheese-pop 220ms ease-out both;
+}
+
+@keyframes cheese-pop {
+  from { opacity: 0; transform: translate(-50%, -46%) scale(0.94); }
+  to { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+}
+
+.cheese-stage {
+  position: fixed;
+  inset: 0;
+  z-index: 99997;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.cheese-stage .corner {
+  position: absolute;
+  width: 44px;
+  height: 44px;
+  border: 6px solid var(--color-accent);
+  animation: cheese-corner 260ms cubic-bezier(0.2, 1.2, 0.4, 1) both, cheese-corner-out 300ms ease 1250ms forwards;
+}
+
+.cheese-stage .corner:nth-of-type(1) { top: 24px; left: 24px; border-right: 0; border-bottom: 0; transform-origin: 100% 100%; }
+.cheese-stage .corner:nth-of-type(2) { top: 24px; right: 24px; border-left: 0; border-bottom: 0; transform-origin: 0 100%; }
+.cheese-stage .corner:nth-of-type(3) { bottom: 24px; left: 24px; border-right: 0; border-top: 0; transform-origin: 100% 0; }
+.cheese-stage .corner:nth-of-type(4) { bottom: 24px; right: 24px; border-left: 0; border-top: 0; transform-origin: 0 0; }
+
+.cheese-stage .blade {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 50%;
+  background: #050505;
+}
+
+.cheese-stage .blade:nth-of-type(5) { top: 0; animation: cheese-blade-top 1000ms linear both; }
+.cheese-stage .blade:nth-of-type(6) { bottom: 0; animation: cheese-blade-bottom 1000ms linear both; }
+
+.cheese-stage .flash {
+  position: absolute;
+  inset: 0;
+  background: #fff;
+  opacity: 0;
+  animation: cheese-flash 700ms ease-out 560ms both;
+}
+
+@keyframes cheese-corner {
+  from { opacity: 0; transform: scale(2.2); }
+  to { opacity: 1; transform: scale(1); }
+}
+
+@keyframes cheese-corner-out {
+  to { opacity: 0; }
+}
+
+@keyframes cheese-blade-top {
+  0%, 45% { transform: translateY(-100%); }
+  58%, 66% { transform: translateY(0); }
+  90%, 100% { transform: translateY(-100%); }
+}
+
+@keyframes cheese-blade-bottom {
+  0%, 45% { transform: translateY(100%); }
+  58%, 66% { transform: translateY(0); }
+  90%, 100% { transform: translateY(100%); }
+}
+
+@keyframes cheese-flash {
+  0% { opacity: 0; }
+  8%, 30% { opacity: 1; }
+  100% { opacity: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cheese-say { animation: none; }
+}
+
 /* Tier 2 #6: "I'm Feeling Curious" */
 .feeling-curious-btn {
   display: block;

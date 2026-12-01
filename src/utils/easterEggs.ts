@@ -515,6 +515,79 @@ function initHighlightShare(): void {
 }
 
 /* ─────────────────────────────────────────────────
+ * Typed "cheese"
+ * Trigger: typing c-h-e-e-s-e outside a text field
+ * Effect: "Say cheese." on a card in the centre, then a camera frame, shutter blades and a white flash
+ * ───────────────────────────────────────────────── */
+const CHEESE_WORD = 'cheese';
+const CHEESE_SAY_MS = 1100;
+const CHEESE_STAGE_MS = 1600; // the length of the frame, blades and flash animations in global.css
+const CHEESE_RESET_MS = 1500;
+let cheeseTyped = '';
+let cheeseResetTimer = 0;
+let cheeseBusy = false;
+
+// Runs in the capture phase on window so that the "h" after a "c" never reaches the "go home" shortcut.
+function onCheeseKey(e: KeyboardEvent): void {
+  const target = e.target as HTMLElement | null;
+  if (target instanceof HTMLInputElement || target instanceof HTMLTextAreaElement || target instanceof HTMLSelectElement) return;
+  if (target?.isContentEditable) return;
+  if (e.metaKey || e.ctrlKey || e.altKey || e.key.length !== 1) return;
+
+  const key = e.key.toLowerCase();
+  let next = cheeseTyped + key;
+  if (!CHEESE_WORD.startsWith(next)) next = CHEESE_WORD.startsWith(key) ? key : '';
+  cheeseTyped = next;
+  clearTimeout(cheeseResetTimer);
+  cheeseResetTimer = window.setTimeout(() => { cheeseTyped = ''; }, CHEESE_RESET_MS);
+
+  if (next.length >= 2) e.stopPropagation();
+  if (next === CHEESE_WORD) {
+    cheeseTyped = '';
+    triggerCheese();
+  }
+}
+
+function triggerCheese(): void {
+  if (cheeseBusy) return;
+  cheeseBusy = true;
+
+  const say = document.createElement('p');
+  say.className = 'cheese-say';
+  say.setAttribute('role', 'status');
+  say.textContent = 'Say cheese.';
+  document.body.appendChild(say);
+
+  setTimeout(() => {
+    say.remove();
+    if (REDUCED_MOTION) {
+      cheeseBusy = false;
+      return;
+    }
+    const stage = document.createElement('div');
+    stage.className = 'cheese-stage';
+    stage.setAttribute('aria-hidden', 'true');
+    for (const name of ['corner', 'corner', 'corner', 'corner', 'blade', 'blade', 'flash']) {
+      const part = document.createElement('span');
+      part.className = name;
+      stage.appendChild(part);
+    }
+    document.body.appendChild(stage);
+    setTimeout(() => {
+      stage.remove();
+      cheeseBusy = false;
+    }, CHEESE_STAGE_MS);
+  }, CHEESE_SAY_MS);
+}
+
+let cheeseBound = false;
+function initCheese(): void {
+  if (cheeseBound) return;
+  cheeseBound = true;
+  window.addEventListener('keydown', onCheeseKey, true);
+}
+
+/* ─────────────────────────────────────────────────
  * Toast utility
  * ───────────────────────────────────────────────── */
 function showToast(message: string): void {
@@ -553,6 +626,7 @@ export function initEasterEggs(): void {
   // Per-page initializations
   initArticleCelebration();
   initLogoMark();
+  initCheese();
   initKonamiCode();
   initFeelingCurious();
   initHighlightShare();
