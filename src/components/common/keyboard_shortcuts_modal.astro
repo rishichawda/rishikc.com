@@ -17,7 +17,7 @@ const groups = (await getCollection("shortcuts")).map((group) => group.data).sor
     </div>
     <div class="shortcuts-body">
       {groups.map((group) => (
-        <section class="shortcuts-group">
+        <section class="shortcuts-group" data-shortcuts-secret={group.hidden ? "" : undefined} hidden={group.hidden}>
           <h3 class="shortcuts-group-title">{group.title}</h3>
           <ul class="shortcuts-list">
             {group.items.map((item) => (
@@ -103,6 +103,16 @@ const groups = (await getCollection("shortcuts")).map((group) => group.data).sor
     flex-direction: column;
     gap: var(--space-6);
   }
+  .shortcuts-group[data-shortcuts-secret]:not([hidden]) {
+    animation: shortcuts-secret-in 400ms ease both;
+  }
+  @keyframes shortcuts-secret-in {
+    from { opacity: 0; transform: translateY(6px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .shortcuts-group[data-shortcuts-secret]:not([hidden]) { animation: none; }
+  }
   .shortcuts-group-title {
     font-family: var(--font-ui);
     font-size: var(--text-caption);
@@ -149,40 +159,61 @@ const groups = (await getCollection("shortcuts")).map((group) => group.data).sor
 </style>
 
 <script>
+  let shortcutsBound = false;
+
+  function openModal(modal: HTMLElement) {
+    modal.setAttribute('aria-hidden', 'false');
+    modal.removeAttribute('inert');
+    document.body.style.overflow = 'hidden';
+    // Focus the close button for accessibility
+    modal.querySelector<HTMLButtonElement>('.shortcuts-close-btn')?.focus();
+  }
+
+  function closeModal(modal: HTMLElement) {
+    modal.setAttribute('aria-hidden', 'true');
+    modal.setAttribute('inert', '');
+    document.body.style.overflow = '';
+    const secret = modal.querySelector<HTMLElement>('[data-shortcuts-secret]');
+    if (secret) secret.hidden = true;
+  }
+
+  // Open on the first "?", reveal the hidden group on the second, close on the third.
+  function onToggle() {
+    const modal = document.getElementById('shortcuts-modal');
+    if (!modal) return;
+    const secret = modal.querySelector<HTMLElement>('[data-shortcuts-secret]');
+    if (modal.getAttribute('aria-hidden') === 'true') {
+      openModal(modal);
+    } else if (secret?.hidden) {
+      secret.hidden = false;
+      // The group is last in a scrolling panel, so bring it into view.
+      const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      secret.scrollIntoView({ block: 'nearest', behavior: reduced ? 'auto' : 'smooth' });
+    } else {
+      closeModal(modal);
+    }
+  }
+
+  function onEscape(e: KeyboardEvent) {
+    const modal = document.getElementById('shortcuts-modal');
+    if (e.key === 'Escape' && modal?.getAttribute('aria-hidden') === 'false') {
+      e.preventDefault();
+      closeModal(modal);
+    }
+  }
+
   function initShortcutsModal() {
     const modal = document.getElementById('shortcuts-modal');
     if (!modal) return;
 
-    const closeBtns = modal.querySelectorAll('[data-shortcuts-close]');
+    // The page's own elements are new after every client-side navigation.
+    modal.querySelectorAll('[data-shortcuts-close]').forEach(btn => btn.addEventListener('click', () => closeModal(modal)));
 
-    function open() {
-      modal.setAttribute('aria-hidden', 'false');
-      modal.removeAttribute('inert');
-      document.body.style.overflow = 'hidden';
-      // Focus the close button for accessibility
-      const closeBtn = modal.querySelector<HTMLButtonElement>('.shortcuts-close-btn');
-      closeBtn?.focus();
-    }
-
-    function close() {
-      modal.setAttribute('aria-hidden', 'true');
-      modal.setAttribute('inert', '');
-      document.body.style.overflow = '';
-    }
-
-    document.addEventListener('toggle-shortcuts-modal', () => {
-      const isHidden = modal.getAttribute('aria-hidden') === 'true';
-      if (isHidden) open(); else close();
-    });
-
-    closeBtns.forEach(btn => btn.addEventListener('click', close));
-
-    document.addEventListener('keydown', (e) => {
-      if (e.key === 'Escape' && modal.getAttribute('aria-hidden') === 'false') {
-        e.preventDefault();
-        close();
-      }
-    });
+    // Listeners on the document live as long as the page load, so they are added once and find the modal when they run.
+    if (shortcutsBound) return;
+    shortcutsBound = true;
+    document.addEventListener('toggle-shortcuts-modal', onToggle);
+    document.addEventListener('keydown', onEscape);
   }
 
   document.addEventListener('astro:page-load', initShortcutsModal);

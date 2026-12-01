@@ -308,7 +308,7 @@ const privacy = defineCollection({
 // The keyboard shortcut list in the shortcuts modal, one group per entry. The key handling itself is in utils/keyboardShortcuts.ts.
 const shortcuts = defineCollection({
     loader: file("content/about/shortcuts.json", { parser: (text) => JSON.parse(text) }),
-    schema: z.object({ order: z.number(), title: z.string(), items: z.array(z.object({ keys: z.array(z.string()), label: z.string() })) }),
+    schema: z.object({ order: z.number(), title: z.string(), hidden: z.boolean().optional(), items: z.array(z.object({ keys: z.array(z.string()), label: z.string() })) }),
 })
 
 const notebookKinds = defineCollection({
