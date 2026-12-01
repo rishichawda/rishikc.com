@@ -1717,6 +1717,51 @@ cursorCheck('cursor-bits-reading', async (page) => {
   assert((await page.locator('canvas[data-cursor-trail]').count()) === 0, 'a bit page still draws the pencil trail');
 });
 
+cursorCheck('tooltip-after-navigation', async (page) => {
+  // Link tooltips must work after a client-side navigation, not only after a full page load.
+  await open(page, '/bits/');
+  await page.waitForTimeout(500);
+  await clientNav(page, '/bits/npm-warn-old-lockfile/');
+  await page.waitForTimeout(600);
+  const link = page.locator('a[data-spatial-tooltip]').first();
+  await link.scrollIntoViewIfNeeded();
+  const box = await link.boundingBox();
+  await page.mouse.move(box.x - 40, box.y - 30);
+  await page.mouse.move(box.x + Math.min(8, box.width / 2), box.y + box.height / 2, { steps: 6 });
+  await page.waitForTimeout(900);
+  const tip = await page.evaluate(() => {
+    const el = document.querySelector('.spatial-tooltip');
+    if (!el) return null;
+    const style = getComputedStyle(el);
+    return { connected: el.isConnected, opacity: style.opacity, display: style.display, position: style.position, text: el.textContent };
+  });
+  assert(tip, 'no tooltip element after navigating to a bit');
+  assert(tip.connected && tip.display === 'block' && tip.opacity === '1' && tip.position === 'absolute' && tip.text, `the tooltip after navigation is ${JSON.stringify(tip)}`);
+});
+
+cursorCheck('tooltip-internal-link', async (page) => {
+  // A link to another essay, bit or pattern shows that page's title on hover, like an external link shows its domain.
+  await open(page, ESSAY);
+  await page.waitForTimeout(600);
+  const link = page.locator('#article-body a[href^="/articles/"], #article-body a[href^="/bits/"], #article-body a[href^="/patterns/"]').first();
+  assert((await link.count()) === 1, `no internal link to an essay, bit or pattern in ${ESSAY}`);
+  const href = await link.getAttribute('href');
+  const other = await page.context().newPage();
+  await other.goto(url(href), { waitUntil: 'load' });
+  const title = (await other.locator(H1).first().innerText()).replace(/\s+/g, ' ').trim();
+  await other.close();
+  await link.scrollIntoViewIfNeeded();
+  const box = await link.boundingBox();
+  await page.mouse.move(640, 90);
+  await page.mouse.move(box.x + Math.min(8, box.width / 2), box.y + box.height / 2, { steps: 6 });
+  await page.waitForTimeout(900);
+  const shown = await page.evaluate(() => {
+    const el = document.querySelector('.spatial-tooltip');
+    return el && getComputedStyle(el).opacity === '1' ? el.textContent.replace(/\s+/g, ' ').trim() : null;
+  });
+  assert(shown === title, `hovering a link to ${href} shows "${shown}", expected the page title "${title}"`);
+});
+
 cursorCheck('cursor-paints', async (page) => {
   for (const path of ['/', '/bits/', '/library/', '/contact/']) {
     await open(page, path);
