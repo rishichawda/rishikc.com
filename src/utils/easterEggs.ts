@@ -131,9 +131,9 @@ function initLogoClickSequence(): void {
  * ───────────────────────────────────────────────── */
 function initConsoleGreeting(): void {
   const styles = [
-    'color: #9aa7d7; font-size: 14px; font-weight: bold; line-height: 1.4;',
+    'color: #FF5A1F; font-size: 14px; font-weight: bold; line-height: 1.4;',
     'color: #6b7280; font-size: 12px; line-height: 1.6;',
-    'color: #9aa7d7; font-size: 11px;',
+    'color: #FF5A1F; font-size: 11px;',
   ];
 
   console.log(
@@ -259,7 +259,7 @@ function triggerKonami(): void {
       piece.className = 'konami-piece';
       piece.style.setProperty('--x', String(Math.random()));
       piece.style.setProperty('--delay', `${Math.random() * 0.5}s`);
-      piece.style.setProperty('--color', ['#9aa7d7', '#e2e8f0', '#f59e0b', '#10b981', '#ef4444'][Math.floor(Math.random() * 5)]);
+      piece.style.setProperty('--color', ['#FF5A1F', '#e2e8f0', '#f59e0b', '#10b981', '#ef4444'][Math.floor(Math.random() * 5)]);
       confetti.appendChild(piece);
     }
     document.body.appendChild(confetti);
