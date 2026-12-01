@@ -202,6 +202,8 @@ const rooms = defineCollection({
         // The room's cursor tool and its extras, loaded by route (see src/cursor/). A room with none uses the baseline.
         cursor: z.enum(TOOL_IDS).optional(),
         cursorExtras: z.array(z.enum(EXTRA_IDS)).optional(),
+        // Routes inside the room with their own tool and extras (a single essay or bit, as against the room's index). The first match wins.
+        cursorRoutes: z.array(z.object({ pattern: z.string(), cursor: z.enum(TOOL_IDS).optional(), cursorExtras: z.array(z.enum(EXTRA_IDS)).optional() })).optional(),
     }),
 })
 

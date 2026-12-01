@@ -13,7 +13,7 @@ const notice = (await getEntry("darkroomNotice", "notice"))?.data;
     <div role="status" data-darkroom-notice-live>
       <div class="notice-collapse" data-darkroom-notice hidden>
         <div class="notice-clip">
-          <div class="darkroom-notice">
+          <div class="darkroom-notice" data-cursor-baseline>
             <p class="notice-text"><span class="notice-title">{notice.title}</span> {notice.body}</p>
             <div class="notice-actions">
               <button type="button" class="notice-button primary" data-darkroom-switch>{notice.switchLabel}</button>

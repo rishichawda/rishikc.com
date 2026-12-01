@@ -1,0 +1,7 @@
+<svg data-nib xmlns="http://www.w3.org/2000/svg" width="1" height="1" style="position:absolute;left:0;top:0;overflow:visible" aria-hidden="true" focusable="false">
+  <g transform="rotate(-35)">
+    <path class="nib-body" d="M0 0L6 14Q6 18 3 22H-3Q-6 18 -6 14Z" stroke-width="1.2" stroke-linejoin="round" />
+    <path class="nib-slit" d="M0 4V16" />
+    <circle class="nib-hole" cy="17" r="1.6" />
+  </g>
+</svg>

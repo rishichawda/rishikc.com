@@ -162,10 +162,6 @@ const pageSchemaEntities = [
 
       <!-- Success State -->
       <div id="success-state" class="success-state hidden" role="status">
-        <svg class="success-checkmark" viewBox="0 0 52 52" aria-hidden="true">
-          <circle class="checkmark-circle" cx="26" cy="26" r="24" fill="none" stroke="currentColor" stroke-width="2" />
-          <path class="checkmark-check" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" d="M14 27l7 7 16-16" />
-        </svg>
         <h3 class="success-title">Message Sent!</h3>
         <p class="success-text">{copy?.success}</p>
         <button type="button" id="send-another" class="send-another-link">Send Another Message</button>
@@ -525,25 +521,6 @@ const pageSchemaEntities = [
     min-height: 320px;
   }
   .success-state.hidden { display: none; }
-  .success-checkmark {
-    width: 52px;
-    height: 52px;
-    flex-shrink: 0;
-    color: var(--color-brand);
-    margin-bottom: var(--space-5);
-  }
-  .checkmark-circle {
-    stroke-dasharray: 150;
-    stroke-dashoffset: 150;
-    animation: checkmark-circle-draw 600ms ease-out forwards;
-  }
-  .checkmark-check {
-    stroke-dasharray: 50;
-    stroke-dashoffset: 50;
-    animation: checkmark-draw 400ms ease-out 400ms forwards;
-  }
-  @keyframes checkmark-circle-draw { to { stroke-dashoffset: 0; } }
-  @keyframes checkmark-draw { to { stroke-dashoffset: 0; } }
   .success-title {
     font-family: var(--font-display);
     font-size: var(--text-h3);
@@ -854,6 +831,9 @@ const pageSchemaEntities = [
 <script>
   import emailjs from '@emailjs/browser';
   import gsap from 'gsap';
+  import { initPostmark } from '../cursor/pages/postmark';
+
+  document.addEventListener('astro:page-load', initPostmark);
 
   const emailJSPublicKey = import.meta.env.PUBLIC_EMAILJS_PUBLIC_KEY;
   const emailJSServiceID = import.meta.env.PUBLIC_EMAILJS_SERVICE_ID;

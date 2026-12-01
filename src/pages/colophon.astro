@@ -28,7 +28,7 @@ const pageSchemaEntities = [
 ---
 
 <BaseLayout page_info={page_info} activeRoute="/colophon/" pageSchemaEntities={pageSchemaEntities}>
-    <div class="colophon">
+    <div class="colophon" data-inspectable>
         <header class="page-header">
             <h1 class="page-title">Colophon</h1>
             {copy && <p class="page-subtitle">{copy.intro}</p>}
@@ -262,3 +262,9 @@ const pageSchemaEntities = [
         color: var(--color-text-secondary);
     }
 </style>
+
+<script>
+    import { initInspector } from "../cursor/pages/inspector";
+
+    document.addEventListener("astro:page-load", initInspector);
+</script>

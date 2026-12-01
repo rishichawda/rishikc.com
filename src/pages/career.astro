@@ -87,6 +87,8 @@ const monthYear = (value: string) => {
   const date = parseDateFromFormat(value);
   return date ? date.toLocaleDateString("en-US", { month: "short", year: "numeric" }) : value;
 };
+// The ISO date the cursor's year ruler reads from `data-start` and `data-end`.
+const isoOf = (value: string) => parseDateFromFormat(value)?.toISOString().slice(0, 10) ?? "";
 const labels_ = copy?.labels ?? {};
 // "Dec 2025 to Present", then the length of the stay for a role that has ended.
 const periodOf = (position: Position) => {
@@ -139,7 +141,7 @@ const pageSchemaEntities = [
               <p class="label">{labels.path} {currentRole.company.split(" ").at(-1)}</p>
               <ul class="role-list">
                 {currentRole.positions.map((position) => (
-                  <li>
+                  <li data-start={isoOf(position.start_date)} data-end={position.end_date ? isoOf(position.end_date) : ""}>
                     <span class="role-list-title">{position.title}</span>
                     <span class="role-list-period">{periodOf(position)}</span>
                   </li>
@@ -160,7 +162,7 @@ const pageSchemaEntities = [
               <h3 class="earlier-company">{job.company}</h3>
               <ul class="earlier-list">
                 {job.positions.map((position) => (
-                  <li class="earlier-item">
+                  <li class="earlier-item" data-start={isoOf(position.start_date)} data-end={position.end_date ? isoOf(position.end_date) : ""}>
                     <div class="earlier-head">
                       <h4 class="earlier-title">{position.title}</h4>
                       <p class="earlier-period">{periodOf(position)}</p>
@@ -383,3 +385,9 @@ const pageSchemaEntities = [
     }
   }
 </style>
+
+<script>
+  import { initCareerRuler } from "../cursor/pages/careerRuler";
+
+  document.addEventListener("astro:page-load", initCareerRuler);
+</script>

@@ -7,6 +7,7 @@ import { join } from 'node:path';
 import { chromium, webkit } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 import sharp from 'sharp';
+import { formatSettings } from '../../src/utils/cursorSettings.mjs';
 
 const baseUrl = process.env.BASE_URL ?? 'http://localhost:4321';
 const checks = [];
@@ -1261,6 +1262,490 @@ check('og-cards-new-look', async () => {
   // The room strip fills the current room orange: Essays is the second of six cells.
   const cell = await pixel(essays.buffer, 250, 570);
   assert(near(cell, [0xff, 0x5a, 0x1f]), `/articles/ room strip cell is rgb(${cell}), expected orange #FF5A1F`);
+});
+
+// Cursor: the pen-nib baseline, its gates, and where it stands aside. Spec: docs/superpowers/specs/2026-12-01-cursor-redesign-design.md
+const CURSOR = '#custom-cursor';
+
+/** Wait until the cursor script has started (it hides the system cursor on the body), move the mouse, and wait until the custom cursor shows. */
+const wake = async (page, x = 400, y = 300) => {
+  await page.waitForFunction(() => document.body.style.cursor === 'none', undefined, { timeout: 10000 });
+  await page.mouse.move(x, y);
+  // The root has no box of its own (its children are absolutely placed), so wait for the class, not for Playwright's "visible".
+  await page.waitForSelector(`${CURSOR}.visible`, { state: 'attached' });
+};
+
+/** Move the mouse to the centre of an element, scrolled into view. Hovered cards wiggle, so Playwright's own hover would never settle. */
+const moveTo = async (page, locator) => {
+  await locator.scrollIntoViewIfNeeded();
+  const box = await locator.boundingBox();
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2, { steps: 4 });
+  await page.waitForTimeout(250);
+};
+
+check('cursor-baseline', async (page) => {
+  await open(page, '/');
+  await wake(page);
+  const attr = (name) => page.locator(CURSOR).getAttribute(name);
+  assert((await attr('data-shape')) === 'nib', `baseline data-shape is ${await attr('data-shape')}, expected nib`);
+  assert((await attr('data-tool')) === null, `a tool is mounted on home: ${await attr('data-tool')}`);
+  await moveTo(page, page.locator(H1).first());
+  assert((await attr('data-shape')) === 'nib', `over the headline the shape is ${await attr('data-shape')}, expected nib`);
+});
+
+check('cursor-system-hand', async (page) => {
+  page.setDefaultTimeout(8000);
+  await open(page, '/');
+  await wake(page);
+  const cursorOf = (locator) => locator.evaluate((el) => getComputedStyle(el).cursor);
+  const hidden = () => page.waitForFunction((sel) => getComputedStyle(document.querySelector(sel)).opacity === '0', CURSOR, { timeout: 3000 });
+  // Over a link the system hand shows and the custom cursor steps out of the way: never two cursors at once.
+  const door = page.locator('[data-doors] a').first();
+  await moveTo(page, door);
+  assert((await cursorOf(door)) === 'pointer', `a door's cursor is ${await cursorOf(door)}, expected the system hand`);
+  await hidden();
+  await moveTo(page, page.locator(H1).first());
+  await page.waitForFunction((sel) => getComputedStyle(document.querySelector(sel)).opacity === '1', CURSOR, { timeout: 3000 });
+  // In a room the tool hides the same way over a link, and a Notebook card is a link like any other.
+  await open(page, '/bits/');
+  await wake(page);
+  const card = page.locator('[data-notebook-card]').first();
+  await moveTo(page, card);
+  assert((await cursorOf(card)) === 'pointer', `a Notebook card's cursor is ${await cursorOf(card)}, expected the system hand`);
+  await hidden();
+  // A photograph keeps the loupe: no system cursor there.
+  await open(page, '/gallery/monochrome/');
+  await wake(page);
+  const photo = page.locator('[data-cursor="image"]').first();
+  await moveTo(page, photo);
+  assert((await cursorOf(photo)) === 'none', `a photograph's cursor is ${await cursorOf(photo)}, expected none (the loupe)`);
+  assert((await toolOf(page)) === 'loupe', 'the loupe does not show over a photograph');
+});
+
+check('cursor-dark-variant', async (page) => {
+  await open(page, '/');
+  await wake(page);
+  const read = () => page.evaluate(() => ({
+    fill: getComputedStyle(document.querySelector('#custom-cursor [data-nib] path')).fill,
+    ink: getComputedStyle(document.body).color,
+  }));
+  const light = await read();
+  assert(light.fill === light.ink, `light nib fill is ${light.fill}, body text is ${light.ink}`);
+  await page.evaluate(() => document.documentElement.setAttribute('data-theme', 'dark'));
+  await page.waitForFunction(() => getComputedStyle(document.body).backgroundColor === 'rgb(15, 19, 17)', undefined, { timeout: 3000 }).catch(() => {});
+  const dark = await read();
+  assert(dark.fill === dark.ink, `dark nib fill is ${dark.fill}, body text is ${dark.ink}`);
+  assert(dark.fill !== light.fill, 'the nib fill does not change with the theme');
+});
+
+check('cursor-gates-coarse', async (page) => {
+  await open(page, '/');
+  await page.waitForFunction((sel) => getComputedStyle(document.querySelector(sel)).display === 'none', CURSOR, { timeout: 3000 });
+  const bodyCursor = await page.evaluate(() => document.body.style.cursor);
+  assert(bodyCursor !== 'none', `body cursor is ${bodyCursor} on a coarse pointer`);
+}, { hasTouch: true, isMobile: true });
+
+check('cursor-gates-reduced', async (page) => {
+  await open(page, '/');
+  await page.waitForFunction((sel) => getComputedStyle(document.querySelector(sel)).display === 'none', CURSOR, { timeout: 3000 });
+  const bodyCursor = await page.evaluate(() => document.body.style.cursor);
+  assert(bodyCursor !== 'none', `body cursor is ${bodyCursor} under reduced motion`);
+}, { reducedMotion: 'reduce' });
+
+check('cursor-form-native', async (page) => {
+  await open(page, '/search/');
+  await wake(page);
+  await page.locator('#search-input').hover();
+  await page.waitForFunction((sel) => getComputedStyle(document.querySelector(sel)).opacity === '0', CURSOR, { timeout: 3000 });
+  const cursor = await page.locator('#search-input').evaluate((el) => getComputedStyle(el).cursor);
+  assert(cursor !== 'none', `the search field cursor is ${cursor}`);
+});
+
+check('cursor-dialog-baseline', async (page) => {
+  await open(page, '/bits/');
+  await wake(page);
+  await page.keyboard.press('?');
+  await page.waitForSelector('#shortcuts-modal:not([inert])');
+  const box = await page.locator('#shortcuts-modal').boundingBox();
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+  await page.waitForTimeout(400);
+  const attr = (name) => page.locator(CURSOR).getAttribute(name);
+  assert((await attr('data-shape')) === 'nib', `over the dialog data-shape is ${await attr('data-shape')}`);
+  assert((await attr('data-tool')) === null, `a tool shows over the dialog: ${await attr('data-tool')}`);
+});
+
+/** Follow a header link (a client-side navigation through the router) and wait until the URL changes. */
+const goToRoom = async (page, href) => {
+  await page.locator(`header nav a[href="${href}"]`).first().click();
+  await page.waitForURL(`**${href}`);
+};
+
+/** Follow any link through the router, as a click on a link in the page would. */
+const clientNav = async (page, href) => {
+  await page.evaluate((to) => {
+    const link = document.createElement('a');
+    link.href = to;
+    document.body.append(link);
+    link.click();
+  }, href);
+  await page.waitForURL(`**${href}`);
+};
+
+check('cursor-swap', async (page) => {
+  await open(page, '/bits/');
+  await wake(page);
+  const tool = () => page.locator(CURSOR).getAttribute('data-tool');
+  await page.waitForSelector(`${CURSOR}[data-tool="pencil"]`, { state: 'attached' });
+  await goToRoom(page, '/articles/');
+  // The pointer is still on the header link, which shows the hand; move it onto plain page.
+  await page.mouse.move(640, 480, { steps: 3 });
+  await page.waitForSelector(`${CURSOR}[data-shape="nib"]`, { state: 'attached' });
+  assert((await tool()) === null, `the Essays index shows tool ${await tool()}, expected the pen`);
+  await clientNav(page, ESSAY);
+  await page.mouse.move(660, 500, { steps: 3 });
+  await page.waitForSelector(`${CURSOR}[data-tool="caret"]`, { state: 'attached' });
+  assert((await tool()) === 'caret', `on an essay the tool is ${await tool()}, expected the caret`);
+  await page.goBack();
+  await page.goBack();
+  await page.mouse.move(640, 480, { steps: 3 });
+  await page.waitForSelector(`${CURSOR}[data-tool="pencil"]`, { state: 'attached' });
+  await open(page, '/about/');
+  await wake(page);
+  await page.waitForTimeout(400);
+  assert((await tool()) === null, `About shows tool ${await tool()}, expected the baseline`);
+});
+
+check('cursor-swap-clean', async (page) => {
+  const problems = [];
+  page.on('pageerror', (error) => problems.push(error.message));
+  page.on('console', (message) => message.type() === 'error' && problems.push(message.text()));
+  await open(page, '/bits/');
+  await wake(page);
+  await page.waitForSelector(`${CURSOR}[data-tool="pencil"]`, { state: 'attached' });
+  await goToRoom(page, '/articles/');
+  await page.waitForSelector(`${CURSOR}:not([data-tool="pencil"])`, { state: 'attached' });
+  await page.waitForTimeout(400);
+  const layers = await page.locator('[data-cursor-layer="pencil"]').count();
+  assert(layers === 0, `${layers} pencil layer(s) left in the page after leaving the Notebook`);
+  await page.mouse.move(100, 100, { steps: 50 });
+  assert(problems.length === 0, `errors while moving after a swap: ${problems.join(' | ').slice(0, 200)}`);
+});
+
+// An essay that carries real footnotes (the essay-marginalia check uses it too).
+const ESSAY = '/articles/threejs-offscreencanvas-web-worker-pagespeed/';
+/** Cursor checks fail fast: a missing tool should cost seconds, not the default thirty. */
+const cursorCheck = (name, fn, contextOptions = {}) =>
+  check(name, async (page) => {
+    page.setDefaultTimeout(8000);
+    await fn(page);
+  }, contextOptions);
+/** A string from content/about/cursor-copy.json. */
+const copyText = async (id) => (await readContent('content/about/cursor-copy.json')).find((entry) => entry.id === id)?.text;
+/** The root's current tool. */
+const toolOf = (page) => page.locator(CURSOR).getAttribute('data-tool');
+
+cursorCheck('cursor-no-system-pointer', async (page) => {
+  for (const path of ['/', '/gallery/monochrome/']) {
+    await open(page, path);
+    await wake(page);
+    const shown = await page.evaluate(() =>
+      [...document.querySelectorAll('body *')]
+        .filter((el) => !el.matches('input, textarea, select, [contenteditable]') && !(el.closest('a[href], button, [role="button"], summary') && !el.closest('[data-cursor="image"]')) && getComputedStyle(el).cursor !== 'none')
+        .map((el) => `${el.tagName.toLowerCase()}.${String(el.className).slice(0, 30)}:${getComputedStyle(el).cursor}`)
+        .slice(0, 5));
+    assert(shown.length === 0, `${path} still shows a system cursor on: ${shown.join(', ')}`);
+  }
+  await open(page, '/search/');
+  await wake(page);
+  const field = await page.locator('#search-input').evaluate((el) => getComputedStyle(el).cursor);
+  assert(field !== 'none', `the search field cursor is ${field}`);
+});
+
+cursorCheck('cursor-caret', async (page) => {
+  await open(page, ESSAY);
+  await wake(page);
+  await page.waitForSelector(`${CURSOR}[data-tool="caret"]`, { state: 'attached' });
+  const glyph = () => page.locator(`${CURSOR} [data-caret-glyph]`).textContent();
+  await page.locator('.prose-content > p').first().hover();
+  assert((await glyph()) === (await copyText('essays-paragraph')), `over a paragraph the glyph is ${await glyph()}`);
+  await page.locator('.prose-content h2').first().hover();
+  assert((await glyph()) === (await copyText('essays-heading')), `over a heading the glyph is ${await glyph()}`);
+});
+
+cursorCheck('cursor-crosshair', async (page) => {
+  await open(page, '/projects/');
+  await wake(page);
+  await page.waitForSelector(`${CURSOR}[data-tool="crosshair"]`, { state: 'attached' });
+  await page.mouse.move(321, 234);
+  const readout = await page.locator(`${CURSOR} [data-crosshair-readout]`).textContent();
+  assert(readout === '321, 234', `the readout is "${readout}", expected "321, 234"`);
+  const guides = await page.locator(`${CURSOR} [data-crosshair-guide]`).count();
+  assert(guides === 2, `expected 2 guide lines, found ${guides}`);
+});
+
+cursorCheck('cursor-bookmark', async (page) => {
+  for (const path of ['/library/', '/reads/']) {
+    await open(page, path);
+    await wake(page);
+    await page.waitForSelector(`${CURSOR}[data-tool="bookmark"]`, { state: 'attached' });
+  }
+});
+
+cursorCheck('cursor-loupe', async (page) => {
+  await open(page, '/gallery/monochrome/');
+  await wake(page);
+  const trigger = page.locator('[data-cursor="image"]:not([data-settings=""])').first();
+  assert((await trigger.count()) === 1, 'no photo with settings in /gallery/monochrome/');
+  await trigger.hover();
+  await page.waitForSelector(`${CURSOR}[data-tool="loupe"] [data-loupe-lens][data-active]`, { state: 'attached' });
+  const expected = formatSettings(await trigger.getAttribute('data-settings'));
+  const strip = await page.locator(`${CURSOR} [data-loupe-strip]`).textContent();
+  assert(strip === expected, `the strip reads "${strip}", expected "${expected}"`);
+});
+
+cursorCheck('cursor-loupe-no-settings', async (page) => {
+  await open(page, '/gallery/monochrome/');
+  await wake(page);
+  const trigger = page.locator('[data-cursor="image"]').first();
+  await trigger.evaluate((el) => el.setAttribute('data-settings', ''));
+  await trigger.hover();
+  await page.waitForSelector(`${CURSOR}[data-tool="loupe"] [data-loupe-lens][data-active]`, { state: 'attached' });
+  assert((await page.locator(`${CURSOR} [data-loupe-strip]`).count()) === 0, 'a strip shows for a photo without settings');
+  assert(!(await page.locator(CURSOR).textContent()).includes('undefined'), 'the cursor text contains "undefined"');
+});
+
+cursorCheck('cursor-safelight', async (page) => {
+  await open(page, '/gallery/monochrome/');
+  await wake(page);
+  const frame = page.locator('[data-frame]').first();
+  await frame.hover();
+  await page.waitForSelector('[data-frame].is-lit', { state: 'attached' });
+  const result = await frame.evaluate((el) => {
+    const probe = document.createElement('span');
+    probe.style.color = 'var(--color-accent)';
+    document.body.append(probe);
+    const accent = getComputedStyle(probe).color;
+    probe.remove();
+    const style = getComputedStyle(el);
+    return { accent, outline: style.outlineColor, outlineStyle: style.outlineStyle };
+  });
+  assert(result.outlineStyle !== 'none' && result.outline === result.accent, `the lit frame outline is ${result.outlineStyle} ${result.outline}, expected the accent ${result.accent}`);
+  const lit = await page.locator('[data-frame].is-lit').count();
+  assert(lit === 1, `${lit} frames are lit with the pointer on one`);
+  // Near the edge of a frame the pool reaches the neighbour, but the neighbour must stay unlit.
+  const box = await frame.boundingBox();
+  await page.mouse.move(box.x + box.width - 3, box.y + box.height / 2, { steps: 3 });
+  await page.waitForTimeout(150);
+  const litAtEdge = await page.locator('[data-frame].is-lit').count();
+  assert(litAtEdge === 1, `${litAtEdge} frames are lit with the pointer at a frame's edge`);
+});
+
+cursorCheck('cursor-click-ring', async (page) => {
+  await open(page, '/bits/');
+  await wake(page);
+  await page.waitForSelector(`${CURSOR}[data-tool="pencil"]`, { state: 'attached' });
+  const card = page.locator('[data-notebook-card]:has([data-maturity])').first();
+  assert((await card.count()) === 1, 'no Notebook card with a maturity');
+  await moveTo(page, card);
+  await page.waitForTimeout(300);
+  assert((await page.locator(`${CURSOR} [data-stamp]`).count()) === 0, 'the cursor shows the note status over a card');
+  await page.mouse.down();
+  await page.waitForSelector('[data-click-ring]', { state: 'attached' });
+  await page.waitForSelector('[data-click-ring]', { state: 'detached', timeout: 1200 });
+  // Release away from the card, or the click would follow the card's link.
+  await page.mouse.move(5, 5);
+  await page.mouse.up();
+});
+
+cursorCheck('cursor-trail', async (page) => {
+  await open(page, '/bits/');
+  await wake(page, 200, 200);
+  await page.waitForSelector('canvas[data-cursor-trail]', { state: 'attached' });
+  await page.mouse.move(600, 400, { steps: 20 });
+  const painted = () => page.evaluate(() => {
+    const canvas = document.querySelector('canvas[data-cursor-trail]');
+    const data = canvas.getContext('2d').getImageData(0, 0, canvas.width, canvas.height).data;
+    for (let i = 3; i < data.length; i += 4) if (data[i] > 0) return true;
+    return false;
+  });
+  assert(await painted(), 'the trail drew nothing while the pointer moved');
+  await page.waitForTimeout(450);
+  assert(!(await painted()), 'the trail is still on screen 450 ms after the pointer stopped');
+});
+
+cursorCheck('cursor-essay-no-ring', async (page) => {
+  await open(page, ESSAY);
+  await wake(page);
+  await page.waitForSelector(`${CURSOR}[data-tool="caret"]`, { state: 'attached' });
+  await page.waitForTimeout(400);
+  assert((await page.locator('[data-reading-ring]').count()) === 0, 'an essay still shows the reading ring');
+});
+
+cursorCheck('cursor-essays-index-baseline', async (page) => {
+  for (const path of ['/articles/', '/articles/series/']) {
+    await open(page, path);
+    await wake(page);
+    await page.waitForTimeout(500);
+    assert((await toolOf(page)) === null, `${path} shows tool ${await toolOf(page)}, expected the pen`);
+    assert((await page.locator('[data-reading-ring]').count()) === 0, `${path} shows a reading ring`);
+  }
+});
+
+cursorCheck('cursor-margin-link', async (page) => {
+  await open(page, ESSAY);
+  await wake(page);
+  await page.waitForSelector('.margin-note', { state: 'attached' });
+  const ref = page.locator('a[data-footnote-ref]').first();
+  await ref.hover();
+  const id = (await ref.getAttribute('href')).slice(1);
+  await page.waitForSelector(`.margin-note[data-fn="${id}"].is-linked`, { state: 'attached' });
+  // The linked note is tinted with the accent, like the flash on a clicked footnote mark: no black border.
+  const look = await page.locator(`.margin-note[data-fn="${id}"]`).evaluate((el) => {
+    const style = getComputedStyle(el);
+    return { outline: style.outlineStyle, background: style.backgroundColor };
+  });
+  assert(look.outline === 'none', `the linked margin note has a ${look.outline} outline`);
+  assert(look.background !== 'rgba(0, 0, 0, 0)' && look.background !== 'transparent', `the linked margin note has no tint (${look.background})`);
+  const problems = [];
+  page.on('pageerror', (error) => problems.push(error.message));
+  await open(page, '/articles/');
+  await wake(page);
+  await page.locator('main p').first().hover();
+  await page.waitForTimeout(200);
+  assert(problems.length === 0, `errors on an Essays page without footnotes: ${problems.join(' | ').slice(0, 200)}`);
+});
+
+cursorCheck('cursor-rulers', async (page) => {
+  await open(page, '/projects/');
+  await wake(page);
+  await page.mouse.move(300, 200);
+  const x = await page.locator('[data-ruler-marker="x"]').evaluate((el) => el.getBoundingClientRect().left);
+  const y = await page.locator('[data-ruler-marker="y"]').evaluate((el) => el.getBoundingClientRect().top);
+  assert(Math.abs(x - 300) <= 1, `the top ruler marker is at x=${x}, expected 300`);
+  assert(Math.abs(y - 200) <= 1, `the left ruler marker is at y=${y}, expected 200`);
+});
+
+cursorCheck('cursor-career-ruler', async (page) => {
+  await open(page, '/career/');
+  await wake(page);
+  const role = page.locator('[data-start]').nth(1);
+  await role.scrollIntoViewIfNeeded();
+  await role.hover();
+  await page.waitForSelector('[data-career-span]', { state: 'visible' });
+  const result = await page.evaluate(() => {
+    const roleEl = document.querySelectorAll('[data-start]')[1];
+    const rect = roleEl.getBoundingClientRect();
+    const span = document.querySelector('[data-career-span]').getBoundingClientRect();
+    const year = (iso) => new Date(iso).getUTCFullYear();
+    return {
+      dTop: span.top - rect.top,
+      dHeight: span.height - rect.height,
+      labels: [...document.querySelectorAll('[data-career-span] [data-career-year]')].map((el) => el.textContent),
+      expected: [roleEl.dataset.end ? String(year(roleEl.dataset.end)) : 'Now', String(year(roleEl.dataset.start))],
+    };
+  });
+  assert(Math.abs(result.dTop) <= 2, `the bracket starts ${result.dTop}px from the role's top`);
+  assert(Math.abs(result.dHeight) <= 2, `the bracket is ${result.dHeight}px off the role's height`);
+  assert(JSON.stringify(result.labels) === JSON.stringify(result.expected), `the bracket years are ${result.labels}, expected ${result.expected}`);
+  await page.mouse.move(5, 5);
+  await page.waitForSelector('[data-career-span]', { state: 'hidden' });
+});
+
+cursorCheck('cursor-postmark', async (page) => {
+  await open(page, '/contact/');
+  await wake(page);
+  const reveal = () => page.evaluate(() => document.getElementById('success-state').classList.toggle('hidden'));
+  await reveal();
+  await page.waitForSelector('[data-postmark]', { state: 'attached' });
+  const text = await page.locator('[data-postmark]').first().textContent();
+  const today = new Date().toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }).toUpperCase();
+  assert(text.includes(await copyText('postmark-sent')), `the postmark reads "${text}", missing the sent label`);
+  assert(text.includes(today), `the postmark reads "${text}", missing today's date ${today}`);
+  await page.waitForTimeout(450);
+  const geometry = await page.evaluate(() => {
+    const box = document.getElementById('success-state').getBoundingClientRect();
+    const mark = document.querySelector('[data-postmark]').getBoundingClientRect();
+    return { centre: Math.abs(box.left + box.width / 2 - (mark.left + mark.width / 2)), inside: mark.top >= box.top && mark.bottom <= box.bottom };
+  });
+  assert((await page.locator('.success-checkmark').count()) === 0, 'the checkmark is still in the confirmation');
+  assert((await page.locator('[data-postmark] textPath').count()) >= 1, 'the postmark has no curved text');
+  assert(geometry.centre <= 24, `the postmark is ${Math.round(geometry.centre)}px off the centre of the confirmation`);
+  assert(geometry.inside, 'the postmark sits outside the confirmation box');
+  await reveal();
+  await reveal();
+  assert((await page.locator('[data-postmark]').count()) === 1, 'the postmark stamped again on a second reveal');
+});
+
+cursorCheck('cursor-inspector', async (page) => {
+  await open(page, '/colophon/');
+  await wake(page);
+  await page.locator(H1).first().hover();
+  await page.waitForSelector('[data-inspector-readout]', { state: 'attached' });
+  const readout = await page.locator('[data-inspector-readout]').textContent();
+  assert(readout.includes('Bricolage Grotesque') && /\d+px/.test(readout), `the readout says "${readout}"`);
+  assert((await page.locator('[data-inspected]').count()) === 1, 'no element carries the inspected outline');
+});
+
+cursorCheck('cursor-aside-search', async (page) => {
+  await open(page, '/search/');
+  await wake(page);
+  await page.locator('#search-input').fill('a');
+  await page.waitForSelector(`${CURSOR}.is-aside`, { state: 'attached' });
+  await page.mouse.move(500, 400);
+  await page.waitForSelector(`${CURSOR}:not(.is-aside)`, { state: 'attached' });
+});
+
+cursorCheck('cursor-aside-404', async (page) => {
+  await page.goto(url('/does-not-exist/'), { waitUntil: 'load' });
+  await wake(page);
+  await page.keyboard.press('ArrowDown');
+  await page.waitForSelector(`${CURSOR}.is-aside`, { state: 'attached' });
+  await page.mouse.move(500, 400);
+  await page.waitForSelector(`${CURSOR}:not(.is-aside)`, { state: 'attached' });
+});
+
+cursorCheck('cursor-bits-reading', async (page) => {
+  await open(page, '/bits/');
+  await wake(page);
+  await page.waitForSelector(`${CURSOR}[data-tool="pencil"]`, { state: 'attached' });
+  await open(page, '/bits/npm-warn-old-lockfile/');
+  await wake(page);
+  await page.waitForSelector(`${CURSOR}[data-tool="caret"]`, { state: 'attached' });
+  await moveTo(page, page.locator('.bit-body p').first());
+  const glyph = await page.locator(`${CURSOR} [data-caret-glyph]`).textContent();
+  assert(glyph === (await copyText('essays-paragraph')), `over a bit's paragraph the glyph is "${glyph}"`);
+  assert((await page.locator('canvas[data-cursor-trail]').count()) === 0, 'a bit page still draws the pencil trail');
+});
+
+cursorCheck('cursor-paints', async (page) => {
+  for (const path of ['/', '/bits/', '/library/', '/contact/']) {
+    await open(page, path);
+    await wake(page);
+    await page.waitForTimeout(600);
+    await page.mouse.move(1000, 250, { steps: 4 });
+    await page.mouse.move(1100, 300, { steps: 4 });
+    await page.waitForTimeout(700);
+    const clip = { x: 1070, y: 260, width: 90, height: 90 };
+    const shown = await page.screenshot({ clip });
+    await page.locator(CURSOR).evaluate((el) => (el.style.visibility = 'hidden'));
+    const hidden = await page.screenshot({ clip });
+    await page.locator(CURSOR).evaluate((el) => (el.style.visibility = ''));
+    assert(!shown.equals(hidden), `${path}: the cursor draws no pixels near the pointer`);
+  }
+});
+
+cursorCheck('cursor-inspector-leaves', async (page) => {
+  await open(page, '/colophon/');
+  await wake(page);
+  await page.locator(H1).first().hover();
+  await page.waitForSelector('[data-inspector-readout]', { state: 'attached' });
+  await clientNav(page, '/');
+  await page.waitForTimeout(500);
+  await page.mouse.move(300, 250, { steps: 3 });
+  await page.mouse.move(400, 320, { steps: 3 });
+  await page.waitForTimeout(300);
+  assert((await page.locator('[data-inspected]').count()) === 0, 'the Colophon outline follows the pointer on the home page');
+  assert((await page.locator('[data-inspector-readout]').count()) === 0, 'the Colophon readout is still on the home page');
 });
 
 const onlyIndex = process.argv.indexOf('--only');
