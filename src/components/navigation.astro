@@ -19,8 +19,11 @@ const rooms = (await getCollection("rooms")).map((room) => room.data).sort((a, b
   <nav class="nav-container" aria-label="Primary navigation">
     <a href="/" class="nav-name" aria-label={`${AUTHOR_NAME} - Go to homepage`} transition:name="site-logo">
       <svg class="nav-mark" viewBox="5 8 54 48" aria-hidden="true" focusable="false">
-        <path d="M20 14H11v36h9M44 14h9v36h-9" fill="none" stroke="currentColor" stroke-width="6"></path>
-        <circle cx="32" cy="32" r="9" fill="currentColor"></circle>
+        <rect data-mark-plate x="1" y="3" width="62" height="58" rx="10"></rect>
+        <path data-mark-brackets d="M20 14H11v36h9M44 14h9v36h-9" fill="none" stroke="currentColor" stroke-width="6"></path>
+        <circle data-mark-dot cx="32" cy="32" r="9" fill="currentColor"></circle>
+        <circle data-mark-ring cx="32" cy="32" r="12" fill="none" stroke-width="1.5" transform="rotate(-90 32 32)"></circle>
+        <text data-mark-digit x="32" y="37" text-anchor="middle"></text>
       </svg>
       {NAME_PARTS.given}
     </a>
@@ -90,6 +93,11 @@ const rooms = (await getCollection("rooms")).map((room) => room.data).sort((a, b
   }
   .nav-name:hover {
     opacity: 0.7;
+  }
+  /* While the logo egg runs (src/utils/easterEggs.ts) the mark must show at full strength. */
+  .nav-name:has(.is-holding),
+  .nav-name:has(.is-timer) {
+    opacity: 1;
   }
   .nav-mark {
     flex: none;

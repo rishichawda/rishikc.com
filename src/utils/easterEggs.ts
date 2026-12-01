@@ -79,49 +79,198 @@ function showCelebration(): void {
 }
 
 /* ─────────────────────────────────────────────────
- * Tier 2 #4: Logo Click Sequence
- * Trigger: Click logo 5 times rapidly
- * Effect: 360° spin + tooltip
+ * Logo mark: tracker, focus and self-timer
+ * Trigger: move the pointer (the lens dot follows it), hover the mark (it focuses),
+ *          press and hold the mark (it grows and a ring fills, then 3-2-1 and a flash)
+ * Effect: the dot tracks the cursor in orange; hover turns the mark orange and shakes the dot;
+ *         the count runs in the lens at the centre of the screen with a "Smile" pill, then the page flashes
  * ───────────────────────────────────────────────── */
-function initLogoClickSequence(): void {
-  const logo = document.querySelector<HTMLElement>('.nav-logo');
-  if (!logo) return;
+const MARK_TRACK_RANGE = 5; // viewBox units the dot may leave the centre
+const MARK_TRACK_DISTANCE = 200; // pointer distance in px at which the dot is at full range
+const MARK_REST_MS = 3000; // no pointer movement for this long and the eye returns to rest
+const MARK_HOLD_MS = 600;
+const MARK_STEP_MS = 600;
+const MARK_FLASH_MS = 160;
+const MARK_DOT_R = 9;
+const MARK_DOT_R_TIMER = 11;
 
-  let clickCount = 0;
-  let resetTimer: number;
+type MarkPhase = 'idle' | 'holding' | 'count';
+const markState = { hover: false, tracking: false, phase: 'idle' as MarkPhase, n: 0 };
+let markHoldTimer = 0;
+let markStepTimer = 0;
+let markSuppressClick = false;
+let markRestTimer = 0;
+let markPointer: { x: number; y: number } | null = null;
+let markFrame = 0;
+let markLastMove = 0;
+let markTrackerBound = false;
 
-  logo.addEventListener('click', (e) => {
-    clickCount++;
-    clearTimeout(resetTimer);
-    resetTimer = window.setTimeout(() => { clickCount = 0; }, 1200);
+function markParts() {
+  const mark = document.querySelector<SVGSVGElement>('.nav-mark');
+  if (!mark) return null;
+  const dot = mark.querySelector<SVGCircleElement>('[data-mark-dot]');
+  const digit = mark.querySelector<SVGTextElement>('[data-mark-digit]');
+  if (!dot || !digit) return null;
+  return { mark, dot, digit };
+}
 
-    if (clickCount >= 5) {
+function renderMark(): void {
+  const parts = markParts();
+  if (!parts) return;
+  const { mark, dot, digit } = parts;
+  const counting = markState.phase === 'count';
+  const focus = markState.hover && !counting;
+
+  mark.classList.toggle('is-tracking', markState.tracking);
+  mark.classList.toggle('is-focus', focus);
+  mark.classList.toggle('is-holding', markState.phase === 'holding');
+  mark.classList.toggle('is-timer', counting);
+
+  dot.setAttribute('r', String(counting ? MARK_DOT_R_TIMER : MARK_DOT_R));
+  // The resting state: centred and black. Tracking moves the dot with a transform; clearing it returns the dot to the centre.
+  if (focus || counting || !markState.tracking) dot.style.transform = '';
+  digit.textContent = counting ? String(markState.n) : '';
+  digit.classList.toggle('show', counting);
+
+  const pill = document.querySelector('.mark-pill');
+  if (counting && !pill) {
+    const el = document.createElement('p');
+    el.className = 'mark-pill';
+    el.setAttribute('role', 'status');
+    el.textContent = 'Smile';
+    document.body.appendChild(el);
+  } else if (!counting && pill) {
+    pill.remove();
+  }
+}
+
+function cancelMarkHold(): void {
+  clearTimeout(markHoldTimer);
+  if (markState.phase === 'holding') {
+    markState.phase = 'idle';
+    renderMark();
+  }
+}
+
+function flashPage(): void {
+  if (REDUCED_MOTION) return;
+  const flash = document.createElement('div');
+  flash.className = 'ee-flash';
+  flash.setAttribute('aria-hidden', 'true');
+  flash.style.animationDuration = `${MARK_FLASH_MS}ms`;
+  document.body.appendChild(flash);
+  setTimeout(() => flash.remove(), MARK_FLASH_MS + 40);
+}
+
+function startMarkCountdown(): void {
+  const parts = markParts();
+  if (parts) {
+    // The mark grows about its own centre, so the distance to the middle of the screen is fixed.
+    const rect = parts.mark.getBoundingClientRect();
+    parts.mark.style.setProperty('--mark-tx', `${window.innerWidth / 2 - (rect.left + rect.width / 2)}px`);
+    parts.mark.style.setProperty('--mark-ty', `${window.innerHeight / 2 - (rect.top + rect.height / 2)}px`);
+  }
+  markState.phase = 'count';
+  markState.n = 3;
+  markSuppressClick = true;
+  renderMark();
+  markStepTimer = window.setInterval(() => {
+    markState.n -= 1;
+    if (markState.n <= 0) {
+      clearInterval(markStepTimer);
+      markState.phase = 'idle';
+      renderMark();
+      flashPage();
+      setTimeout(() => { markSuppressClick = false; }, 400);
+    } else {
+      renderMark();
+    }
+  }, MARK_STEP_MS);
+}
+
+// The pointer fires faster than the screen repaints, so a move only records where the pointer is and the dot
+// is placed once per frame. The rest timer is not reset on every move: it checks how long ago the last move was.
+function onMarkPointerMove(e: PointerEvent): void {
+  if (REDUCED_MOTION || e.pointerType === 'touch') return;
+  if (markState.hover || markState.phase !== 'idle') return;
+  markPointer = { x: e.clientX, y: e.clientY };
+  markLastMove = performance.now();
+  if (!markFrame) markFrame = requestAnimationFrame(trackMark);
+  if (!markRestTimer) markRestTimer = window.setTimeout(checkMarkRest, MARK_REST_MS);
+}
+
+function trackMark(): void {
+  markFrame = 0;
+  if (!markPointer || markState.hover || markState.phase !== 'idle') return;
+  const parts = markParts();
+  if (!parts) return;
+  if (!markState.tracking) {
+    markState.tracking = true;
+    parts.mark.classList.add('is-tracking');
+  }
+  const rect = parts.mark.getBoundingClientRect();
+  const dx = markPointer.x - (rect.left + rect.width / 2);
+  const dy = markPointer.y - (rect.top + rect.height / 2);
+  const distance = Math.hypot(dx, dy);
+  if (distance === 0) return;
+  const reach = Math.min(1, distance / MARK_TRACK_DISTANCE) * MARK_TRACK_RANGE;
+  parts.dot.style.transform = `translate(${(dx / distance) * reach}px, ${(dy / distance) * reach}px)`;
+}
+
+function checkMarkRest(): void {
+  markRestTimer = 0;
+  const idle = performance.now() - markLastMove;
+  if (idle >= MARK_REST_MS) restMark();
+  else markRestTimer = window.setTimeout(checkMarkRest, MARK_REST_MS - idle);
+}
+
+// After a while without pointer movement the eye goes back to rest: centred and black.
+function restMark(): void {
+  markPointer = null;
+  markState.tracking = false;
+  renderMark();
+}
+
+function initLogoMark(): void {
+  if (!markTrackerBound) {
+    markTrackerBound = true;
+    document.addEventListener('pointermove', onMarkPointerMove, { passive: true });
+  }
+
+  const link = document.querySelector<HTMLElement>('.nav-name');
+  if (!link || link.dataset.markBound) return;
+  link.dataset.markBound = 'true';
+  link.style.setProperty('--mark-hold', `${MARK_HOLD_MS}ms`);
+  markState.hover = false;
+  renderMark();
+
+  link.addEventListener('pointerenter', (e) => {
+    if (e.pointerType === 'touch') return;
+    markState.hover = true;
+    renderMark();
+  });
+  link.addEventListener('pointerleave', () => {
+    markState.hover = false;
+    cancelMarkHold();
+    renderMark();
+  });
+  link.addEventListener('pointerdown', (e) => {
+    if (e.pointerType === 'touch' || e.button !== 0 || markState.phase !== 'idle') return;
+    markState.phase = 'holding';
+    renderMark();
+    clearTimeout(markHoldTimer);
+    markHoldTimer = window.setTimeout(startMarkCountdown, MARK_HOLD_MS);
+  });
+  link.addEventListener('pointerup', cancelMarkHold);
+  link.addEventListener('pointercancel', cancelMarkHold);
+  link.addEventListener('click', (e) => {
+    if (markSuppressClick) {
       e.preventDefault();
-      clickCount = 0;
-
-      // Spin animation
-      logo.style.transition = 'transform 800ms cubic-bezier(0.34, 1.56, 0.64, 1)';
-      logo.style.transform = 'rotate(360deg)';
-
-      setTimeout(() => {
-        logo.style.transition = 'transform 400ms ease';
-        logo.style.transform = '';
-      }, 900);
-
-      // Tooltip
-      const tooltip = document.createElement('span');
-      tooltip.className = 'logo-easter-tooltip';
-      tooltip.textContent = 'You found something! 🎉';
-      tooltip.setAttribute('role', 'status');
-      logo.style.position = 'relative';
-      logo.appendChild(tooltip);
-
-      setTimeout(() => {
-        tooltip.style.opacity = '0';
-        setTimeout(() => tooltip.remove(), 300);
-      }, 2000);
+      markSuppressClick = false;
     }
   });
+  // A dragged-out press must not start a navigation either.
+  link.addEventListener('dragstart', (e) => e.preventDefault());
 }
 
 /* ─────────────────────────────────────────────────
@@ -403,7 +552,7 @@ export function initEasterEggs(): void {
 
   // Per-page initializations
   initArticleCelebration();
-  initLogoClickSequence();
+  initLogoMark();
   initKonamiCode();
   initFeelingCurious();
   initHighlightShare();

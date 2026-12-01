@@ -556,31 +556,140 @@ body {
   }
 }
 
-/* Tier 2 #4: Logo Click Tooltip */
-.logo-easter-tooltip {
-  position: absolute;
-  top: calc(100% + 8px);
+/* Logo mark: tracker, focus and self-timer (src/utils/easterEggs.ts) */
+.nav-name {
+  position: relative;
+}
+
+.nav-mark {
+  overflow: visible;
+  transform-origin: center;
+  transition: transform 350ms ease;
+}
+
+.nav-mark [data-mark-plate] {
+  fill: var(--color-bg);
+  stroke: var(--color-text);
+  stroke-width: 1.5;
+  opacity: 0;
+  transition: opacity 200ms ease;
+}
+
+/* Only the return to rest glides; while tracking, a transition would make the dot trail the pointer. */
+.nav-mark:not(.is-tracking) [data-mark-dot] {
+  transition: transform 250ms ease-out;
+}
+
+.nav-mark [data-mark-ring] {
+  stroke: var(--color-accent);
+  opacity: 0;
+}
+
+.nav-mark.is-holding [data-mark-ring] {
+  opacity: 1;
+  stroke-dasharray: 75.4;
+  animation: mark-ring var(--mark-hold, 600ms) linear forwards;
+}
+
+.nav-mark.is-tracking [data-mark-dot],
+.nav-mark.is-focus [data-mark-dot],
+.nav-mark.is-timer [data-mark-dot] {
+  fill: var(--color-accent);
+}
+
+.nav-mark.is-focus [data-mark-brackets],
+.nav-mark.is-timer [data-mark-brackets] {
+  stroke: var(--color-accent);
+}
+
+.nav-mark.is-focus [data-mark-dot] {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: mark-shake 90ms linear infinite;
+}
+
+/* The mark is 29px wide: it grows while held so the ring shows, then moves to the middle of the screen for the count. */
+.nav-mark.is-holding {
+  transform: scale(2.2);
+  position: relative;
+  z-index: 60;
+}
+
+.nav-mark.is-timer {
+  transform: translate(var(--mark-tx, 0px), var(--mark-ty, 0px)) scale(5);
+  position: relative;
+  z-index: 60;
+}
+
+.nav-mark.is-timer [data-mark-plate] {
+  opacity: 1;
+}
+
+.nav-mark [data-mark-digit] {
+  opacity: 0;
+  fill: #101412;
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: 14px;
+}
+
+.nav-mark [data-mark-digit].show {
+  opacity: 1;
+}
+
+.mark-pill {
+  position: fixed;
+  top: calc(50% + 120px);
   left: 50%;
   transform: translateX(-50%);
-  white-space: nowrap;
+  margin: 0;
   font-family: var(--font-ui);
-  font-size: var(--text-caption);
+  font-size: var(--text-body);
+  font-weight: 500;
   color: var(--color-text);
   background: var(--color-surface);
   border: 1px solid var(--color-border);
-  border-radius: var(--radius-sm);
-  padding: 4px 12px;
+  border-radius: 999px;
+  padding: 6px 20px;
   box-shadow: var(--shadow-raised);
-  opacity: 1;
-  transition: opacity 300ms ease;
-  z-index: 100;
+  white-space: nowrap;
   pointer-events: none;
-  animation: tooltip-pop 300ms ease both;
+  z-index: 61;
 }
 
-@keyframes tooltip-pop {
-  from { opacity: 0; transform: translateX(-50%) translateY(4px) scale(0.9); }
-  to { opacity: 1; transform: translateX(-50%) translateY(0) scale(1); }
+@keyframes mark-ring {
+  from { stroke-dashoffset: 75.4; }
+  to { stroke-dashoffset: 0; }
+}
+
+@keyframes mark-shake {
+  0% { transform: translate(0, 0); }
+  15% { transform: translate(0.9px, -0.6px); }
+  30% { transform: translate(-0.8px, 0.7px); }
+  45% { transform: translate(0.6px, 0.8px); }
+  60% { transform: translate(-0.9px, -0.5px); }
+  75% { transform: translate(0.7px, -0.8px); }
+  100% { transform: translate(0, 0); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nav-mark { transition: none; }
+  .nav-mark.is-focus [data-mark-dot] { animation: none; }
+}
+
+/* Page flash, used by the logo self-timer */
+.ee-flash {
+  position: fixed;
+  inset: 0;
+  z-index: 99998;
+  background: #fff;
+  pointer-events: none;
+  animation: ee-flash 160ms ease-out forwards;
+}
+
+@keyframes ee-flash {
+  from { opacity: 1; }
+  to { opacity: 0; }
 }
 
 /* Tier 2 #6: "I'm Feeling Curious" */
