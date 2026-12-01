@@ -436,95 +436,91 @@ function triggerKonami(): void {
  * Trigger: Selecting text in article body
  * Effect: Floating toolbar with Share/Copy
  * ───────────────────────────────────────────────── */
-function initHighlightShare(): void {
-  const articleBody = document.querySelector('.prose');
-  if (!articleBody) return;
+let highlightToolbar: HTMLElement | null = null;
+let highlightBound = false;
 
-  let toolbar: HTMLElement | null = null;
+function removeHighlightToolbar(): void {
+  highlightToolbar?.remove();
+  highlightToolbar = null;
+}
 
-  const removeToolbar = () => {
-    if (toolbar) {
-      toolbar.remove();
-      toolbar = null;
-    }
-  };
+function onHighlightSelectionChange(): void {
+  const articleBody = document.getElementById('article-body');
+  const selection = window.getSelection();
+  if (!articleBody || !selection || selection.isCollapsed || !selection.toString().trim()) {
+    removeHighlightToolbar();
+    return;
+  }
 
-  document.addEventListener('selectionchange', () => {
-    const selection = window.getSelection();
-    if (!selection || selection.isCollapsed || !selection.toString().trim()) {
-      removeToolbar();
-      return;
-    }
+  // Only trigger for selections within article body
+  const anchor = selection.anchorNode;
+  if (!anchor || !articleBody.contains(anchor)) {
+    removeHighlightToolbar();
+    return;
+  }
 
-    // Only trigger for selections within article body
-    const anchor = selection.anchorNode;
-    if (!anchor || !articleBody.contains(anchor)) {
-      removeToolbar();
-      return;
-    }
+  const range = selection.getRangeAt(0);
+  const rect = range.getBoundingClientRect();
 
-    const range = selection.getRangeAt(0);
-    const rect = range.getBoundingClientRect();
+  // A client-side navigation replaces the body, so a toolbar kept from the last page is no longer in the document.
+  if (!highlightToolbar || !highlightToolbar.isConnected) {
+    highlightToolbar = document.createElement('div');
+    highlightToolbar.className = 'highlight-toolbar';
+    highlightToolbar.setAttribute('role', 'toolbar');
+    highlightToolbar.setAttribute('aria-label', 'Selection actions');
+    document.body.appendChild(highlightToolbar);
+  }
+  const toolbar = highlightToolbar;
 
-    if (!toolbar) {
-      toolbar = document.createElement('div');
-      toolbar.className = 'highlight-toolbar';
-      toolbar.setAttribute('role', 'toolbar');
-      toolbar.setAttribute('aria-label', 'Selection actions');
-      document.body.appendChild(toolbar);
-    }
+  const selectedText = selection.toString().trim();
 
-    const selectedText = selection.toString().trim();
+  toolbar.innerHTML = '';
 
-    toolbar.innerHTML = '';
+  // Copy button
+  const copyBtn = document.createElement('button');
+  copyBtn.type = 'button';
+  copyBtn.className = 'ht-btn';
+  copyBtn.setAttribute('aria-label', 'Copy selected text');
+  copyBtn.innerHTML = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"/></svg><span>Copy</span>';
+  copyBtn.addEventListener('click', (e) => {
+    e.stopPropagation();
+    navigator.clipboard.writeText(selectedText);
+    copyBtn.querySelector('span')!.textContent = 'Copied!';
+    setTimeout(removeHighlightToolbar, 1000);
+  });
+  toolbar.appendChild(copyBtn);
 
-    // Copy button
-    const copyBtn = document.createElement('button');
-    copyBtn.type = 'button';
-    copyBtn.className = 'ht-btn';
-    copyBtn.setAttribute('aria-label', 'Copy selected text');
-    copyBtn.innerHTML = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"/></svg><span>Copy</span>';
-    copyBtn.addEventListener('click', (e) => {
+  // Share button (only if Web Share API available)
+  if (navigator.share) {
+    const shareBtn = document.createElement('button');
+    shareBtn.type = 'button';
+    shareBtn.className = 'ht-btn';
+    shareBtn.setAttribute('aria-label', 'Share selected text');
+    shareBtn.innerHTML = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 12v8a2 2 0 002 2h12a2 2 0 002-2v-8"/><polyline points="16 6 12 2 8 6"/><line x1="12" y1="2" x2="12" y2="15"/></svg><span>Share</span>';
+    shareBtn.addEventListener('click', (e) => {
       e.stopPropagation();
-      navigator.clipboard.writeText(selectedText);
-      copyBtn.querySelector('span')!.textContent = 'Copied!';
-      setTimeout(removeToolbar, 1000);
+      navigator.share({
+        title: document.title,
+        text: `"${selectedText}" — ${document.title}`,
+        url: window.location.href,
+      }).catch(() => {});
+      removeHighlightToolbar();
     });
-    toolbar.appendChild(copyBtn);
+    toolbar.appendChild(shareBtn);
+  }
 
-    // Share button (only if Web Share API available)
-    if (navigator.share) {
-      const shareBtn = document.createElement('button');
-      shareBtn.type = 'button';
-      shareBtn.className = 'ht-btn';
-      shareBtn.setAttribute('aria-label', 'Share selected text');
-      shareBtn.innerHTML = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 12v8a2 2 0 002 2h12a2 2 0 002-2v-8"/><polyline points="16 6 12 2 8 6"/><line x1="12" y1="2" x2="12" y2="15"/></svg><span>Share</span>';
-      shareBtn.addEventListener('click', (e) => {
-        e.stopPropagation();
-        navigator.share({
-          title: document.title,
-          text: `"${selectedText}" — ${document.title}`,
-          url: window.location.href,
-        }).catch(() => {});
-        removeToolbar();
-      });
-      toolbar.appendChild(shareBtn);
-    }
+  // Position toolbar above selection
+  const top = rect.top + window.scrollY - toolbar.offsetHeight - 8;
+  const left = rect.left + window.scrollX + rect.width / 2;
+  toolbar.style.top = `${Math.max(0, top)}px`;
+  toolbar.style.left = `${left}px`;
+  toolbar.style.transform = 'translateX(-50%)';
+}
 
-    // Position toolbar above selection
-    const top = rect.top + window.scrollY - toolbar.offsetHeight - 8;
-    const left = rect.left + window.scrollX + rect.width / 2;
-    toolbar.style.top = `${Math.max(0, top)}px`;
-    toolbar.style.left = `${left}px`;
-    toolbar.style.transform = 'translateX(-50%)';
-  });
-
-  // Clean up on click outside
-  document.addEventListener('mousedown', (e) => {
-    if (toolbar && !toolbar.contains(e.target as Node)) {
-      // Let selection clear naturally, toolbar removed by selectionchange
-    }
-  });
+function initHighlightShare(): void {
+  if (highlightBound) return;
+  highlightBound = true;
+  document.addEventListener('selectionchange', onHighlightSelectionChange);
 }
 
 /* ─────────────────────────────────────────────────
