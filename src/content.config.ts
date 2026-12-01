@@ -99,11 +99,13 @@ const gallery = defineCollection({
             title: z.string(),
             description: z.string().optional(),
             date: z.coerce.date().optional(),
+            // Last time the photographs or text of this gallery changed; read for the sitemap lastmod (src/utils/lastmod.mjs).
+            dateModified: z.coerce.date().optional(),
             tags: z.array(z.string()).optional(),
             location: z.string().optional(),
             camera: z.string().optional(),
             settings: z.string().optional(),
-            
+
             featured_image: image(),
             featured_image_alt: z.string().optional(),
             featured_image_caption: z.string().optional(),

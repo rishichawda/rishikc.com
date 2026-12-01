@@ -51,6 +51,25 @@ export function lastModified(contentDir = 'content') {
   }
   // The home page lists the newest essays, notes and patterns, so it is as fresh as the newest of them.
   newest['/'] = Math.max(newest['/articles/'], newest['/bits/'], newest['/patterns/']);
+  // Each gallery and the library carry a hand-kept dateModified in their data; the gallery index is as fresh as its newest category.
+  const gallery = join(contentDir, 'gallery');
+  if (existsSync(gallery)) {
+    newest['/gallery/'] = 0;
+    for (const entry of readdirSync(gallery, { withFileTypes: true })) {
+      const file = join(gallery, entry.name, 'gallery.json');
+      if (!entry.isDirectory() || !existsSync(file)) continue;
+      const { path, dateModified } = JSON.parse(readFileSync(file, 'utf8'));
+      const time = new Date(dateModified ?? NaN).getTime();
+      if (!path || Number.isNaN(time)) continue;
+      newest[path] = time;
+      newest['/gallery/'] = Math.max(newest['/gallery/'], time);
+    }
+  }
+  const library = join(contentDir, 'library', 'updated.json');
+  if (existsSync(library)) {
+    const time = new Date(JSON.parse(readFileSync(library, 'utf8')).dateModified ?? NaN).getTime();
+    if (!Number.isNaN(time)) newest['/library/'] = time;
+  }
   for (const [path, time] of Object.entries(newest)) if (time) dates.set(path, new Date(time).toISOString());
   return dates;
 }
