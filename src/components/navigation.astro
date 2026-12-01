@@ -5,6 +5,7 @@ import ThemeToggle from "./common/theme_toggle.astro";
 import RoomsNav from "./shell/rooms_nav.astro";
 import FindControl from "./shell/find_control.astro";
 import { AUTHOR_NAME } from "../utils/jsonLd";
+import { NAME_PARTS } from "../utils/topics";
 
 interface Props {
   activeRoute?: string;
@@ -17,7 +18,11 @@ const rooms = (await getCollection("rooms")).map((room) => room.data).sort((a, b
 <header class="site-header" data-header role="banner">
   <nav class="nav-container" aria-label="Primary navigation">
     <a href="/" class="nav-name" aria-label={`${AUTHOR_NAME} - Go to homepage`} transition:name="site-logo">
-      {AUTHOR_NAME}
+      <svg class="nav-mark" viewBox="5 8 54 48" aria-hidden="true" focusable="false">
+        <path d="M20 14H11v36h9M44 14h9v36h-9" fill="none" stroke="currentColor" stroke-width="6"></path>
+        <circle cx="32" cy="32" r="9" fill="currentColor"></circle>
+      </svg>
+      {NAME_PARTS.given}
     </a>
 
     <div class="nav-rooms">
@@ -72,6 +77,7 @@ const rooms = (await getCollection("rooms")).map((room) => room.data).sort((a, b
   }
   .nav-name {
     display: inline-flex;
+    gap: 10px;
     align-items: center;
     min-height: 44px;
     color: var(--color-text);
@@ -84,6 +90,11 @@ const rooms = (await getCollection("rooms")).map((room) => room.data).sort((a, b
   }
   .nav-name:hover {
     opacity: 0.7;
+  }
+  .nav-mark {
+    flex: none;
+    width: 29px;
+    height: 26px;
   }
   .nav-actions {
     display: flex;
