@@ -49,6 +49,8 @@ const seo = {
 		     The preload hint starts the download during HTML parsing, before CSS is parsed. -->
 		<Font cssVariable="--font-bricolage" preload={[{ weight: "800", style: "normal" }]} />
 		<Font cssVariable="--font-plex-mono" />
+		<!-- No preload: the caption on the no photo taken print asks for it, and easterEggs.ts starts the download when an egg starts. -->
+		<Font cssVariable="--font-gochi-hand" />
 		<ClientRouter />
 		<script is:inline>
 			// FOUC prevention: set data-theme synchronously before first paint.

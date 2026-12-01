@@ -690,6 +690,7 @@ function initHighlightShare(): void {
  * ───────────────────────────────────────────────── */
 const NO_PHOTO_LINES = ['I only photograph light.', 'This site never uses your camera or microphone.'];
 const NO_PHOTO_AGAIN = 'Do it again to see a photo that is not yours. Unless you are the famous person in the photo :)';
+const NO_PHOTO_CLOSE = 'Click away or press Esc to close';
 const NO_PHOTO_LAST_KEY = 'no-photo-last';
 
 // The pictures, their descriptions and their captions are in the eggMemes collection (content/about/egg-memes.json,
@@ -735,6 +736,14 @@ function pickMeme(list: NoPhotoMeme[]): NoPhotoMeme | null {
 
 // Called when an egg starts, so the picture is chosen and loaded by the time the card shows.
 function preloadNoPhoto(): void {
+  // The caption font is a file of its own: rendering one hidden letter in it starts the download now, so the caption
+  // does not appear in the fallback font first. The browser fetches a font only when something uses it.
+  const warm = document.createElement('span');
+  warm.className = 'ee-font-warm';
+  warm.setAttribute('aria-hidden', 'true');
+  warm.textContent = 'a';
+  document.body.appendChild(warm);
+  setTimeout(() => warm.remove(), 3000);
   nextMeme = null;
   void loadMemes().then((list) => {
     nextMeme = pickMeme(list);
@@ -775,15 +784,9 @@ function showNoPhoto(): void {
   lead.className = 'ee-print-lead';
   lead.textContent = meme?.caption ?? '';
 
-  const closeButton = document.createElement('button');
-  closeButton.type = 'button';
-  closeButton.className = 'ee-nophoto-close';
-  closeButton.setAttribute('aria-label', 'Close');
-  closeButton.innerHTML = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>';
-
   const bar = document.createElement('div');
   bar.className = 'ee-print-bar';
-  bar.append(lead, closeButton);
+  bar.append(lead);
 
   const print = document.createElement('div');
   print.className = 'ee-print';
@@ -808,9 +811,13 @@ function showNoPhoto(): void {
     card.classList.add('ee-nophoto-solo');
     card.append(label);
   }
+  const hint = document.createElement('p');
+  hint.className = 'ee-nophoto-hint';
+  hint.textContent = NO_PHOTO_CLOSE;
+  card.append(hint);
   document.body.appendChild(card);
 
-  // The card stays until the visitor closes it: the button, Escape, or a press anywhere outside it.
+  // The card stays until the visitor closes it: Escape, or a press anywhere outside it.
   // Starting an egg again replaces it. A press, not a click: the release of the logo hold is not a press.
   let closed = false;
   const onKey = (event: KeyboardEvent) => {
@@ -828,7 +835,6 @@ function showNoPhoto(): void {
     backdrop.classList.add('leaving');
     setTimeout(() => { card.remove(); backdrop.remove(); }, REDUCED_MOTION ? 0 : 320);
   }
-  closeButton.addEventListener('click', close);
   document.addEventListener('keydown', onKey);
   document.addEventListener('pointerdown', onOutside, true);
 }

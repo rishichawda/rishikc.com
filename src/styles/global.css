@@ -938,12 +938,11 @@ body {
   height: 252px;
 }
 
-/* The caption is centred under the picture; the close button sits in the corner of the strip. */
+/* The caption is centred under the picture. */
 .ee-nophoto .ee-print-bar {
-  position: relative;
   justify-content: center;
   min-height: 56px;
-  padding: 0 36px;
+  padding: 0 8px;
   text-align: center;
 }
 
@@ -956,38 +955,42 @@ body {
   animation: print-develop 1100ms ease-out both;
 }
 
+/* The caption is written by hand, like a line on an instant print. */
 .ee-print-lead {
-  font-family: var(--font-display);
-  font-size: 17px;
-  font-weight: 800;
-  line-height: 1;
-  letter-spacing: -0.01em;
+  font-family: var(--font-gochi-hand);
+  font-size: 21px;
+  font-weight: 400;
+  line-height: 1.1;
+  letter-spacing: 0;
   text-transform: none;
   color: #101412;
 }
 
-.ee-nophoto-close {
-  position: absolute;
-  top: 50%;
-  right: 0;
-  margin-top: -14px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 28px;
-  height: 28px;
-  padding: 0;
-  color: #4a4f4c;
-  background: none;
-  border: 0;
-  border-radius: 4px;
-  cursor: pointer;
+/* One hidden letter in the caption font, so that the font downloads when an egg starts (preloadNoPhoto). */
+.ee-font-warm {
+  position: fixed;
+  left: -9999px;
+  font-family: var(--font-gochi-hand);
 }
 
-.ee-nophoto-close:hover,
-.ee-nophoto-close:focus-visible {
-  color: #101412;
-  background: #e8eae8;
+/* How to close the card, on a small dark chip like the label, under it. Presses go through it to the page. */
+.ee-nophoto-hint {
+  position: absolute;
+  top: 100%;
+  left: 50%;
+  width: max-content;
+  max-width: calc(100vw - 24px);
+  margin: 22px 0 0;
+  padding: 6px 10px;
+  text-align: center;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: #f3f4f3;
+  background: #101412;
+  pointer-events: none;
+  transform: translateX(-50%);
 }
 
 .ee-nophoto-label {

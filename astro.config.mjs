@@ -97,6 +97,16 @@ export default defineConfig({
       styles: ["normal"],
       fallbacks: ["cursive"],
     },
+    // The pen caption on the no photo taken print (the logo self-timer and the cheese egg), which can open on any page.
+    // The layout declares it without a preload, so the file is fetched only when an egg starts.
+    {
+      provider: fontProviders.fontsource(),
+      name: "Gochi Hand",
+      cssVariable: "--font-gochi-hand",
+      weights: [400],
+      styles: ["normal"],
+      fallbacks: ["cursive"],
+    },
     // The Reads page draws these into its quote-card textures; only that page asks for them.
     {
       provider: fontProviders.fontsource(),
