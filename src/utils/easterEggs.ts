@@ -273,6 +273,7 @@ function startMarkCountdown(): void {
     parts.mark.style.setProperty('--mark-tx', `${window.innerWidth / 2 - (rect.left + rect.width / 2)}px`);
     parts.mark.style.setProperty('--mark-ty', `${window.innerHeight / 2 - (rect.top + rect.height / 2)}px`);
   }
+  preloadNoPhoto();
   markState.phase = 'count';
   markState.n = 3;
   markSuppressClick = true;
@@ -283,7 +284,7 @@ function startMarkCountdown(): void {
       clearInterval(markStepTimer);
       markState.phase = 'idle';
       renderMark();
-      playShutter(() => undefined);
+      playShutter(() => showNoPhoto());
     } else {
       renderMark();
     }
@@ -683,9 +684,179 @@ function initHighlightShare(): void {
 }
 
 /* ─────────────────────────────────────────────────
+ * No photo taken
+ * Shown at the end of the logo self-timer and of the cheese egg, so that nobody wonders whether the flash took a picture.
+ * A classic meme is picked at random each time; the pictures and captions come from the eggMemes collection.
+ * ───────────────────────────────────────────────── */
+const NO_PHOTO_LINES = ['I only photograph light.', 'This site never uses your camera or microphone.'];
+const NO_PHOTO_AGAIN = 'Do it again to see a photo that is not yours. Unless you are the famous person in the photo :)';
+const NO_PHOTO_LAST_KEY = 'no-photo-last';
+
+// The pictures, their descriptions and their captions are in the eggMemes collection (content/about/egg-memes.json,
+// the files in content/assets/eggs). The page cannot read a collection, so they come from /api/egg-memes.json, when
+// an egg starts and not on every page.
+type NoPhotoMeme = { id: string; src: string; alt: string; caption: string };
+let memeList: Promise<NoPhotoMeme[]> | null = null;
+let nextMeme: NoPhotoMeme | null = null;
+
+function loadMemes(): Promise<NoPhotoMeme[]> {
+  memeList ??= fetch('/api/egg-memes.json')
+    .then((response) => response.json() as Promise<{ items: NoPhotoMeme[] }>)
+    .then((data) => data.items)
+    .catch(() => {
+      memeList = null; // try again next time
+      return [];
+    });
+  return memeList;
+}
+
+// Not the one shown last time, when the browser lets us remember it.
+function pickMeme(list: NoPhotoMeme[]): NoPhotoMeme | null {
+  if (list.length === 0) return null;
+  let last = '';
+  try {
+    last = sessionStorage.getItem(NO_PHOTO_LAST_KEY) ?? '';
+  } catch {
+    // Without session storage the same one may come twice in a row.
+  }
+  const choices = list.length > 1 ? list.filter((meme) => meme.id !== last) : list;
+  const meme = choices[Math.floor(Math.random() * choices.length)];
+  try {
+    sessionStorage.setItem(NO_PHOTO_LAST_KEY, meme.id);
+  } catch {
+    // See above.
+  }
+  return meme;
+}
+
+// Called when an egg starts, so the picture is chosen and loaded by the time the card shows.
+function preloadNoPhoto(): void {
+  nextMeme = null;
+  void loadMemes().then((list) => {
+    nextMeme = pickMeme(list);
+    if (nextMeme) new Image().src = nextMeme.src;
+  });
+}
+
+function showNoPhoto(): void {
+  document.querySelector('.ee-nophoto')?.remove();
+  const meme = nextMeme;
+  nextMeme = null;
+
+  document.querySelector('.ee-nophoto-backdrop')?.remove();
+  // A light blur over the page behind the print.
+  const backdrop = document.createElement('div');
+  backdrop.className = 'ee-nophoto-backdrop';
+  backdrop.setAttribute('aria-hidden', 'true');
+  document.body.appendChild(backdrop);
+
+  const card = document.createElement('div');
+  card.className = 'ee-nophoto';
+  card.setAttribute('role', 'status');
+
+  const picture = document.createElement('img');
+  picture.className = 'ee-print-image';
+  if (meme) {
+    picture.src = meme.src;
+    picture.alt = meme.alt;
+  }
+  picture.decoding = 'async';
+  // If the file cannot load, the print is just its caption and label.
+  picture.addEventListener('error', () => picture.remove());
+  const photo = document.createElement('div');
+  photo.className = 'ee-print-photo';
+  photo.appendChild(picture);
+
+  const lead = document.createElement('span');
+  lead.className = 'ee-print-lead';
+  lead.textContent = meme?.caption ?? '';
+
+  const closeButton = document.createElement('button');
+  closeButton.type = 'button';
+  closeButton.className = 'ee-nophoto-close';
+  closeButton.setAttribute('aria-label', 'Close');
+  closeButton.innerHTML = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>';
+
+  const bar = document.createElement('div');
+  bar.className = 'ee-print-bar';
+  bar.append(lead, closeButton);
+
+  const print = document.createElement('div');
+  print.className = 'ee-print';
+  print.append(photo, bar);
+
+  const label = document.createElement('div');
+  label.className = 'ee-nophoto-label';
+  for (const line of NO_PHOTO_LINES) {
+    const p = document.createElement('p');
+    p.textContent = line;
+    label.appendChild(p);
+  }
+  const again = document.createElement('p');
+  again.className = 'ee-nophoto-again';
+  again.textContent = NO_PHOTO_AGAIN;
+  label.appendChild(again);
+
+  // Without the list (the file could not be fetched) the card is just the label.
+  if (meme) {
+    card.append(print, label);
+  } else {
+    card.classList.add('ee-nophoto-solo');
+    card.append(label);
+  }
+  document.body.appendChild(card);
+
+  // The card stays until the visitor closes it: the button, Escape, or a press anywhere outside it.
+  // Starting an egg again replaces it. A press, not a click: the release of the logo hold is not a press.
+  let closed = false;
+  const onKey = (event: KeyboardEvent) => {
+    if (event.key === 'Escape') close();
+  };
+  const onOutside = (event: PointerEvent) => {
+    if (!card.contains(event.target as Node)) close();
+  };
+  function close() {
+    if (closed) return;
+    closed = true;
+    document.removeEventListener('keydown', onKey);
+    document.removeEventListener('pointerdown', onOutside, true);
+    card.classList.add('leaving');
+    backdrop.classList.add('leaving');
+    setTimeout(() => { card.remove(); backdrop.remove(); }, REDUCED_MOTION ? 0 : 320);
+  }
+  closeButton.addEventListener('click', close);
+  document.addEventListener('keydown', onKey);
+  document.addEventListener('pointerdown', onOutside, true);
+}
+
+// "Say cheese." as a print that has not developed yet.
+function makeSayPrint(): HTMLElement {
+  const text = document.createElement('p');
+  text.className = 'ee-print-say-text';
+  text.textContent = 'Say cheese.';
+  const photo = document.createElement('div');
+  photo.className = 'ee-print-photo';
+  photo.appendChild(text);
+
+  const bar = document.createElement('div');
+  bar.className = 'ee-print-bar';
+  for (const word of ['No. 01', 'Developing']) {
+    const span = document.createElement('span');
+    span.textContent = word;
+    bar.appendChild(span);
+  }
+
+  const print = document.createElement('div');
+  print.className = 'ee-print ee-print-say';
+  print.setAttribute('role', 'status');
+  print.append(photo, bar);
+  return print;
+}
+
+/* ─────────────────────────────────────────────────
  * Typed "cheese"
  * Trigger: typing c-h-e-e-s-e outside a text field
- * Effect: "Say cheese." on a card in the centre, then a camera frame, shutter blades and a white flash
+ * Effect: "Say cheese." on a print in the centre, then a camera frame, shutter blades and a white flash
  * ───────────────────────────────────────────────── */
 const CHEESE_WORD = 'cheese';
 const CHEESE_SAY_MS = 1100;
@@ -719,17 +890,17 @@ function onCheeseKey(e: KeyboardEvent): void {
 function triggerCheese(): void {
   if (cheeseBusy) return;
   cheeseBusy = true;
+  preloadNoPhoto();
 
-  const say = document.createElement('p');
-  say.className = 'cheese-say';
-  say.setAttribute('role', 'status');
-  say.textContent = 'Say cheese.';
+  const say = makeSayPrint();
   document.body.appendChild(say);
 
   setTimeout(() => {
     say.remove();
     playShutter(() => {
+      // The egg can be started again while the card is open; the new card replaces it.
       cheeseBusy = false;
+      showNoPhoto();
     });
   }, CHEESE_SAY_MS);
 }

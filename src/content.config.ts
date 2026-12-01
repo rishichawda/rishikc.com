@@ -311,6 +311,14 @@ const shortcuts = defineCollection({
     schema: z.object({ order: z.number(), title: z.string(), hidden: z.boolean().optional(), items: z.array(z.object({ keys: z.array(z.string()), label: z.string() })) }),
 })
 
+// The classic memes on the "no photo taken" print after the shutter effects: the picture, a plain description for
+// screen readers and a short caption. The files are in content/assets/eggs; the page reads them through
+// /api/egg-memes.json.
+const eggMemes = defineCollection({
+    loader: file("content/about/egg-memes.json", { parser: (text) => JSON.parse(text) }),
+    schema: ({ image }) => z.object({ order: z.number(), image: image(), alt: z.string(), caption: z.string() }),
+})
+
 const notebookKinds = defineCollection({
     loader: file("content/about/notebook-kinds.json", { parser: (text) => JSON.parse(text) }),
     schema: z.object({ order: z.number(), label: z.string(), empty: z.string() }),
@@ -405,4 +413,4 @@ const series = defineCollection({
     }),
 });
 
-export const collections = { articles, leadCluster, stopWords, bits, patterns, patternDomains, quotes, logo, gallery, photo_stories, rooms, footerLines, footerLinks, library, libraryStatuses, changelog, colophonFacts, credentials, statTiles, contactIntents, searchTypes, pageCopy, threads, notFound, darkroomNotice, consent, privacy, shortcuts, notebookKinds, maturityKinds, homeActions, doors, profile, services, projects, highlights, series, wikidata, structuredData, shareCards, llms };
+export const collections = { articles, leadCluster, stopWords, bits, patterns, patternDomains, quotes, logo, gallery, photo_stories, rooms, footerLines, footerLinks, library, libraryStatuses, changelog, colophonFacts, credentials, statTiles, contactIntents, searchTypes, pageCopy, threads, notFound, darkroomNotice, consent, privacy, shortcuts, eggMemes, notebookKinds, maturityKinds, homeActions, doors, profile, services, projects, highlights, series, wikidata, structuredData, shareCards, llms };
