@@ -285,12 +285,17 @@ function initConsoleGreeting(): void {
     'color: #FF5A1F; font-size: 11px;',
   ];
 
+  console.log('%c  ┌        ┐\n  │   ●    │\n  └        ┘', 'color: #FF5A1F; font-family: monospace; font-size: 12px; line-height: 1.2;');
   console.log(
-    '%c✦ rishikc.com %c\n\nHey, curious one! 👀\nLooking under the hood? I respect that.\n\n%cSource → github.com/rishichawda/rishikc.com\n— Rishi',
+    '%c✦ rishikc.com %c\n\nHey, curious one! 👀\nLooking under the hood? I respect that.\nTry typing hello()\n\n%cSource → github.com/rishichawda/rishikc.com\n— Rishi',
     styles[0],
     styles[1],
     styles[2],
   );
+
+  (window as unknown as { hello?: () => void }).hello = () => {
+    console.log("%cShutter's open.\n%cPsst: type cheese on any page.", styles[0], styles[1]);
+  };
 }
 
 /* ─────────────────────────────────────────────────
