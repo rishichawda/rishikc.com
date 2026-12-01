@@ -8,11 +8,9 @@ interface Props {
   // `bar` is the thin one-line strip; `block` is the larger four-column list of the Notebook page.
   variant?: "bar" | "block";
   note?: string;
-  // The `bar` variant carries one line of context at its left edge (who this is, where).
-  lead?: string;
 }
 
-const { items, variant = "bar", note, lead } = Astro.props;
+const { items, variant = "bar", note } = Astro.props;
 const typeLabels = await getTypeLabels();
 const month = (date: Date) => date.toLocaleDateString("en-US", { month: "short", year: "numeric", timeZone: "UTC" });
 ---
@@ -20,7 +18,6 @@ const month = (date: Date) => date.toLocaleDateString("en-US", { month: "short",
 {
   items.length > 0 && (
     <section class:list={["tended", `tended-${variant}`]} data-recently-tended aria-labelledby="tended-label">
-      {variant === "bar" && lead && <p class="tended-lead">{lead}</p>}
       <div class="tended-main">
       <div class="tended-head">
         <p class="tended-label" id="tended-label">Recently tended{variant === "bar" ? " —" : ""}</p>
@@ -55,7 +52,7 @@ const month = (date: Date) => date.toLocaleDateString("en-US", { month: "short",
 }
 
 <style>
-  /* The bar: one quiet line under the header, context at the left and the newest things at the right. */
+  /* The bar: one quiet line under the header with the newest things. */
   .tended {
     display: flex;
     flex-wrap: wrap;
@@ -78,17 +75,13 @@ const month = (date: Date) => date.toLocaleDateString("en-US", { month: "short",
     height: 1px;
     background: var(--color-border);
   }
-  .tended-lead {
-    margin: 0;
-    padding: 6px 0;
-  }
-  /* The newest items take the room the lead leaves; their titles are cut off with an ellipsis, never wrapped. */
+  /* The newest items take the row; their titles are cut off with an ellipsis, never wrapped. */
   .tended-main {
     display: flex;
     flex: 1 1 340px;
     gap: 0 12px;
     align-items: center;
-    justify-content: flex-end;
+    justify-content: flex-start;
     min-width: 0;
   }
   .tended-label {
@@ -132,7 +125,7 @@ const month = (date: Date) => date.toLocaleDateString("en-US", { month: "short",
     flex: none;
   }
   .tended-bar .tended-title {
-    max-width: 26ch;
+    min-width: 0;
     margin-left: 8px;
     overflow: hidden;
     text-overflow: ellipsis;
@@ -231,12 +224,9 @@ const month = (date: Date) => date.toLocaleDateString("en-US", { month: "short",
     .tended-bar .tended-item + .tended-item::before {
       content: none;
     }
-    /* Narrow: lead, label, then the two items one per row. The gap under the header rule is larger than the gap between items. */
+    /* Narrow: label, then the two items one per row. The gap under the header rule is larger than the gap between items. */
     .tended-bar {
       padding-block: 24px 2px;
-    }
-    .tended-bar .tended-lead {
-      padding: 0 0 12px;
     }
     .tended-bar .tended-main {
       display: block;

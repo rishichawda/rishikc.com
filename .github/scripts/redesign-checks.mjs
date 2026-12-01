@@ -102,7 +102,7 @@ check('tended-fallback', async (page) => {
   const items = await page.locator('[data-recently-tended] li').evaluateAll((els) =>
     els.map((el) => ({ text: el.textContent.replace(/\s+/g, ' ').trim(), href: el.querySelector('a')?.getAttribute('href'), time: el.querySelector('[data-tended]')?.getAttribute('data-tended'), title: el.querySelector('.tended-title')?.textContent.trim(), stamp: el.querySelector('[data-maturity]')?.textContent.trim() ?? null })),
   );
-  assert(items.length === 2, `expected 2 recently tended items on the home page, found ${items.length}`);
+  assert(items.length === 3, `expected 3 recently tended items on the home page, found ${items.length}`);
   for (const item of items) {
     assert(item.href && item.time && item.title, `item without a link, a date or a title: ${item.text}`);
     assert(!/undefined|invalid date|null/i.test(item.text), `item text has a placeholder word: ${item.text}`);
@@ -1880,6 +1880,38 @@ check('bench-pattern-sheets', async (page) => {
     const bench = await read(card);
     assert(JSON.stringify(bench) === JSON.stringify(notebook), `${path}: a pattern sheet is ${JSON.stringify(bench)}, the Notebook's is ${JSON.stringify(notebook)}`);
   }
+});
+
+check('home-tended-banner', async (page) => {
+  // The Recently tended banner carries only what was recently tended: the role line lives in the introduction, not here.
+  page.setDefaultTimeout(8000);
+  await open(page, '/');
+  assert((await page.locator('[data-recently-tended] .tended-lead').count()) === 0, 'the banner still has a role line');
+  const text = await page.locator('[data-recently-tended]').first().innerText();
+  assert(/^recently tended/i.test(text.trim()), `the banner starts with "${text.trim().slice(0, 40)}", expected Recently tended`);
+  const geometry = await page.locator('[data-recently-tended]').first().evaluate((el) => {
+    const label = el.querySelector('.tended-label').getBoundingClientRect().left;
+    const edge = el.getBoundingClientRect().left + parseFloat(getComputedStyle(el).paddingLeft);
+    return { label, edge };
+  });
+  assert(Math.abs(geometry.label - geometry.edge) <= 2, `the banner label starts at ${geometry.label}px, the content edge is ${geometry.edge}px`);
+  // The items read as one continuous list: titles are cut off only when there is truly no room, and no big gap opens between items.
+  const fill = await page.locator('[data-recently-tended]').first().evaluate((el) => {
+    // The visible gap: from where one title's text ends to where the next item's link starts (the separator sits in between).
+    const titles = [...el.querySelectorAll('.tended-title')];
+    const links = [...el.querySelectorAll('.tended-link')];
+    const gaps = links.slice(1).map((link, i) => {
+      const range = document.createRange();
+      range.selectNodeContents(titles[i]);
+      return link.getBoundingClientRect().left - range.getBoundingClientRect().right;
+    });
+    const cut = [...el.querySelectorAll('.tended-title')].filter((title) => title.scrollWidth > title.clientWidth).map((title) => title.textContent.trim());
+    const right = el.getBoundingClientRect().right - parseFloat(getComputedStyle(el).paddingRight);
+    return { gaps, cut, short: right - el.querySelector('.tended-list').getBoundingClientRect().right };
+  });
+  assert(fill.gaps.length === 2, `the banner has ${fill.gaps.length + 1} items, expected 3`);
+  assert(fill.gaps.every((gap) => gap <= 40), `a ${Math.round(Math.max(...fill.gaps))}px gap opens between the banner items`);
+  assert(fill.cut.length === 0 || fill.short <= 2, `titles are cut off with ${Math.round(fill.short)}px of the banner unused: ${fill.cut.join(' | ')}`);
 });
 
 check('about-thread-hover', async (page) => {
