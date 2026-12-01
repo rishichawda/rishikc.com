@@ -1,10 +1,10 @@
 # Photography is reserved: no crawler may fetch /_astro/photos/ (the gallery photographs).
 # AI crawlers, AI agents and image indexers are also kept off /previews/ (crops of those photographs,
-# there only so that a shared link gets a preview image). The 204 names are the community list at
+# there only so that a shared link gets a preview image). The 200 names are the community list at
 # https://github.com/ai-robots-txt/ai.robots.txt plus Googlebot-Image and Meta-WebIndexer, without facebookexternalhit.
 # Regenerate with: node .github/scripts/update-robots.mjs
 # Text pages, article images, icons and share images stay crawlable for search and link previews.
-# Model-training crawlers (GPTBot, ClaudeBot, Google-Extended, Applebot-Extended, Meta-ExternalAgent, meta-externalagent) are kept off the whole site.
+# Model-training crawlers (GPTBot, ClaudeBot, Google-Extended, Applebot-Extended, Meta-ExternalAgent, meta-externalagent, CCBot, Bytespider, cohere-training-data-crawler, anthropic-ai) are kept off the whole site.
 # A crawler uses only the one group that names it, so the "*" group below covers everything else.
 
 User-agent: *
@@ -17,6 +17,10 @@ User-agent: Google-Extended
 User-agent: Applebot-Extended
 User-agent: Meta-ExternalAgent
 User-agent: meta-externalagent
+User-agent: CCBot
+User-agent: Bytespider
+User-agent: cohere-training-data-crawler
+User-agent: anthropic-ai
 Disallow: /
 
 User-agent: AddSearchBot
@@ -36,7 +40,6 @@ User-agent: Amzn-SearchBot
 User-agent: Amzn-User
 User-agent: Andibot
 User-agent: Anomura
-User-agent: anthropic-ai
 User-agent: ApifyBot
 User-agent: ApifyWebsiteContentCrawler
 User-agent: Applebot
@@ -51,9 +54,7 @@ User-agent: Bravebot
 User-agent: Brightbot
 User-agent: Brightbot 1.0
 User-agent: BuddyBot
-User-agent: Bytespider
 User-agent: CartAI Agentic Commerce
-User-agent: CCBot
 User-agent: Channel3Bot
 User-agent: ChatGLM-Spider
 User-agent: ChatGPT Agent
@@ -70,7 +71,6 @@ User-agent: CloudVertexBot
 User-agent: Code
 User-agent: Codex
 User-agent: cohere-ai
-User-agent: cohere-training-data-crawler
 User-agent: Cotoyogi
 User-agent: CragCrawler
 User-agent: Crawl4AI
