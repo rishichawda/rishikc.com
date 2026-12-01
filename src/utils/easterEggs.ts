@@ -371,29 +371,37 @@ function initFeelingCurious(): void {
  * Trigger: ↑ ↑ ↓ ↓ ← → ← → B A
  * Effect: Brief color invert + CSS confetti + toast
  * ───────────────────────────────────────────────── */
-function initKonamiCode(): void {
-  const sequence = [
-    'ArrowUp', 'ArrowUp', 'ArrowDown', 'ArrowDown',
-    'ArrowLeft', 'ArrowRight', 'ArrowLeft', 'ArrowRight',
-    'b', 'a',
-  ];
-  let position = 0;
+const KONAMI_SEQUENCE = [
+  'ArrowUp', 'ArrowUp', 'ArrowDown', 'ArrowDown',
+  'ArrowLeft', 'ArrowRight', 'ArrowLeft', 'ArrowRight',
+  'b', 'a',
+];
+let konamiPosition = 0;
+let konamiBound = false;
 
-  document.addEventListener('keydown', (e) => {
-    // Don't capture if user is typing in input
-    if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return;
+// Runs in the capture phase on window: the left and right arrows of the code are also the previous and next
+// article shortcuts, so a key that continues the code must not reach them.
+function onKonamiKey(e: KeyboardEvent): void {
+  // Don't capture if user is typing in input
+  if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return;
 
-    const expected = sequence[position];
-    if (e.key === expected || e.key.toLowerCase() === expected) {
-      position++;
-      if (position === sequence.length) {
-        position = 0;
-        triggerKonami();
-      }
-    } else {
-      position = 0;
+  const matches = (index: number) => e.key === KONAMI_SEQUENCE[index] || e.key.toLowerCase() === KONAMI_SEQUENCE[index];
+  if (matches(konamiPosition)) {
+    if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') e.stopPropagation();
+    konamiPosition++;
+    if (konamiPosition === KONAMI_SEQUENCE.length) {
+      konamiPosition = 0;
+      triggerKonami();
     }
-  });
+  } else {
+    konamiPosition = matches(0) ? 1 : 0;
+  }
+}
+
+function initKonamiCode(): void {
+  if (konamiBound) return;
+  konamiBound = true;
+  window.addEventListener('keydown', onKonamiKey, true);
 }
 
 function triggerKonami(): void {
