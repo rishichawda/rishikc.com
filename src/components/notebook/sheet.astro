@@ -1,0 +1,37 @@
+---
+// One Notebook sheet: what holds it says its kind (a thumbtack, a paper clip, a ruler), the paper is how it is filed, and the
+// stamp says how settled it is. The Notebook and the pattern catalogue on the Bench both lay their cards out with this, so a
+// pattern looks the same in both. The styles are in styles/notebook_sheets.css.
+import "../../styles/notebook_sheets.css";
+import CardHold from "./card_hold.astro";
+import MaturityIcon from "./maturity_icon.astro";
+import type { NotebookItem } from "../../utils/notebook";
+
+interface Props {
+  item: NotebookItem;
+  typeLabel: string;
+  readTime?: string;
+  dateLabel: string;
+}
+
+const { item, typeLabel, readTime, dateLabel } = Astro.props;
+---
+
+<a href={item.href} class="sheet" data-notebook-card data-lift data-kind={item.kind}>
+  <CardHold kind={item.kind} />
+  <p class="card-kind">
+    {typeLabel}
+    {item.link?.author && <span> · {item.link.author}</span>}
+    {readTime && <span> · {readTime}</span>}
+    <span> · </span><time datetime={item.tended.toISOString().slice(0, 7)}>{dateLabel}</time>
+  </p>
+  <h2 class="card-title">{item.title}</h2>
+  {item.link && <p class="card-about">On: {item.link.title}</p>}
+  {item.description && <p class="card-desc">{item.description}</p>}
+  {item.maturity && (
+    <p class="card-foot">
+      <MaturityIcon maturity={item.maturity} />
+      <span class="card-stamp" data-maturity={item.maturity}>{item.maturity}</span>
+    </p>
+  )}
+</a>

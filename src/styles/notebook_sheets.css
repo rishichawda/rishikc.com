@@ -1,0 +1,149 @@
+/* The Notebook sheet: a white card, a hard edge, a little off true, laid out on a grid. Used by the Notebook (pages/bits/index.astro)
+   and the pattern catalogue on the Bench (components/patterns/catalogue.astro), so a pattern looks the same in both. */
+.sheet-grid {
+    --card: #fff;
+}
+[data-theme="dark"] .sheet-grid {
+    --card: #161b18;
+}
+/* Up to three columns, at least 280px each. A grid, not CSS columns: columns clip a tilted card at the column edge. */
+.sheet-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(max(280px, calc((100% - 64px) / 3)), 1fr));
+    gap: 10px 32px;
+    align-items: start;
+    margin: 0;
+    padding: 0 0 8px;
+    list-style: none;
+}
+.sheet-cell {
+    padding-top: 22px;
+}
+.sheet-cell[hidden] {
+    display: none;
+}
+/* The same sheet for every kind: a white card, a hard edge, a little off true. What holds it says the kind
+   (a thumbtack, a paper clip, a ruler: see CardHold); the paper is how it is filed (lined, plain, graph). */
+.sheet {
+    position: relative;
+    display: block;
+    padding: 28px 22px 14px;
+    border: 2px solid var(--color-text);
+    background-color: var(--card);
+    color: var(--color-text);
+    text-decoration: none;
+    transform: rotate(calc(var(--tilt) * 0.6deg));
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+/* The sheet straightens as it lifts; the shadow comes from the shared [data-lift] rule. */
+.sheet:hover,
+.sheet:focus-visible {
+    transform: translate(-3px, -3px);
+}
+/* Notes and patterns set every line on a 28px beat so the paper's rules sit under the text. */
+.sheet[data-kind="note"],
+.sheet[data-kind="pattern"] {
+    --beat: 28px;
+}
+.sheet[data-kind="note"] {
+    background-image: repeating-linear-gradient(to bottom, transparent 0, transparent 27px, var(--color-border) 27px, var(--color-border) 28px);
+    background-position: 0 28px;
+}
+.sheet[data-kind="pattern"] {
+    --grid: color-mix(in srgb, var(--color-text) 10%, transparent);
+    background-image: linear-gradient(to right, var(--grid) 1px, transparent 1px), linear-gradient(to bottom, var(--grid) 1px, transparent 1px);
+    background-size: 20px 20px;
+}
+.sheet[data-kind="link"] {
+    border-style: dashed;
+}
+.card-kind {
+    margin: 0 0 8px;
+    font-family: var(--font-mono);
+    font-size: 11px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--color-text-secondary);
+}
+.sheet[data-kind="link"] .card-kind {
+    display: inline-block;
+    padding: 3px 8px;
+    background: var(--color-text);
+    color: var(--color-bg);
+}
+.sheet[data-kind="note"] .card-kind,
+.sheet[data-kind="pattern"] .card-kind {
+    margin: 0;
+    line-height: var(--beat);
+}
+.card-title {
+    margin: 0;
+    font-size: 26px;
+    font-weight: 600;
+    line-height: 1.12;
+    letter-spacing: -0.02em;
+    overflow-wrap: anywhere;
+}
+.sheet[data-kind="note"] .card-title,
+.sheet[data-kind="pattern"] .card-title {
+    font-size: 25px;
+    line-height: var(--beat);
+}
+.card-about {
+    margin: 8px 0 0;
+    font-family: var(--font-mono);
+    font-size: 12px;
+    color: var(--color-text-secondary);
+    overflow-wrap: anywhere;
+}
+.card-desc {
+    margin: 12px 0 0;
+    padding-top: 10px;
+    border-top: 1px solid var(--color-border);
+    font-size: 17px;
+    color: var(--color-text-secondary);
+    line-height: 1.5;
+}
+.sheet[data-kind="note"] .card-desc,
+.sheet[data-kind="pattern"] .card-desc {
+    margin: 0;
+    padding: 0;
+    border: 0;
+    line-height: var(--beat);
+}
+/* A note's description stops at three lines; the note itself holds the rest. */
+.sheet[data-kind="note"] .card-desc {
+    display: -webkit-box;
+    -webkit-line-clamp: 3;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+}
+.card-foot {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 12px 0 0;
+    color: var(--color-text-secondary);
+}
+.sheet[data-kind="note"] .card-foot,
+.sheet[data-kind="pattern"] .card-foot {
+    margin: 0;
+    height: var(--beat);
+}
+.card-stamp {
+    font-family: var(--font-caveat), cursive;
+    font-size: 24px;
+    font-weight: 400;
+    line-height: 1.1;
+    text-transform: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .sheet {
+        transition: none;
+    }
+    .sheet:hover,
+    .sheet:focus-visible {
+        transform: rotate(calc(var(--tilt) * 0.6deg));
+    }
+}

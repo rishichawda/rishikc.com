@@ -1793,6 +1793,20 @@ check('quote-no-share-button', async (page) => {
 });
 
 // Uniform hover: cards lift on a hard ink shadow, list rows fill.
+check('cursor-lift', async (page) => {
+  page.setDefaultTimeout(8000);
+  for (const [path, selector] of [['/bits/', '[data-notebook-card]']]) {
+    await open(page, path);
+    const card = page.locator(selector).first();
+    assert((await card.count()) === 1, `${path}: no ${selector}`);
+    await moveTo(page, card);
+    await page.waitForTimeout(350);
+    const look = await card.evaluate((el) => ({ shadow: getComputedStyle(el).boxShadow, transform: getComputedStyle(el).transform }));
+    assert(look.shadow.includes('4px 4px 0px'), `${path} ${selector}: the hover shadow is "${look.shadow}"`);
+    assert(look.transform === 'matrix(1, 0, 0, 1, -3, -3)', `${path} ${selector}: the hover transform is ${look.transform}`);
+  }
+});
+
 check('cursor-door-tint', async (page) => {
   // The doors at the bottom of the home page take the same plain tint as the stream rows, with no lift.
   page.setDefaultTimeout(8000);
@@ -1825,6 +1839,24 @@ check('cursor-bench-card-hover', async (page) => {
   const look = await card.evaluate((el) => ({ shadow: getComputedStyle(el).boxShadow, transform: getComputedStyle(el).transform }));
   assert(look.shadow === 'none', `a featured card has a hover shadow: ${look.shadow}`);
   assert(look.transform === 'matrix(1, 0, 0, 1, 0, -4)', `a featured card's hover transform is ${look.transform}, expected a 4px lift`);
+});
+
+check('bench-pattern-sheets', async (page) => {
+  // Pattern cards on the Bench are the same sheets as the Notebook's pattern cards.
+  page.setDefaultTimeout(8000);
+  const read = (locator) => locator.evaluate((el) => {
+    const style = getComputedStyle(el);
+    return { border: `${style.borderTopWidth} ${style.borderTopStyle}`, grid: style.backgroundImage.includes('linear-gradient'), cell: style.backgroundSize, hold: Boolean(el.querySelector('.hold')), stamp: Boolean(el.querySelector('.card-stamp')) };
+  });
+  await open(page, '/bits/');
+  const notebook = await read(page.locator('.sheet[data-kind="pattern"]').first());
+  for (const path of ['/patterns/', '/projects/']) {
+    await open(page, path);
+    const card = page.locator('[data-patterns] .item .sheet').first();
+    assert((await card.count()) === 1, `${path}: the pattern cards are not sheets`);
+    const bench = await read(card);
+    assert(JSON.stringify(bench) === JSON.stringify(notebook), `${path}: a pattern sheet is ${JSON.stringify(bench)}, the Notebook's is ${JSON.stringify(notebook)}`);
+  }
 });
 
 check('about-thread-hover', async (page) => {
