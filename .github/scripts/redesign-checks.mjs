@@ -1651,6 +1651,29 @@ cursorCheck('cursor-career-ruler', async (page) => {
   await page.waitForSelector('[data-career-span]', { state: 'hidden' });
 });
 
+cursorCheck('cursor-career-labels', async (page) => {
+  // Neighbouring roles share a boundary year; the rail must show it once, not twice on top of itself.
+  await open(page, '/career/');
+  await wake(page);
+  await page.waitForTimeout(600);
+  const overlaps = await page.evaluate(() => {
+    const labels = [...document.querySelectorAll('[data-career-year]')]
+      .filter((el) => getComputedStyle(el).visibility !== 'hidden')
+      .map((el) => ({ text: el.textContent, box: el.getBoundingClientRect() }));
+    const found = [];
+    for (let i = 0; i < labels.length; i++) {
+      for (let j = i + 1; j < labels.length; j++) {
+        const a = labels[i].box;
+        const b = labels[j].box;
+        if (a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom) found.push(`${labels[i].text} over ${labels[j].text}`);
+      }
+    }
+    return found;
+  });
+  assert(overlaps.length === 0, `year labels overlap on the career rail: ${overlaps.join(', ')}`);
+  assert((await page.locator('[data-career-year]').count()) > 0, 'the career rail has no year labels');
+});
+
 cursorCheck('cursor-postmark', async (page) => {
   await open(page, '/contact/');
   await wake(page);
