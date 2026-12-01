@@ -735,9 +735,17 @@ body {
   transition: opacity 200ms ease;
 }
 
-/* Only the return to rest glides; while tracking, a transition would make the dot trail the pointer. */
+/* Colour changes always ease. Position only eases on the return to rest; while tracking, a transition on it would make the dot trail the pointer. */
+.nav-mark [data-mark-dot] {
+  transition: fill 450ms ease;
+}
+
+.nav-mark [data-mark-brackets] {
+  transition: stroke 450ms ease;
+}
+
 .nav-mark:not(.is-tracking) [data-mark-dot] {
-  transition: transform 250ms ease-out;
+  transition: transform 500ms cubic-bezier(0.33, 1, 0.68, 1), fill 450ms ease;
 }
 
 .nav-mark [data-mark-ring] {

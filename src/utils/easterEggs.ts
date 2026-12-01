@@ -212,7 +212,7 @@ function showFilmRoll(box: HTMLElement): void {
  * ───────────────────────────────────────────────── */
 const MARK_TRACK_RANGE = 5; // viewBox units the dot may leave the centre
 const MARK_TRACK_DISTANCE = 200; // pointer distance in px at which the dot is at full range
-const MARK_REST_MS = 3000; // no pointer movement for this long and the eye returns to rest
+const MARK_REST_MS = 1000; // no pointer movement for this long and the eye returns to rest
 const MARK_HOLD_MS = 600;
 const MARK_STEP_MS = 600;
 const MARK_DOT_R = 9;
