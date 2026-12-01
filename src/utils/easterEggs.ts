@@ -588,6 +588,41 @@ function initCheese(): void {
 }
 
 /* ─────────────────────────────────────────────────
+ * Tab title
+ * Trigger: switching to another browser tab
+ * Effect: the title reads "developing" with a growing row of dots until the tab is visible again
+ * ───────────────────────────────────────────────── */
+const DEVELOPING_FRAMES = ['developing', 'developing.', 'developing..', 'developing...'];
+const DEVELOPING_STEP_MS = 1000; // browsers run timers in a hidden tab at most once a second
+let titleBeforeHide: string | null = null;
+let developingTimer = 0;
+let developingFrame = 0;
+let tabTitleBound = false;
+
+function initTabTitle(): void {
+  if (tabTitleBound) return;
+  tabTitleBound = true;
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) {
+      if (titleBeforeHide !== null) return;
+      titleBeforeHide = document.title;
+      developingFrame = 0;
+      document.title = DEVELOPING_FRAMES[0];
+      developingTimer = window.setInterval(() => {
+        developingFrame = (developingFrame + 1) % DEVELOPING_FRAMES.length;
+        document.title = DEVELOPING_FRAMES[developingFrame];
+      }, DEVELOPING_STEP_MS);
+    } else {
+      clearInterval(developingTimer);
+      if (titleBeforeHide !== null) {
+        if (DEVELOPING_FRAMES.includes(document.title)) document.title = titleBeforeHide;
+        titleBeforeHide = null;
+      }
+    }
+  });
+}
+
+/* ─────────────────────────────────────────────────
  * Toast utility
  * ───────────────────────────────────────────────── */
 function showToast(message: string): void {
@@ -627,6 +662,7 @@ export function initEasterEggs(): void {
   initArticleCelebration();
   initLogoMark();
   initCheese();
+  initTabTitle();
   initKonamiCode();
   initFeelingCurious();
   initHighlightShare();
