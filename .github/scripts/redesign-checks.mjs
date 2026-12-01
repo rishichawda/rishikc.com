@@ -1704,6 +1704,20 @@ cursorCheck('cursor-aside-404', async (page) => {
   await page.waitForSelector(`${CURSOR}:not(.is-aside)`, { state: 'attached' });
 });
 
+cursorCheck('bits-highlight-share', async (page) => {
+  await open(page, '/bits/npm-warn-old-lockfile/');
+  await page.waitForTimeout(600);
+  await page.evaluate(() => {
+    const paragraph = document.querySelector('.bit-body p');
+    const range = document.createRange();
+    range.selectNodeContents(paragraph);
+    const selection = getSelection();
+    selection.removeAllRanges();
+    selection.addRange(range);
+  });
+  await page.waitForSelector('.highlight-toolbar', { state: 'attached' });
+});
+
 cursorCheck('cursor-bits-reading', async (page) => {
   await open(page, '/bits/');
   await wake(page);
@@ -1760,6 +1774,22 @@ cursorCheck('tooltip-internal-link', async (page) => {
     return el && getComputedStyle(el).opacity === '1' ? el.textContent.replace(/\s+/g, ' ').trim() : null;
   });
   assert(shown === title, `hovering a link to ${href} shows "${shown}", expected the page title "${title}"`);
+});
+
+check('quote-no-share-button', async (page) => {
+  page.setDefaultTimeout(10000);
+  for (const [path, scope] of [[ESSAY, '#article-body'], ['/bits/dijkstra-programs-that-want-things/', '.bit-body']]) {
+    await open(page, path);
+    const quote = page.locator(`${scope} blockquote`).first();
+    await quote.waitFor({ state: 'attached' });
+    await quote.scrollIntoViewIfNeeded();
+    await page.waitForTimeout(900);
+    const box = await quote.boundingBox();
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2, { steps: 4 });
+    await page.waitForTimeout(400);
+    const buttons = await page.locator(`${scope} blockquote button`).count();
+    assert(buttons === 0, `${path}: a blockquote still has ${buttons} button(s)`);
+  }
 });
 
 cursorCheck('cursor-paints', async (page) => {

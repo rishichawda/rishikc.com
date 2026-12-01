@@ -605,7 +605,8 @@ function removeHighlightToolbar(): void {
 }
 
 function onHighlightSelectionChange(): void {
-  const articleBody = document.getElementById('article-body');
+  // The article body, or any reading content that opts in with data-share-scope (a bit's text).
+  const articleBody = document.querySelector<HTMLElement>('#article-body, [data-share-scope]');
   const selection = window.getSelection();
   if (!articleBody || !selection || selection.isCollapsed || !selection.toString().trim()) {
     removeHighlightToolbar();

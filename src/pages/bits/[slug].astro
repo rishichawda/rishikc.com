@@ -145,7 +145,7 @@ const pageSchemaEntities = [
                 )}
             </header>
 
-            <div class="bit-body">
+            <div class="bit-body" data-share-scope>
                 {bit.data.kind === 'link' && bit.data.link && (
                     <LinkPost url={bit.data.link.url} title={bit.data.link.title} author={bit.data.link.author} />
                 )}
