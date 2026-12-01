@@ -797,26 +797,6 @@ body {
   opacity: 1;
 }
 
-.mark-pill {
-  position: fixed;
-  top: calc(50% + 120px);
-  left: 50%;
-  transform: translateX(-50%);
-  margin: 0;
-  font-family: var(--font-ui);
-  font-size: var(--text-body);
-  font-weight: 500;
-  color: var(--color-text);
-  background: var(--color-surface);
-  border: 1px solid var(--color-border);
-  border-radius: 999px;
-  padding: 6px 20px;
-  box-shadow: var(--shadow-raised);
-  white-space: nowrap;
-  pointer-events: none;
-  z-index: 61;
-}
-
 @keyframes mark-ring {
   from { stroke-dashoffset: 75.4; }
   to { stroke-dashoffset: 0; }
@@ -835,21 +815,6 @@ body {
 @media (prefers-reduced-motion: reduce) {
   .nav-mark { transition: none; }
   .nav-mark.is-focus [data-mark-dot] { animation: none; }
-}
-
-/* Page flash, used by the logo self-timer */
-.ee-flash {
-  position: fixed;
-  inset: 0;
-  z-index: 99998;
-  background: #fff;
-  pointer-events: none;
-  animation: ee-flash 160ms ease-out forwards;
-}
-
-@keyframes ee-flash {
-  from { opacity: 1; }
-  to { opacity: 0; }
 }
 
 /* Typed "cheese": the words on a card, then the camera frame, shutter blades and flash */

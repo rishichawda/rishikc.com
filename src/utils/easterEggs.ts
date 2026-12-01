@@ -208,14 +208,13 @@ function showFilmRoll(box: HTMLElement): void {
  * Trigger: move the pointer (the lens dot follows it), hover the mark (it focuses),
  *          press and hold the mark (it grows and a ring fills, then 3-2-1 and a flash)
  * Effect: the dot tracks the cursor in orange; hover turns the mark orange and shakes the dot;
- *         the count runs in the lens at the centre of the screen with a "Smile" pill, then the page flashes
+ *         the count runs in the lens at the centre of the screen, then the cheese shutter plays
  * ───────────────────────────────────────────────── */
 const MARK_TRACK_RANGE = 5; // viewBox units the dot may leave the centre
 const MARK_TRACK_DISTANCE = 200; // pointer distance in px at which the dot is at full range
 const MARK_REST_MS = 3000; // no pointer movement for this long and the eye returns to rest
 const MARK_HOLD_MS = 600;
 const MARK_STEP_MS = 600;
-const MARK_FLASH_MS = 160;
 const MARK_DOT_R = 9;
 const MARK_DOT_R_TIMER = 11;
 
@@ -256,17 +255,6 @@ function renderMark(): void {
   if (focus || counting || !markState.tracking) dot.style.transform = '';
   digit.textContent = counting ? String(markState.n) : '';
   digit.classList.toggle('show', counting);
-
-  const pill = document.querySelector('.mark-pill');
-  if (counting && !pill) {
-    const el = document.createElement('p');
-    el.className = 'mark-pill';
-    el.setAttribute('role', 'status');
-    el.textContent = 'Smile';
-    document.body.appendChild(el);
-  } else if (!counting && pill) {
-    pill.remove();
-  }
 }
 
 function cancelMarkHold(): void {
@@ -275,16 +263,6 @@ function cancelMarkHold(): void {
     markState.phase = 'idle';
     renderMark();
   }
-}
-
-function flashPage(): void {
-  if (REDUCED_MOTION) return;
-  const flash = document.createElement('div');
-  flash.className = 'ee-flash';
-  flash.setAttribute('aria-hidden', 'true');
-  flash.style.animationDuration = `${MARK_FLASH_MS}ms`;
-  document.body.appendChild(flash);
-  setTimeout(() => flash.remove(), MARK_FLASH_MS + 40);
 }
 
 function startMarkCountdown(): void {
@@ -305,8 +283,7 @@ function startMarkCountdown(): void {
       clearInterval(markStepTimer);
       markState.phase = 'idle';
       renderMark();
-      flashPage();
-      setTimeout(() => { markSuppressClick = false; }, 400);
+      playShutter(() => undefined);
     } else {
       renderMark();
     }
@@ -380,13 +357,19 @@ function initLogoMark(): void {
     renderMark();
   });
   link.addEventListener('pointerdown', (e) => {
+    // A new press starts clean: the last hold may have been released outside the link, so no click came to clear this.
+    markSuppressClick = false;
     if (e.pointerType === 'touch' || e.button !== 0 || markState.phase !== 'idle') return;
     markState.phase = 'holding';
     renderMark();
     clearTimeout(markHoldTimer);
     markHoldTimer = window.setTimeout(startMarkCountdown, MARK_HOLD_MS);
   });
-  link.addEventListener('pointerup', cancelMarkHold);
+  link.addEventListener('pointerup', () => {
+    cancelMarkHold();
+    // The click that follows a completed hold, however late the button is released, must not navigate; it comes right after this.
+    if (markSuppressClick) setTimeout(() => { markSuppressClick = false; }, 0);
+  });
   link.addEventListener('pointercancel', cancelMarkHold);
   link.addEventListener('click', (e) => {
     if (markSuppressClick) {
@@ -745,24 +728,32 @@ function triggerCheese(): void {
 
   setTimeout(() => {
     say.remove();
-    if (REDUCED_MOTION) {
+    playShutter(() => {
       cheeseBusy = false;
-      return;
-    }
-    const stage = document.createElement('div');
-    stage.className = 'cheese-stage';
-    stage.setAttribute('aria-hidden', 'true');
-    for (const name of ['corner', 'corner', 'corner', 'corner', 'blade', 'blade', 'flash']) {
-      const part = document.createElement('span');
-      part.className = name;
-      stage.appendChild(part);
-    }
-    document.body.appendChild(stage);
-    setTimeout(() => {
-      stage.remove();
-      cheeseBusy = false;
-    }, CHEESE_STAGE_MS);
+    });
   }, CHEESE_SAY_MS);
+}
+
+// The camera frame, shutter blades and white flash, shared by the cheese egg and the logo self-timer.
+// Under reduced motion there is nothing to play and the next step follows at once.
+function playShutter(onDone: () => void): void {
+  if (REDUCED_MOTION) {
+    onDone();
+    return;
+  }
+  const stage = document.createElement('div');
+  stage.className = 'cheese-stage';
+  stage.setAttribute('aria-hidden', 'true');
+  for (const name of ['corner', 'corner', 'corner', 'corner', 'blade', 'blade', 'flash']) {
+    const part = document.createElement('span');
+    part.className = name;
+    stage.appendChild(part);
+  }
+  document.body.appendChild(stage);
+  setTimeout(() => {
+    stage.remove();
+    onDone();
+  }, CHEESE_STAGE_MS);
 }
 
 let cheeseBound = false;
