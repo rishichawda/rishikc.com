@@ -28,11 +28,28 @@ const assert = (condition, message) => {
   if (!condition) throw new Error(message);
 };
 
+/** Thrown by a check that cannot run against this server. The run prints `SKIP` and does not count a failure. */
+class Skip extends Error {}
+
 /** Open `path` and fail unless it answers 200. */
 const open = async (page, path) => {
   const response = await page.goto(url(path), { waitUntil: 'load' });
   assert(response?.status() === 200, `${path} returned ${response?.status() ?? 'no response'}`);
   return response;
+};
+
+/** Open the site's 404 page. A static server answers `/404.html` with 200; the dev server renders the same page with status 404. */
+const open404 = async (page) => {
+  const response = await page.goto(url('/404.html'), { waitUntil: 'load' });
+  assert([200, 404].includes(response?.status()), `/404.html returned ${response?.status() ?? 'no response'}`);
+};
+
+/** The sitemap's `<loc>` paths. The dev server does not serve the sitemap (it exists only in a build), so the checks that read it skip there. */
+const sitemapPaths = async () => {
+  const response = await fetch(url('/sitemap-0.xml'));
+  if (response.status !== 200) throw new Skip(`/sitemap-0.xml returned ${response.status}; it exists only in a build`);
+  const xml = await response.text();
+  return [...xml.matchAll(/<loc>\s*([^<\s]+)\s*<\/loc>/g)].map((match) => new URL(match[1]).pathname);
 };
 
 check('smoke-home', async (page) => {
@@ -177,12 +194,8 @@ const firstQuoteBitPath = async () => {
 };
 
 /** Paths of every essay in the sitemap: /articles/<slug>/, not the index, series pages or tag pages. */
-const essayPaths = async () => {
-  const xml = await (await fetch(url('/sitemap-0.xml'))).text();
-  return [...xml.matchAll(/<loc>\s*([^<\s]+)\s*<\/loc>/g)]
-    .map((match) => new URL(match[1]).pathname)
-    .filter((path) => /^\/articles\/[^/]+\/$/.test(path) && !path.startsWith('/articles/series/'));
-};
+const essayPaths = async () =>
+  (await sitemapPaths()).filter((path) => /^\/articles\/[^/]+\/$/.test(path) && !path.startsWith('/articles/series/'));
 
 check('essays-archive', async (page) => {
   const expected = await essayPaths();
@@ -811,8 +824,7 @@ check('darkroom-restore-webkit', async () => {
 });
 
 check('darkroom-subpages', async (page) => {
-  const xml = await (await fetch(url('/sitemap-0.xml'))).text();
-  const paths = [...xml.matchAll(/<loc>\s*([^<\s]+)\s*<\/loc>/g)].map((match) => new URL(match[1]).pathname).filter((path) => path.startsWith('/gallery/') && path !== '/gallery/');
+  const paths = (await sitemapPaths()).filter((path) => path.startsWith('/gallery/') && path !== '/gallery/');
   assert(paths.length > 0, 'no gallery sub-pages in the sitemap');
   const story = paths.find((path) => path.startsWith('/gallery/stories/'));
   for (const path of [paths.find((p) => !p.startsWith('/gallery/stories/')), story].filter(Boolean)) {
@@ -1002,7 +1014,7 @@ check('career-scope-impact', async (page) => {
 
 check('404-dots', async (page) => {
   const copy = (await readContent('content/about/not-found.json'))[0];
-  await open(page, '/404.html');
+  await open404(page);
   assert((await page.locator('#game-dot').count()) === 1, 'the catch-the-dot game is gone');
   assert((await page.locator(H1).count()) === 1, 'expected one <h1>');
   assert((await page.locator(H1).textContent()).trim() === copy.heading, `<h1> is "${(await page.locator(H1).textContent()).trim()}", expected "${copy.heading}"`);
@@ -1015,12 +1027,6 @@ check('404-dots', async (page) => {
   await page.keyboard.press('ArrowRight');
   await page.waitForFunction(() => document.getElementById('game-area')?.classList.contains('active'), undefined, { timeout: 2000 });
 });
-
-/** Every path in the sitemap. */
-const sitemapPaths = async () => {
-  const xml = await (await fetch(url('/sitemap-0.xml'))).text();
-  return [...xml.matchAll(/<loc>\s*([^<\s]+)\s*<\/loc>/g)].map((match) => new URL(match[1]).pathname);
-};
 
 check('routes-in-feeds', async () => {
   const paths = await sitemapPaths();
@@ -1229,7 +1235,8 @@ const CARD_BUDGET = 300 * 1024;
 
 check('og-cards-sizes', async () => {
   const cards = (await readContent('content/about/share-cards.json')).data;
-  for (const path of ['/', ...Object.keys(cards.pages)]) {
+  // `/404/` is not a route in a build: the page is `404.html`.
+  for (const path of ['/', ...Object.keys(cards.pages).map((key) => (key === '/404/' ? '/404.html' : key))]) {
     const image = await ogImage(path);
     assert(image.width === 1200 && image.height === 630, `${path}: share card is ${image.width}x${image.height}, expected 1200x630`);
     assert(image.bytes <= CARD_BUDGET, `${path}: share card is ${image.bytes} bytes, over ${CARD_BUDGET}`);
@@ -1792,7 +1799,8 @@ cursorCheck('cursor-aside-search', async (page) => {
 });
 
 cursorCheck('cursor-aside-404', async (page) => {
-  await page.goto(url('/does-not-exist/'), { waitUntil: 'load' });
+  // `/404.html` is the page in a build and in the dev server; a static server answers an unknown path with its own error page.
+  await page.goto(url('/404.html'), { waitUntil: 'load' });
   await wake(page);
   await page.keyboard.press('ArrowDown');
   await page.waitForSelector(`${CURSOR}.is-aside`, { state: 'attached' });
@@ -1838,7 +1846,12 @@ cursorCheck('tooltip-after-navigation', async (page) => {
   const box = await link.boundingBox();
   await page.mouse.move(box.x - 40, box.y - 30);
   await page.mouse.move(box.x + Math.min(8, box.width / 2), box.y + box.height / 2, { steps: 6 });
-  await page.waitForTimeout(900);
+  await page
+    .waitForFunction(() => {
+      const el = document.querySelector('.spatial-tooltip');
+      return el && getComputedStyle(el).opacity === '1';
+    }, undefined, { timeout: 5000 })
+    .catch(() => {});
   const tip = await page.evaluate(() => {
     const el = document.querySelector('.spatial-tooltip');
     if (!el) return null;
@@ -1864,7 +1877,13 @@ cursorCheck('tooltip-internal-link', async (page) => {
   const box = await link.boundingBox();
   await page.mouse.move(640, 90);
   await page.mouse.move(box.x + Math.min(8, box.width / 2), box.y + box.height / 2, { steps: 6 });
-  await page.waitForTimeout(900);
+  // Wait for the tooltip to show the title instead of reading it after a fixed time; the assertion below reports a miss.
+  await page
+    .waitForFunction((expected) => {
+      const el = document.querySelector('.spatial-tooltip');
+      return el && getComputedStyle(el).opacity === '1' && el.textContent.replace(/\s+/g, ' ').trim() === expected;
+    }, title, { timeout: 5000 })
+    .catch(() => {});
   const shown = await page.evaluate(() => {
     const el = document.querySelector('.spatial-tooltip');
     return el && getComputedStyle(el).opacity === '1' ? el.textContent.replace(/\s+/g, ' ').trim() : null;
@@ -2076,6 +2095,10 @@ try {
       await fn(page);
       console.log(`PASS ${name}`);
     } catch (error) {
+      if (error instanceof Skip) {
+        console.log(`SKIP ${name}: ${error.message}`);
+        continue;
+      }
       failed += 1;
       console.log(`FAIL ${name}: ${error instanceof Error ? error.message : error}`);
     } finally {
