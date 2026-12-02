@@ -45,3 +45,6 @@ design/
 !.yarn/releases
 !.yarn/sdks
 !.yarn/versions
+
+# labelled search queries for pages that are local drafts, read by .github/scripts/search-audit.mjs when present
+.github/scripts/*.local.json

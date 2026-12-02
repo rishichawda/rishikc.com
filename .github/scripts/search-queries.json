@@ -11,15 +11,6 @@
   },
   {
    "group": "title",
-   "query": "service worker",
-   "relevant": [
-    "/articles/service-worker-caching-strategies-offline-patterns/",
-    "/bits/dont-version-the-service-worker-url/"
-   ],
-   "legacyPass": true
-  },
-  {
-   "group": "title",
    "query": "web forms",
    "relevant": [
     "/articles/accessible-web-forms/",
@@ -139,71 +130,6 @@
    "legacyPass": true
   },
   {
-   "group": "title",
-   "query": "mcp",
-   "relevant": [
-    "/articles/do-you-need-an-mcp-server-or-just-an-api/",
-    "/bits/mcp-server-is-just-an-api-with-better-manners/"
-   ],
-   "legacyPass": true
-  },
-  {
-   "group": "title",
-   "query": "dbscan",
-   "relevant": [
-    "/bits/photo-organiser-auto-cluster-dbscan/"
-   ],
-   "legacyPass": true
-  },
-  {
-   "group": "title",
-   "query": "isbn",
-   "relevant": [
-    "/patterns/what-an-isbn-check-digit-catches-and-the-swaps-it-misses/"
-   ],
-   "legacyPass": true
-  },
-  {
-   "group": "title",
-   "query": "birthday problem",
-   "relevant": [
-    "/patterns/collisions-arrive-long-before-the-boxes-are-full/"
-   ],
-   "legacyPass": true
-  },
-  {
-   "group": "title",
-   "query": "pigeonhole",
-   "relevant": [
-    "/patterns/more-things-than-boxes-means-a-shared-box/"
-   ],
-   "legacyPass": true
-  },
-  {
-   "group": "title",
-   "query": "time zones",
-   "relevant": [
-    "/patterns/the-railways-switched-clocks-and-some-towns-kept-theirs/"
-   ],
-   "legacyPass": true
-  },
-  {
-   "group": "title",
-   "query": "empty state",
-   "relevant": [
-    "/patterns/an-empty-state-says-what-will-arrive/"
-   ],
-   "legacyPass": true
-  },
-  {
-   "group": "title",
-   "query": "littles law",
-   "relevant": [
-    "/patterns/average-wait-is-queue-length-over-arrival-rate/"
-   ],
-   "legacyPass": true
-  },
-  {
    "group": "concept",
    "query": "accessibility testing",
    "relevant": [
@@ -215,102 +141,11 @@
   },
   {
    "group": "concept",
-   "query": "offline",
-   "relevant": [
-    "/articles/advanced-pwa-features-offline-push-background-sync/",
-    "/articles/service-worker-caching-strategies-offline-patterns/",
-    "/bits/dont-version-the-service-worker-url/"
-   ],
-   "legacyPass": true
-  },
-  {
-   "group": "concept",
-   "query": "security",
-   "relevant": [
-    "/articles/do-you-need-an-mcp-server-or-just-an-api/",
-    "/articles/encrypt-persisted-data-react-native-mobile-application/",
-    "/bits/devsecops-delivery-discipline-not-tool-stack/",
-    "/bits/ncsc-vulnerability-patch-wave/",
-    "/bits/permission-checks-ai-code-lies-best/",
-    "/bits/pin-github-actions-to-commit-sha/",
-    "/patterns/the-check-that-ties-caller-to-object/"
-   ],
-   "legacyPass": true
-  },
-  {
-   "group": "concept",
-   "query": "supply chain",
-   "relevant": [
-    "/bits/pin-github-actions-to-commit-sha/",
-    "/patterns/pin-the-name-that-cannot-move/"
-   ],
-   "legacyPass": true
-  },
-  {
-   "group": "concept",
    "query": "react native",
    "relevant": [
     "/articles/encrypt-persisted-data-react-native-mobile-application/",
     "/articles/native-app-emulator-android-mac-linux-ios-install-command-line/",
     "/articles/shrink-react-native-application-build-size-android/"
-   ],
-   "legacyPass": true
-  },
-  {
-   "group": "concept",
-   "query": "photography",
-   "relevant": [
-    "/articles/camera-care-dry-cabinets-cleaning-maintenance/",
-    "/articles/lessons-from-photography-composition-light-creativity-tech/",
-    "/bits/composition-in-code-and-photography/",
-    "/bits/photo-organiser-auto-cluster-dbscan/",
-    "/patterns/a-backdrop-can-change-in-24-seconds/",
-    "/patterns/four-birds-one-shutter-speed/",
-    "/gallery/bird-photography/",
-    "/gallery/landscape-photography/",
-    "/gallery/monochrome/",
-    "/gallery/portraits/",
-    "/gallery/street-photography/"
-   ],
-   "legacyPass": true
-  },
-  {
-   "group": "concept",
-   "query": "technical debt",
-   "relevant": [
-    "/bits/hidden-technical-debt-most-of-the-system-is-not-the-model/",
-    "/bits/ncsc-vulnerability-patch-wave/"
-   ],
-   "legacyPass": true
-  },
-  {
-   "group": "concept",
-   "query": "testing strategy",
-   "relevant": [
-    "/bits/testing-strategy-risk-map-not-checklist/",
-    "/bits/high-leverage-tests/",
-    "/articles/testing-confidence-allocation-problem/",
-    "/patterns/rank-the-failures-then-spend-in-that-order/"
-   ],
-   "legacyPass": true
-  },
-  {
-   "group": "concept",
-   "query": "access control",
-   "relevant": [
-    "/bits/permission-checks-ai-code-lies-best/",
-    "/patterns/the-check-that-ties-caller-to-object/"
-   ],
-   "legacyPass": true
-  },
-  {
-   "group": "concept",
-   "query": "pwa",
-   "relevant": [
-    "/articles/advanced-pwa-features-offline-push-background-sync/",
-    "/articles/automate-lighthouse-audits-progressive-web-app/",
-    "/articles/service-worker-caching-strategies-offline-patterns/",
-    "/bits/dont-version-the-service-worker-url/"
    ],
    "legacyPass": true
   },
@@ -329,25 +164,6 @@
   },
   {
    "group": "concept",
-   "query": "authorization",
-   "relevant": [
-    "/bits/permission-checks-ai-code-lies-best/",
-    "/patterns/the-check-that-ties-caller-to-object/"
-   ],
-   "legacyPass": true
-  },
-  {
-   "group": "concept",
-   "query": "birds",
-   "relevant": [
-    "/gallery/bird-photography/",
-    "/patterns/four-birds-one-shutter-speed/",
-    "/patterns/a-backdrop-can-change-in-24-seconds/"
-   ],
-   "legacyPass": true
-  },
-  {
-   "group": "concept",
    "query": "street",
    "relevant": [
     "/gallery/street-photography/",
@@ -360,16 +176,6 @@
    "query": "black and white",
    "relevant": [
     "/gallery/monochrome/"
-   ],
-   "legacyPass": true
-  },
-  {
-   "group": "concept",
-   "query": "github actions",
-   "relevant": [
-    "/articles/github-actions-frontend-automation-webhooks/",
-    "/bits/github-sha-on-pull-request-target/",
-    "/bits/pin-github-actions-to-commit-sha/"
    ],
    "legacyPass": true
   },
@@ -393,25 +199,6 @@
   },
   {
    "group": "concept",
-   "query": "python",
-   "relevant": [
-    "/bits/notes-repo-pinned-python-packages/",
-    "/bits/photo-organiser-auto-cluster-dbscan/"
-   ],
-   "legacyPass": true
-  },
-  {
-   "group": "concept",
-   "query": "chef",
-   "relevant": [
-    "/bits/compliance-quiet-setting-still-printed-the-report/",
-    "/bits/github-sha-on-pull-request-target/",
-    "/bits/ruby-3-4-warns-on-string-literal-mutation/"
-   ],
-   "legacyPass": true
-  },
-  {
-   "group": "concept",
    "query": "mindfulness",
    "relevant": [
     "/articles/trains-and-buddhist-principle-of-impermanence/"
@@ -424,19 +211,6 @@
    "relevant": [
     "/bits/excellence-is-a-habit/",
     "book:Atomic Habits"
-   ],
-   "legacyPass": true
-  },
-  {
-   "group": "short",
-   "query": "ci",
-   "relevant": [
-    "/articles/accessibility-testing-ci-integration/",
-    "/articles/automated-performance-testing-lighthouse-ci-github-actions-rum/",
-    "/articles/testing-confidence-allocation-problem/",
-    "/bits/github-sha-on-pull-request-target/",
-    "/bits/pin-github-actions-to-commit-sha/",
-    "/patterns/pin-the-name-that-cannot-move/"
    ],
    "legacyPass": true
   },
@@ -516,33 +290,9 @@
   },
   {
    "group": "short",
-   "query": "ai",
-   "relevant": [
-    "/articles/do-you-need-an-mcp-server-or-just-an-api/",
-    "/articles/nobody-trained-me-manage-five-ai-agents/",
-    "/articles/will-artificial-intelligence-replace-web-developers/",
-    "/bits/evaluation-beats-prompt-cleverness/",
-    "/bits/mcp-server-is-just-an-api-with-better-manners/",
-    "/bits/permission-checks-ai-code-lies-best/",
-    "/bits/ncsc-vulnerability-patch-wave/",
-    "/bits/dijkstra-programs-that-want-things/"
-   ],
-   "legacyPass": true
-  },
-  {
-   "group": "short",
    "query": "npm",
    "relevant": [
     "/bits/npm-warn-old-lockfile/"
-   ],
-   "legacyPass": true
-  },
-  {
-   "group": "short",
-   "query": "ruby",
-   "relevant": [
-    "/bits/compliance-quiet-setting-still-printed-the-report/",
-    "/bits/ruby-3-4-warns-on-string-literal-mutation/"
    ],
    "legacyPass": true
   },
@@ -574,15 +324,6 @@
     "/articles/typescript-strict-mode-best-practices/",
     "/articles/typescript-type-guards-narrowing/",
     "/articles/typescript-utility-types-advanced-patterns/"
-   ],
-   "legacyPass": false
-  },
-  {
-   "group": "typo",
-   "query": "sercice worker",
-   "relevant": [
-    "/articles/service-worker-caching-strategies-offline-patterns/",
-    "/bits/dont-version-the-service-worker-url/"
    ],
    "legacyPass": false
   },
@@ -625,61 +366,6 @@
    "legacyPass": false
   },
   {
-   "group": "typo",
-   "query": "photograhy",
-   "relevant": [
-    "/articles/camera-care-dry-cabinets-cleaning-maintenance/",
-    "/articles/lessons-from-photography-composition-light-creativity-tech/",
-    "/bits/composition-in-code-and-photography/",
-    "/bits/photo-organiser-auto-cluster-dbscan/",
-    "/patterns/a-backdrop-can-change-in-24-seconds/",
-    "/patterns/four-birds-one-shutter-speed/",
-    "/gallery/bird-photography/",
-    "/gallery/landscape-photography/",
-    "/gallery/monochrome/",
-    "/gallery/portraits/",
-    "/gallery/street-photography/"
-   ],
-   "legacyPass": false
-  },
-  {
-   "group": "typo",
-   "query": "securty",
-   "relevant": [
-    "/articles/do-you-need-an-mcp-server-or-just-an-api/",
-    "/articles/encrypt-persisted-data-react-native-mobile-application/",
-    "/bits/devsecops-delivery-discipline-not-tool-stack/",
-    "/bits/ncsc-vulnerability-patch-wave/",
-    "/bits/permission-checks-ai-code-lies-best/",
-    "/bits/pin-github-actions-to-commit-sha/",
-    "/patterns/the-check-that-ties-caller-to-object/"
-   ],
-   "legacyPass": false
-  },
-  {
-   "group": "typo",
-   "query": "authorisation",
-   "relevant": [
-    "/bits/permission-checks-ai-code-lies-best/",
-    "/patterns/the-check-that-ties-caller-to-object/"
-   ],
-   "legacyPass": false
-  },
-  {
-   "group": "stem",
-   "query": "tests",
-   "relevant": [
-    "/articles/accessibility-testing-ci-integration/",
-    "/articles/automate-lighthouse-audits-progressive-web-app/",
-    "/articles/automated-performance-testing-lighthouse-ci-github-actions-rum/",
-    "/articles/testing-confidence-allocation-problem/",
-    "/bits/high-leverage-tests/",
-    "/bits/testing-strategy-risk-map-not-checklist/",
-    "/patterns/rank-the-failures-then-spend-in-that-order/"
-   ],
-   "legacyPass": true
-  },
-  {
    "group": "stem",
    "query": "optimising",
    "relevant": [
@@ -695,74 +381,12 @@
   },
   {
    "group": "stem",
-   "query": "caching",
-   "relevant": [
-    "/articles/service-worker-caching-strategies-offline-patterns/",
-    "/bits/dont-version-the-service-worker-url/"
-   ],
-   "legacyPass": true
-  },
-  {
-   "group": "stem",
-   "query": "cached",
-   "relevant": [
-    "/articles/service-worker-caching-strategies-offline-patterns/",
-    "/bits/dont-version-the-service-worker-url/"
-   ],
-   "legacyPass": true
-  },
-  {
-   "group": "stem",
    "query": "forms",
    "relevant": [
     "/articles/accessible-web-forms/",
     "/articles/stopped-bot-emails-with-a-multi-step-contact-form/"
    ],
    "legacyPass": true
-  },
-  {
-   "group": "stem",
-   "query": "collisions",
-   "relevant": [
-    "/patterns/collisions-arrive-long-before-the-boxes-are-full/",
-    "/patterns/more-things-than-boxes-means-a-shared-box/"
-   ],
-   "legacyPass": true
-  },
-  {
-   "group": "stem",
-   "query": "queues",
-   "relevant": [
-    "/patterns/average-wait-is-queue-length-over-arrival-rate/"
-   ],
-   "legacyPass": true
-  },
-  {
-   "group": "stem",
-   "query": "photographs",
-   "relevant": [
-    "/articles/camera-care-dry-cabinets-cleaning-maintenance/",
-    "/articles/lessons-from-photography-composition-light-creativity-tech/",
-    "/bits/composition-in-code-and-photography/",
-    "/bits/photo-organiser-auto-cluster-dbscan/",
-    "/patterns/a-backdrop-can-change-in-24-seconds/",
-    "/patterns/four-birds-one-shutter-speed/",
-    "/gallery/bird-photography/",
-    "/gallery/landscape-photography/",
-    "/gallery/monochrome/",
-    "/gallery/portraits/",
-    "/gallery/street-photography/"
-   ],
-   "legacyPass": false
-  },
-  {
-   "group": "stem",
-   "query": "pins",
-   "relevant": [
-    "/bits/pin-github-actions-to-commit-sha/",
-    "/patterns/pin-the-name-that-cannot-move/"
-   ],
-   "legacyPass": false
   },
   {
    "group": "phrase",
@@ -785,15 +409,6 @@
    "query": "stop spam in contact form",
    "relevant": [
     "/articles/stopped-bot-emails-with-a-multi-step-contact-form/"
-   ],
-   "legacyPass": true
-  },
-  {
-   "group": "phrase",
-   "query": "pin github actions",
-   "relevant": [
-    "/bits/pin-github-actions-to-commit-sha/",
-    "/patterns/pin-the-name-that-cannot-move/"
    ],
    "legacyPass": true
   },
@@ -836,15 +451,6 @@
    "query": "performance testing in ci",
    "relevant": [
     "/articles/automated-performance-testing-lighthouse-ci-github-actions-rum/"
-   ],
-   "legacyPass": true
-  },
-  {
-   "group": "phrase",
-   "query": "should i build an mcp server",
-   "relevant": [
-    "/articles/do-you-need-an-mcp-server-or-just-an-api/",
-    "/bits/mcp-server-is-just-an-api-with-better-manners/"
    ],
    "legacyPass": true
   },
@@ -962,41 +568,9 @@
   },
   {
    "group": "punct",
-   "query": "pull_request_target",
-   "relevant": [
-    "/bits/github-sha-on-pull-request-target/"
-   ],
-   "legacyPass": true
-  },
-  {
-   "group": "punct",
-   "query": "remark-notes-plugin",
-   "relevant": [
-    "/bits/remark-notes-plugin-blockquotes/"
-   ],
-   "legacyPass": true
-  },
-  {
-   "group": "punct",
    "query": "axe-core",
    "relevant": [
     "/articles/accessibility-testing-ci-integration/"
-   ],
-   "legacyPass": true
-  },
-  {
-   "group": "punct",
-   "query": "mixlib-shellout",
-   "relevant": [
-    "/bits/ruby-3-4-warns-on-string-literal-mutation/"
-   ],
-   "legacyPass": true
-  },
-  {
-   "group": "punct",
-   "query": "github_sha",
-   "relevant": [
-    "/bits/github-sha-on-pull-request-target/"
    ],
    "legacyPass": true
   },
@@ -1074,14 +648,6 @@
    "query": "dependable",
    "relevant": [
     "/articles/automate-lighthouse-audits-progressive-web-app/"
-   ],
-   "legacyPass": false
-  },
-  {
-   "group": "body",
-   "query": "licensed",
-   "relevant": [
-    "/articles/camera-care-dry-cabinets-cleaning-maintenance/"
    ],
    "legacyPass": false
   },

@@ -16,9 +16,20 @@ const BUDGET_GZIP = 125_400;
 // Share of labelled queries whose best item is in the top three.
 const MIN_SUCCESS_AT_3 = 0.95;
 
-const queries = JSON.parse(await readFile(fileURLToPath(new URL('./search-queries.json', import.meta.url)), 'utf8')).queries;
+const readQueries = async (name) => JSON.parse(await readFile(fileURLToPath(new URL(name, import.meta.url)), 'utf8')).queries;
 const raw = await readFile(join(dist, 'api/search-engine.json'));
 const { items, index, stopWords } = JSON.parse(raw.toString('utf8'));
+const indexed = new Set(items.map((item) => item.id));
+// search-queries.json holds only queries about published pages, so a label missing from the build is a real failure.
+// search-queries.local.json (gitignored) holds queries about local drafts: the audit keeps the labels the build has
+// and skips a query whose pages the build lacks, so one build or one machine can differ from another.
+const local = await readQueries('./search-queries.local.json').catch((error) => {
+  if (error.code === 'ENOENT') return [];
+  throw error;
+});
+const resolved = local.map((entry) => ({ ...entry, relevant: entry.relevant.filter((id) => indexed.has(id)) }));
+const queries = [...(await readQueries('./search-queries.json')), ...resolved.filter((entry) => entry.relevant.length > 0 || entry.group === 'negative')];
+const skipped = resolved.length - resolved.filter((entry) => entry.relevant.length > 0 || entry.group === 'negative').length;
 const engine = loadIndex(index, stopWords);
 const ids = (query) => search(engine, items, query).map((hit) => hit.item.id);
 
@@ -34,6 +45,8 @@ for (const { group, query, relevant, legacyPass } of queries) {
     if (found.length > 0) failures.push(`negative query "${query}" returned ${found.length} result(s), first ${found[0]}`);
     continue;
   }
+  const absent = relevant.filter((id) => !indexed.has(id));
+  if (absent.length === relevant.length) failures.push(`"${query}" [${group}]: none of its labelled pages is in the build (${absent.join(', ')})`);
   labelled += 1;
   const rank = found.findIndex((id) => relevant.includes(id));
   if (rank === 0) atOne += 1;
@@ -53,6 +66,7 @@ if (gzipBytes > BUDGET_GZIP) failures.push(`search-engine.json is ${gzipBytes} b
 console.log('Search audit metrics');
 console.log(`  Items indexed: ${items.length}`);
 console.log(`  Labelled queries / negative queries: ${labelled} / ${queries.length - labelled}`);
+if (local.length > 0) console.log(`  Local draft queries: ${local.length - skipped} used, ${skipped} skipped (pages not in this build)`);
 console.log(`  Right answer first / in the top 3: ${((atOne / labelled) * 100).toFixed(1)}% / ${(successAt3 * 100).toFixed(1)}%`);
 console.log(`  Mean reciprocal rank (top 10): ${(reciprocal / labelled).toFixed(2)}`);
 console.log(`  search-engine.json: ${raw.length} bytes, ${gzipBytes} gzipped (budget ${BUDGET_GZIP})`);
