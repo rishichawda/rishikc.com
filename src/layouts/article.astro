@@ -290,97 +290,29 @@ const isoDate = content.date ? new Date(content.date).toISOString() : "";
 </style>
 
 <script>
-	// Blockquote line-by-line reveal + hover share
+	// Blockquote line-by-line reveal
 	import gsap from 'gsap';
 
 	document.addEventListener('astro:page-load', () => {
 		const body = document.getElementById('article-body');
-		if (!body) return;
+		if (!body || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
 
-		const blockquotes = body.querySelectorAll('blockquote');
-		const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-
-		blockquotes.forEach((bq) => {
+		body.querySelectorAll('blockquote').forEach((bq) => {
 			const children = Array.from(bq.children);
-
-			// Scroll reveal (skip if reduce-motion)
-			if (!reduceMotion && children.length) {
-				gsap.set(children, { opacity: 0, y: 10 });
-
-				const revealBlockquote = () => {
-					gsap.to(children, {
-						opacity: 1,
-						y: 0,
-						stagger: 0.03,
-						duration: 0.4,
-						ease: 'power2.out',
-						delay: 0.1,
-					});
-				};
-
-				const observer = new IntersectionObserver((entries) => {
-					entries.forEach((entry) => {
-						if (entry.isIntersecting) {
-							revealBlockquote();
-							observer.unobserve(entry.target);
-						}
-					});
-				}, { threshold: 0.1 });
-
-				observer.observe(bq);
-			}
-
-			// Hover share button
-			(bq as HTMLElement).style.position = 'relative';
-			const shareBtn = document.createElement('button');
-			shareBtn.className = 'bq-share-btn';
-			shareBtn.setAttribute('aria-label', 'Copy quote');
-			shareBtn.innerHTML = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12v8a2 2 0 002 2h12a2 2 0 002-2v-8"/><polyline points="16 6 12 2 8 6"/><line x1="12" y1="2" x2="12" y2="15"/></svg>';
-			bq.appendChild(shareBtn);
-
-			shareBtn.addEventListener('click', () => {
-				const quoteText = (bq as HTMLElement).innerText.replace(shareBtn.innerText, '').trim();
-				const url = window.location.href;
-				const copyText = `"${quoteText}"\n\n— ${url}`;
-				navigator.clipboard.writeText(copyText).then(() => {
-					shareBtn.classList.add('copied');
-					setTimeout(() => shareBtn.classList.remove('copied'), 1500);
+			if (!children.length) return;
+			gsap.set(children, { opacity: 0, y: 10 });
+			const observer = new IntersectionObserver((entries) => {
+				entries.forEach((entry) => {
+					if (!entry.isIntersecting) return;
+					gsap.to(children, { opacity: 1, y: 0, stagger: 0.03, duration: 0.4, ease: 'power2.out', delay: 0.1 });
+					observer.unobserve(entry.target);
 				});
-			});
+			}, { threshold: 0.1 });
+			observer.observe(bq);
 		});
 	});
 </script>
 
-<style is:global>
-	.bq-share-btn {
-		position: absolute;
-		top: 8px;
-		right: 8px;
-		width: 28px;
-		height: 28px;
-		display: flex;
-		align-items: center;
-		justify-content: center;
-		background: var(--color-surface);
-		border: 1px solid var(--color-border);
-		border-radius: 6px;
-		color: var(--color-text-muted);
-		cursor: pointer;
-		opacity: 0;
-		transition: opacity 200ms, color 200ms, background 200ms;
-	}
-	blockquote:hover .bq-share-btn {
-		opacity: 1;
-	}
-	.bq-share-btn:hover {
-		color: var(--color-brand);
-		background: var(--color-brand-lighter);
-	}
-	.bq-share-btn.copied {
-		color: #059669;
-		opacity: 1;
-	}
-</style>
 
 <script>
 	// Reading position memory

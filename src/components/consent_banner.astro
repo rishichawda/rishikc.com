@@ -15,7 +15,7 @@ const copy = (await getEntry("consent", "banner"))?.data;
 {
   measurementId && copy && (
     <div data-analytics data-ga-id={measurementId} data-status-granted={copy.statusGranted} data-status-denied={copy.statusDenied} data-status-unset={copy.statusUnset}>
-      <section class="consent" data-consent-banner aria-label={copy.regionLabel} hidden>
+      <section class="consent" data-consent-banner data-cursor-baseline aria-label={copy.regionLabel} hidden>
         <p class="consent-text">
           <span class="consent-title">{copy.title}</span> {copy.body}
           <a class="consent-link" href={copy.privacyHref}>{copy.privacyLabel}</a>

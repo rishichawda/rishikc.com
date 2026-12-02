@@ -284,6 +284,8 @@ const allowed = (agent, path) => {
 const PREVIEW_PATH = '/previews/';
 const previewBots = ['googlebot', 'bingbot', 'twitterbot', 'linkedinbot', 'slackbot', 'discordbot', 'facebookexternalhit'];
 const robotAgents = [...new Set([...groups.flatMap((g) => g.agents), ...previewBots])];
+// Model-training crawlers are kept off the whole site on purpose; every other named agent must still reach the text pages.
+const trainingAgents = JSON.parse(await readFile(join(repoRoot, 'content/about/structured-data.json'), 'utf8')).data.robots.trainingCrawlers.map((n) => n.toLowerCase());
 const isNamed = (agent) => agent !== '*' && groups.some((g) => g.agents.includes(agent.toLowerCase()) && !g.agents.includes('*'));
 const heroPaths = new Set();
 for (const page of pages) {
@@ -297,10 +299,17 @@ for (const agent of robotAgents) {
   // The crops under /previews/ exist for link previews: named crawlers are kept out, the rest may fetch them.
   if (isNamed(agent) && allowed(agent, `${PREVIEW_PATH}x.jpg`)) fail('robots.txt', `${agent} may fetch ${PREVIEW_PATH}`);
   if (!isNamed(agent) && !allowed(agent, `${PREVIEW_PATH}x.jpg`)) fail('robots.txt', `${agent} is blocked from ${PREVIEW_PATH}`);
+  if (trainingAgents.includes(agent.toLowerCase())) {
+    if (allowed(agent, '/') || allowed(agent, '/articles/')) fail('robots.txt', `training crawler ${agent} may fetch text pages`);
+    continue;
+  }
   for (const path of ['/', '/articles/', '/favicon.ico', ...heroPaths]) {
     if (isNamed(agent) && path.startsWith(PREVIEW_PATH)) continue;
     if (!allowed(agent, path)) fail('robots.txt', `${agent} is blocked from ${path}`);
   }
+}
+for (const agent of trainingAgents) {
+  if (!groups.some((g) => g.agents.includes(agent))) fail('robots.txt', `training crawler ${agent} has no group of its own`);
 }
 for (const agent of ['gptbot', 'claudebot', 'ccbot', 'googlebot-image', 'google-extended', 'bytespider', 'cohere-ai', 'diffbot']) {
   if (!isNamed(agent)) fail('robots.txt', `${agent} has no group of its own`);

@@ -5,6 +5,7 @@ import ThemeToggle from "./common/theme_toggle.astro";
 import RoomsNav from "./shell/rooms_nav.astro";
 import FindControl from "./shell/find_control.astro";
 import { AUTHOR_NAME } from "../utils/jsonLd";
+import { NAME_PARTS } from "../utils/topics";
 
 interface Props {
   activeRoute?: string;
@@ -17,7 +18,14 @@ const rooms = (await getCollection("rooms")).map((room) => room.data).sort((a, b
 <header class="site-header" data-header role="banner">
   <nav class="nav-container" aria-label="Primary navigation">
     <a href="/" class="nav-name" aria-label={`${AUTHOR_NAME} - Go to homepage`} transition:name="site-logo">
-      {AUTHOR_NAME}
+      <svg class="nav-mark" viewBox="5 8 54 48" aria-hidden="true" focusable="false">
+        <rect data-mark-plate x="1" y="3" width="62" height="58" rx="10"></rect>
+        <path data-mark-brackets d="M20 14H11v36h9M44 14h9v36h-9" fill="none" stroke="currentColor" stroke-width="6"></path>
+        <circle data-mark-dot cx="32" cy="32" r="9" fill="currentColor"></circle>
+        <circle data-mark-ring cx="32" cy="32" r="12" fill="none" stroke-width="1.5" transform="rotate(-90 32 32)"></circle>
+        <text data-mark-digit x="32" y="37" text-anchor="middle"></text>
+      </svg>
+      {NAME_PARTS.given}
     </a>
 
     <div class="nav-rooms">
@@ -72,6 +80,7 @@ const rooms = (await getCollection("rooms")).map((room) => room.data).sort((a, b
   }
   .nav-name {
     display: inline-flex;
+    gap: 10px;
     align-items: center;
     min-height: 44px;
     color: var(--color-text);
@@ -84,6 +93,16 @@ const rooms = (await getCollection("rooms")).map((room) => room.data).sort((a, b
   }
   .nav-name:hover {
     opacity: 0.7;
+  }
+  /* While the logo egg runs (src/utils/easterEggs.ts) the mark must show at full strength. */
+  .nav-name:has(.is-holding),
+  .nav-name:has(.is-timer) {
+    opacity: 1;
+  }
+  .nav-mark {
+    flex: none;
+    width: 29px;
+    height: 26px;
   }
   .nav-actions {
     display: flex;
@@ -135,8 +154,43 @@ const rooms = (await getCollection("rooms")).map((room) => room.data).sort((a, b
       padding: 9px 0;
     }
   }
+  /* From 900px up the header is tall at the top of the page and condenses once the page is scrolled. Its box keeps its
+     full height, so the content below does not jump; only the painted bar shrinks, and it stays pinned. */
+  @media (min-width: 900px) {
+    .site-header {
+      min-height: 102px;
+      background: none;
+    }
+    .site-header::before {
+      content: '';
+      position: absolute;
+      inset: 0 0 auto 0;
+      z-index: -1;
+      height: 102px;
+      background: var(--color-bg);
+      transition: height 250ms ease;
+    }
+    .nav-container {
+      position: relative;
+      pointer-events: auto;
+      transition: padding 250ms ease;
+    }
+    .site-header.is-condensed {
+      pointer-events: none;
+    }
+    .site-header.is-condensed::before {
+      height: 64px;
+    }
+    .site-header.is-condensed .nav-container {
+      padding: 9px 0;
+    }
+  }
   @media (prefers-reduced-motion: reduce) {
     .nav-name {
+      transition: none;
+    }
+    .site-header::before,
+    .nav-container {
       transition: none;
     }
   }
@@ -150,6 +204,20 @@ const rooms = (await getCollection("rooms")).map((room) => room.data).sort((a, b
     pageListeners?.abort();
     pageListeners = new AbortController();
     const { signal } = pageListeners;
+
+    // Condense the header once the page has been scrolled, and release it near the top. The two thresholds differ
+    // so it does not flicker at the edge.
+    const header = document.querySelector<HTMLElement>('.site-header');
+    if (header) {
+      let frame = 0;
+      const update = () => {
+        frame = 0;
+        if (window.scrollY > 60) header.classList.add('is-condensed');
+        else if (window.scrollY < 20) header.classList.remove('is-condensed');
+      };
+      window.addEventListener('scroll', () => { if (!frame) frame = requestAnimationFrame(update); }, { passive: true, signal });
+      update();
+    }
     const mobileMenuBtn = document.querySelector<HTMLButtonElement>('[data-mobile-menu-toggle]');
     const mobileMenu = document.querySelector<HTMLElement>('[data-mobile-menu]');
     if (!mobileMenuBtn || !mobileMenu) return;

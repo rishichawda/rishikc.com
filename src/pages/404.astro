@@ -432,6 +432,8 @@ function formatDate(date: Date): string {
 </style>
 
 <script>
+    import { stepAside } from '../cursor/shell';
+
     document.addEventListener('astro:page-load', () => {
         // Respect reduced motion
         if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
@@ -456,6 +458,8 @@ function formatDate(date: Date): string {
 
         function startGame() {
             gameActive = true;
+            // Arrow keys drive the game, so the cursor steps aside until the pointer moves.
+            stepAside();
             prompt.classList.add('is-hidden');
             area.classList.add('active');
             area.setAttribute('aria-hidden', 'false');

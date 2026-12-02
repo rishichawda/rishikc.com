@@ -7,7 +7,7 @@ import TendedStrip from "../../components/shell/tended_strip.astro";
 import { getRecentlyTended } from "../../utils/recentlyTended";
 import { getTypeLabels } from "../../utils/labels";
 import { getNotebookItems } from "../../utils/notebook";
-import CardHold from "../../components/notebook/card_hold.astro";
+import NotebookSheet from "../../components/notebook/sheet.astro";
 import MaturityIcon from "../../components/notebook/maturity_icon.astro";
 import { isMaturity, type Maturity } from "../../utils/maturity";
 import { fillTemplate } from "../../utils/cardText.mjs";
@@ -119,27 +119,15 @@ const pageSchemaEntities = [
             ))}
         </div>
 
-        <ul class="cards" data-notebook-cards>
+        <ul class="sheet-grid" data-notebook-cards>
             {items.map((item, index) => (
-                <li class="cell" style={`--tilt: ${(index % 3) - 1}`}>
-                    <a href={item.href} class="sheet" data-notebook-card data-kind={item.kind}>
-                        <CardHold kind={item.kind} />
-                        <p class="card-kind">
-                            {typeLabels[item.kind]}
-                            {item.link?.author && <span> · {item.link.author}</span>}
-                            {item.readMinutes && copy?.labels?.readTimeShort && <span> · {fillTemplate(copy.labels.readTimeShort, { n: item.readMinutes })}</span>}
-                            <span> · </span><time datetime={item.tended.toISOString().slice(0, 7)}>{formatDate(item.tended)}</time>
-                        </p>
-                        <h2 class="card-title">{item.title}</h2>
-                        {item.link && <p class="card-about">On: {item.link.title}</p>}
-                        {item.description && <p class="card-desc">{item.description}</p>}
-                        {item.maturity && (
-                            <p class="card-foot">
-                                <MaturityIcon maturity={item.maturity} />
-                                <span class="card-stamp" data-maturity={item.maturity}>{item.maturity}</span>
-                            </p>
-                        )}
-                    </a>
+                <li class="sheet-cell" style={`--tilt: ${(index % 3) - 1}`}>
+                    <NotebookSheet
+                        item={item}
+                        typeLabel={typeLabels[item.kind]}
+                        readTime={item.readMinutes && copy?.labels?.readTimeShort ? fillTemplate(copy.labels.readTimeShort, { n: item.readMinutes }) : undefined}
+                        dateLabel={formatDate(item.tended)}
+                    />
                 </li>
             ))}
         </ul>
@@ -244,141 +232,11 @@ const pageSchemaEntities = [
         background: var(--color-text);
         color: var(--color-bg);
     }
-    /* Up to three columns, at least 280px each. A grid, not CSS columns: columns clip a tilted card at the column edge. */
-    .cards {
-        display: grid;
-        grid-template-columns: repeat(auto-fill, minmax(max(280px, calc((100% - 64px) / 3)), 1fr));
-        gap: 10px 32px;
-        align-items: start;
-        margin: 0;
-        padding: 0 0 8px;
-        list-style: none;
-    }
-    .cell {
-        padding-top: 22px;
-    }
-    .cell[hidden] {
-        display: none;
-    }
-    /* The same sheet for every kind: a white card, a hard edge, a little off true. What holds it says the kind
-       (a thumbtack, a paper clip, a ruler: see CardHold); the paper is how it is filed (lined, plain, graph). */
     .notebook {
         --card: #fff;
     }
     :global([data-theme="dark"]) .notebook {
         --card: #161b18;
-    }
-    .sheet {
-        position: relative;
-        display: block;
-        padding: 28px 22px 14px;
-        border: 2px solid var(--color-text);
-        background-color: var(--card);
-        color: var(--color-text);
-        text-decoration: none;
-        transform: rotate(calc(var(--tilt) * 0.6deg));
-        transition: transform 0.2s ease;
-    }
-    .sheet:hover,
-    .sheet:focus-visible {
-        transform: rotate(0deg) translateY(-3px);
-    }
-    /* Notes and patterns set every line on a 28px beat so the paper's rules sit under the text. */
-    .sheet[data-kind="note"],
-    .sheet[data-kind="pattern"] {
-        --beat: 28px;
-    }
-    .sheet[data-kind="note"] {
-        background-image: repeating-linear-gradient(to bottom, transparent 0, transparent 27px, var(--color-border) 27px, var(--color-border) 28px);
-        background-position: 0 28px;
-    }
-    .sheet[data-kind="pattern"] {
-        --grid: color-mix(in srgb, var(--color-text) 10%, transparent);
-        background-image: linear-gradient(to right, var(--grid) 1px, transparent 1px), linear-gradient(to bottom, var(--grid) 1px, transparent 1px);
-        background-size: 20px 20px;
-    }
-    .sheet[data-kind="link"] {
-        border-style: dashed;
-    }
-    .card-kind {
-        margin: 0 0 8px;
-        font-family: var(--font-mono);
-        font-size: 11px;
-        letter-spacing: 0.08em;
-        text-transform: uppercase;
-        color: var(--color-text-secondary);
-    }
-    .sheet[data-kind="link"] .card-kind {
-        display: inline-block;
-        padding: 3px 8px;
-        background: var(--color-text);
-        color: var(--color-bg);
-    }
-    .sheet[data-kind="note"] .card-kind,
-    .sheet[data-kind="pattern"] .card-kind {
-        margin: 0;
-        line-height: var(--beat);
-    }
-    .card-title {
-        margin: 0;
-        font-size: 26px;
-        font-weight: 600;
-        line-height: 1.12;
-        letter-spacing: -0.02em;
-        overflow-wrap: anywhere;
-    }
-    .sheet[data-kind="note"] .card-title,
-    .sheet[data-kind="pattern"] .card-title {
-        font-size: 25px;
-        line-height: var(--beat);
-    }
-    .card-about {
-        margin: 8px 0 0;
-        font-family: var(--font-mono);
-        font-size: 12px;
-        color: var(--color-text-secondary);
-        overflow-wrap: anywhere;
-    }
-    .card-desc {
-        margin: 12px 0 0;
-        padding-top: 10px;
-        border-top: 1px solid var(--color-border);
-        font-size: 17px;
-        color: var(--color-text-secondary);
-        line-height: 1.5;
-    }
-    .sheet[data-kind="note"] .card-desc,
-    .sheet[data-kind="pattern"] .card-desc {
-        margin: 0;
-        padding: 0;
-        border: 0;
-        line-height: var(--beat);
-    }
-    /* A note's description stops at three lines; the note itself holds the rest. */
-    .sheet[data-kind="note"] .card-desc {
-        display: -webkit-box;
-        -webkit-line-clamp: 3;
-        -webkit-box-orient: vertical;
-        overflow: hidden;
-    }
-    .card-foot {
-        display: flex;
-        align-items: center;
-        gap: 8px;
-        margin: 12px 0 0;
-        color: var(--color-text-secondary);
-    }
-    .sheet[data-kind="note"] .card-foot,
-    .sheet[data-kind="pattern"] .card-foot {
-        margin: 0;
-        height: var(--beat);
-    }
-    .card-stamp {
-        font-family: var(--font-caveat), cursive;
-        font-size: 24px;
-        font-weight: 400;
-        line-height: 1.1;
-        text-transform: none;
     }
     /* The key to the stamps: what each maturity means and what to expect of a note at that stage. */
     .maturity-key {
@@ -433,22 +291,13 @@ const pageSchemaEntities = [
     .empty[hidden] {
         display: none;
     }
-    @media (prefers-reduced-motion: reduce) {
-        .sheet {
-            transition: none;
-        }
-        .sheet:hover,
-        .sheet:focus-visible {
-            transform: rotate(calc(var(--tilt) * 0.6deg));
-        }
-    }
 </style>
 
 <script>
     // The type chips filter the cards in place; a type with no cards shows its empty-state message.
     document.addEventListener('astro:page-load', () => {
         const chips = document.querySelectorAll<HTMLButtonElement>('[data-notebook-filter] button');
-        const cells = document.querySelectorAll<HTMLElement>('.cell');
+        const cells = document.querySelectorAll<HTMLElement>('.sheet-cell');
         const empties = document.querySelectorAll<HTMLElement>('[data-notebook-empty]');
         if (chips.length === 0) return;
 

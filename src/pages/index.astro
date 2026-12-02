@@ -32,7 +32,7 @@ const siteUrl = new URL(
 	Astro.site || "https://rishikc.com",
 ).toString();
 
-const tended = await getRecentlyTended(2);
+const tended = await getRecentlyTended(3);
 const stream = await getStream(8);
 
 const bench = (await getCollection("articles"))
@@ -85,7 +85,7 @@ const pageSchemaEntities = [
 ---
 
 <BaseLayout page_info={page_info} activeRoute="/" pageSchemaEntities={pageSchemaEntities}>
-	<TendedStrip items={tended} lead={`${profile.title} · ${profile.location.split(",")[0]}`} />
+	<TendedStrip items={tended} />
 	<div class="home">
 		<section class="intro" aria-label="Introduction">
 			<nav class="index" aria-label="Index of rooms">
@@ -258,6 +258,7 @@ const pageSchemaEntities = [
 		.intro {
 			grid-template-columns: minmax(0, 1fr);
 			gap: 32px;
+			padding-top: 32px;
 		}
 		.index {
 			order: 2;

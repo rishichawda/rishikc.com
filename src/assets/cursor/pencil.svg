@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1" height="1" style="position:absolute;left:0;top:0;overflow:visible" aria-hidden="true" focusable="false">
+  <path d="M0 0L3 -7L16 -20L22 -14L9 -1Z" style="fill:var(--color-bg);stroke:var(--color-text);stroke-width:1.3" stroke-linejoin="round" />
+  <path d="M0 0L3 -7L9 -1Z" style="fill:var(--color-text)" />
+  <path d="M16 -20L19 -23L25 -17L22 -14Z" style="fill:var(--color-accent);stroke:var(--color-text);stroke-width:1.3" stroke-linejoin="round" />
+</svg>

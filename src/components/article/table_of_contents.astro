@@ -406,8 +406,8 @@ let filteredHeadings = headings.filter((heading) => heading.slug !== 'footnote-l
             event.preventDefault();
             const target = document.getElementById(link.dataset.target ?? '');
             setOpen(false, false);
-            // The page's scroll-padding keeps the heading clear of the sticky header.
-            target?.scrollIntoView({ behavior: calm.matches ? 'auto' : 'smooth', block: 'start' });
+            // Land where the rail lands: 100px above the heading, the offset the active-entry tracking counts from. scrollIntoView adds the page's scroll padding and the heading's scroll margin on top, which stops the page in the previous section.
+            if (target) window.scrollTo({ top: target.offsetTop - 100, behavior: calm.matches ? 'auto' : 'smooth' });
         }, { signal });
 
         // Escape closes. Focus that lands outside the sheet while it is open goes back in, so Tab cannot wander into the page behind it.

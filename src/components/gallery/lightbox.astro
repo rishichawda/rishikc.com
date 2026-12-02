@@ -48,6 +48,8 @@
 
     let triggers = [];
     let currentIndex = 0;
+    let pushedEntry = false;
+    let routerState = null;
 
     // Only frames the visitor can see take part: the Darkroom index keeps every folder in the page and
     // hides all but the open one, so previous and next must stay inside that folder.
@@ -164,6 +166,17 @@
       setBackgroundInert(true);
       hasInteracted = false;
       showSwipeHint();
+      // The viewer takes one history entry, so the browser's Back gesture closes it instead of leaving the page.
+      // Astro's router swaps the page on any move between two entries that carry its state, and ignores entries
+      // without state. So the page's entry gives its state up while the viewer is open and gets it back on close.
+      try {
+        routerState = history.state;
+        history.replaceState(null, "");
+        history.pushState(null, "");
+        pushedEntry = true;
+      } catch (error) {
+        pushedEntry = false;
+      }
       // Move focus to the close button after the lightbox is visible
       requestAnimationFrame(function() {
         if (closeBtn) closeBtn.focus();
@@ -185,6 +198,20 @@
       }
     }
 
+    // Close, Escape, a tap outside and a swipe down give the history entry back, which closes the viewer through
+    // popstate. Back does the same, so every way of closing leaves the stack as it was before the viewer opened.
+    function dismissLightbox() {
+      if (pushedEntry) history.back();
+      else closeLightbox();
+    }
+
+    window.addEventListener("popstate", function() {
+      if (!lightbox.classList.contains("active") || !pushedEntry) return;
+      pushedEntry = false;
+      history.replaceState(routerState, "");
+      closeLightbox();
+    });
+
     function navigate(delta) {
       let next = currentIndex + delta;
       if (next >= triggers.length) next = 0;
@@ -201,17 +228,17 @@
       });
     });
 
-    closeBtn?.addEventListener("click", closeLightbox);
+    closeBtn?.addEventListener("click", dismissLightbox);
     prevBtn?.addEventListener("click", () => navigate(-1));
     nextBtn?.addEventListener("click", () => navigate(1));
 
     lightbox.addEventListener("click", (e) => {
-      if (e.target === lightbox) closeLightbox();
+      if (e.target === lightbox) dismissLightbox();
     });
 
     document.addEventListener("keydown", (e) => {
       if (!lightbox.classList.contains("active")) return;
-      if (e.key === "Escape") closeLightbox();
+      if (e.key === "Escape") dismissLightbox();
       if (e.key === "ArrowLeft") navigate(-1);
       if (e.key === "ArrowRight") navigate(1);
     });
@@ -336,7 +363,7 @@
           // Swipe down: close lightbox with animation
           lightboxImg.style.transform = "translateY(100vh) scale(0.8)";
           lightboxImg.style.opacity = "0";
-          setTimeout(closeLightbox, 300);
+          setTimeout(dismissLightbox, 300);
         } else {
           // Snap back
           lightboxImg.style.transform = "";

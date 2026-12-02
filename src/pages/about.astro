@@ -113,7 +113,7 @@ const pageSchemaEntities = [
       <ul class="threads">
         {threads.map((thread) => (
           <li class="thread">
-            <a href={thread.href} class="thread-link">
+            <a href={thread.href} class="thread-link" data-row>
               <span class="thread-title">{thread.title}</span>
               {thread.line && <span class="thread-line">{thread.line}</span>}
               <span class="thread-destination">→ {thread.destination}</span>

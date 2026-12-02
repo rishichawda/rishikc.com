@@ -334,6 +334,7 @@ const pageSchemaEntities = [
 <script>
   import { highlight, type SearchEngineData, type SearchHit, type SearchItem, type SearchType } from "../utils/search";
   import { loadIndex as loadEngine, search as searchEngine } from "../utils/searchEngine";
+  import { stepAside } from "../cursor/shell";
 
   const RECENT_KEY = "recent-searches";
   const MAX_RECENT = 8;
@@ -388,6 +389,8 @@ const pageSchemaEntities = [
     page?.abort();
     page = new AbortController();
     const { signal } = page;
+    // The cursor steps aside while the visitor types and returns on the next pointer move.
+    input.addEventListener("input", stepAside, { signal });
 
     const info = document.querySelector<HTMLElement>("[data-results-info]")!;
     const noResults = document.querySelector<HTMLElement>("[data-no-results]")!;

@@ -23,7 +23,7 @@ const month = (date: Date) => date.toLocaleDateString("en-US", { month: "short",
       </div>
       <ul class="stream-list" data-stream>
         {items.map((item) => (
-          <li class="stream-row" data-kind={item.kind}>
+          <li class="stream-row" data-row data-kind={item.kind}>
             <span class="stream-kind">{typeLabels[item.kind]}</span>
             <a href={item.href} class="stream-link">
               {item.kind === "quote" ? (

@@ -1,6 +1,7 @@
 import { defineCollection, reference, z } from 'astro:content';
 import { glob, file } from 'astro/loaders';
 import { MATURITIES } from './utils/maturity';
+import { TOOL_IDS, EXTRA_IDS } from './cursor/ids.mjs';
 
 const articles = defineCollection({
     loader: glob({ pattern: "**/*.{md,mdx}", base: "./content/articles" }),
@@ -99,11 +100,13 @@ const gallery = defineCollection({
             title: z.string(),
             description: z.string().optional(),
             date: z.coerce.date().optional(),
+            // Last time the photographs or text of this gallery changed; read for the sitemap lastmod (src/utils/lastmod.mjs).
+            dateModified: z.coerce.date().optional(),
             tags: z.array(z.string()).optional(),
             location: z.string().optional(),
             camera: z.string().optional(),
             settings: z.string().optional(),
-            
+
             featured_image: image(),
             featured_image_alt: z.string().optional(),
             featured_image_caption: z.string().optional(),
@@ -196,7 +199,18 @@ const rooms = defineCollection({
         // Other routes that belong to this room, so its nav link stays marked while a visitor is on them.
         also: z.array(z.string()).optional(),
         blurb: z.string(),
+        // The room's cursor tool and its extras, loaded by route (see src/cursor/). A room with none uses the baseline.
+        cursor: z.enum(TOOL_IDS).optional(),
+        cursorExtras: z.array(z.enum(EXTRA_IDS)).optional(),
+        // Routes inside the room with their own tool and extras (a single essay or bit, as against the room's index). The first match wins.
+        cursorRoutes: z.array(z.object({ pattern: z.string(), cursor: z.enum(TOOL_IDS).optional(), cursorExtras: z.array(z.enum(EXTRA_IDS)).optional() })).optional(),
     }),
+})
+
+// Strings the cursor tools draw: glyphs and labels, keyed by id.
+const cursorCopy = defineCollection({
+    loader: file("content/about/cursor-copy.json", { parser: (text) => JSON.parse(text) }),
+    schema: z.object({ text: z.string() }),
 })
 
 const footerLines = defineCollection({
@@ -306,7 +320,15 @@ const privacy = defineCollection({
 // The keyboard shortcut list in the shortcuts modal, one group per entry. The key handling itself is in utils/keyboardShortcuts.ts.
 const shortcuts = defineCollection({
     loader: file("content/about/shortcuts.json", { parser: (text) => JSON.parse(text) }),
-    schema: z.object({ order: z.number(), title: z.string(), items: z.array(z.object({ keys: z.array(z.string()), label: z.string() })) }),
+    schema: z.object({ order: z.number(), title: z.string(), hidden: z.boolean().optional(), items: z.array(z.object({ keys: z.array(z.string()), label: z.string() })) }),
+})
+
+// The classic memes on the "no photo taken" print after the shutter effects: the picture, a plain description for
+// screen readers and a short caption. The files are in content/assets/eggs; the page reads them through
+// /api/egg-memes.json.
+const eggMemes = defineCollection({
+    loader: file("content/about/egg-memes.json", { parser: (text) => JSON.parse(text) }),
+    schema: ({ image }) => z.object({ order: z.number(), image: image(), alt: z.string(), caption: z.string() }),
 })
 
 const notebookKinds = defineCollection({
@@ -403,4 +425,4 @@ const series = defineCollection({
     }),
 });
 
-export const collections = { articles, leadCluster, stopWords, bits, patterns, patternDomains, quotes, logo, gallery, photo_stories, rooms, footerLines, footerLinks, library, libraryStatuses, changelog, colophonFacts, credentials, statTiles, contactIntents, searchTypes, pageCopy, threads, notFound, darkroomNotice, consent, privacy, shortcuts, notebookKinds, maturityKinds, homeActions, doors, profile, services, projects, highlights, series, wikidata, structuredData, shareCards, llms };
+export const collections = { articles, leadCluster, stopWords, bits, patterns, patternDomains, quotes, logo, gallery, photo_stories, rooms, cursorCopy, footerLines, footerLinks, library, libraryStatuses, changelog, colophonFacts, credentials, statTiles, contactIntents, searchTypes, pageCopy, threads, notFound, darkroomNotice, consent, privacy, shortcuts, eggMemes, notebookKinds, maturityKinds, homeActions, doors, profile, services, projects, highlights, series, wikidata, structuredData, shareCards, llms };

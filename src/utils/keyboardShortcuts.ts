@@ -108,13 +108,18 @@ function handleKeydown(e: KeyboardEvent) {
 
 let initialized = false;
 
-function showFirstUseTip() {
-  if (localStorage.getItem('kb-shortcuts-tip-shown')) return;
-  localStorage.setItem('kb-shortcuts-tip-shown', '1');
+// Shown once per full page load (a reload or a direct visit to any page), not on client-side navigation.
+// Only where there is a keyboard to use: a hover-capable pointer and a desktop-width window.
+const ENTRY_TIP_DELAY_MS = 800;
+const ENTRY_TIP_VISIBLE_MS = 6000;
 
+function showEntryTip() {
+  if (!window.matchMedia('(hover: hover) and (pointer: fine) and (min-width: 900px)').matches) return;
+
+  const searchKeys = /Mac|iPhone|iPad/.test(navigator.platform) ? '⌘K' : 'Ctrl K';
   const toast = document.createElement('div');
   toast.className = 'kb-tip-toast';
-  toast.textContent = 'Tip: Press ⌘K to search or ? for all shortcuts.';
+  toast.textContent = `Tip: press ? for keyboard shortcuts, or ${searchKeys} to search.`;
   toast.setAttribute('role', 'status');
   document.body.appendChild(toast);
 
@@ -125,14 +130,14 @@ function showFirstUseTip() {
     toast.classList.add('visible');
     setTimeout(() => {
       toast.remove();
-    }, 4000);
+    }, ENTRY_TIP_VISIBLE_MS);
   } else {
     // Force reflow then animate in
     requestAnimationFrame(() => { toast.classList.add('visible'); });
     setTimeout(() => {
       toast.classList.remove('visible');
       setTimeout(() => toast.remove(), 300);
-    }, 4000);
+    }, ENTRY_TIP_VISIBLE_MS);
   }
 }
 
@@ -182,10 +187,6 @@ export function initKeyboardShortcuts() {
   document.addEventListener('keydown', handleKeydown);
   injectTipStyles();
 
-  // Show first-use tip after a short delay on first keypress
-  const onFirstKey = () => {
-    showFirstUseTip();
-    document.removeEventListener('keydown', onFirstKey);
-  };
-  document.addEventListener('keydown', onFirstKey);
+  // This module runs once per full page load, so the tip is shown once per load.
+  setTimeout(showEntryTip, ENTRY_TIP_DELAY_MS);
 }

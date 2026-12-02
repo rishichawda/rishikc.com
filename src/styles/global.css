@@ -135,7 +135,8 @@
   --stagger-hero: 120ms;
 
   /* ─── Nav Height ─── */
-  --nav-height: 101px;
+  /* The header's height once the page has been scrolled and it is condensed, the one that stays on screen. */
+  --nav-height: 62px;
   /* The side margin of every page container: the canvas boards use 40px at desktop width. */
   --page-gutter: 40px;
 }
@@ -393,10 +394,10 @@ html {
   height: 100%;
 }
 
+/* No fixed height: the sticky header lives in the body, and a body only as tall as the window lets it scroll away. */
 body {
   margin: 0;
   width: 100%;
-  height: 100%;
   overflow-x: clip;
 }
 
@@ -556,31 +557,583 @@ body {
   }
 }
 
-/* Tier 2 #4: Logo Click Tooltip */
-.logo-easter-tooltip {
-  position: absolute;
-  top: calc(100% + 8px);
-  left: 50%;
-  transform: translateX(-50%);
-  white-space: nowrap;
-  font-family: var(--font-ui);
-  font-size: var(--text-caption);
-  color: var(--color-text);
-  background: var(--color-surface);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-sm);
-  padding: 4px 12px;
-  box-shadow: var(--shadow-raised);
-  opacity: 1;
-  transition: opacity 300ms ease;
-  z-index: 100;
-  pointer-events: none;
-  animation: tooltip-pop 300ms ease both;
+/* Film roll wrap: the reading-progress box becomes a finished roll (src/utils/easterEggs.ts) */
+.toc-progress.is-wrapped {
+  position: relative;
 }
 
-@keyframes tooltip-pop {
-  from { opacity: 0; transform: translateX(-50%) translateY(4px) scale(0.9); }
-  to { opacity: 1; transform: translateX(-50%) translateY(0) scale(1); }
+.toc-progress.is-wrapped > :not(.film-roll):not(.film-flash):not(.film-confetti) {
+  display: none;
+}
+
+.film-roll {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.film-strip {
+  display: block;
+  width: 100%;
+  height: auto;
+  animation: film-enter 420ms ease-out both;
+}
+
+.film-base {
+  fill: #101412;
+  stroke: var(--color-text);
+  stroke-width: 1.5;
+}
+
+.film-hole {
+  fill: #f3f4f3;
+}
+
+.film-frame {
+  fill: #2a2f2c;
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: film-expose 260ms ease-out both;
+  animation-delay: calc(500ms + var(--i) * 110ms);
+}
+
+.film-caption {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 0;
+  text-align: center;
+  color: var(--color-text);
+}
+
+.film-label {
+  font-family: var(--font-display);
+  font-size: 17px;
+  font-weight: 800;
+  line-height: 1.15;
+  letter-spacing: -0.01em;
+  opacity: 0;
+  animation: film-label-in 420ms cubic-bezier(0.2, 1.4, 0.4, 1) 1900ms both;
+}
+
+.film-count {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  color: var(--color-text-muted);
+}
+
+/* The burst: the box pops, rings spread out of it, and confetti flies over the page. */
+.toc-progress.is-bursting {
+  animation: film-pop 700ms cubic-bezier(0.2, 1.6, 0.4, 1) 1820ms both;
+}
+
+.toc-progress.is-bursting::after {
+  content: '';
+  position: absolute;
+  inset: -3px;
+  border: 3px solid var(--color-accent);
+  opacity: 0;
+  pointer-events: none;
+  animation: film-ring 1000ms ease-out 1820ms 3 both;
+}
+
+.film-flash {
+  position: absolute;
+  inset: 0;
+  background: #fff;
+  opacity: 0;
+  pointer-events: none;
+  animation: film-flash 380ms ease-out 1820ms both;
+}
+
+.film-confetti {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+  z-index: 70;
+}
+
+.film-confetti .piece {
+  position: absolute;
+  width: 9px;
+  height: 5px;
+  background: var(--color-accent);
+  animation: film-confetti 1500ms ease-out var(--delay) both;
+}
+
+.film-confetti .piece-1 { background: var(--color-text); width: 6px; height: 6px; border-radius: 50%; }
+.film-confetti .piece-2 { background: #ffb59a; width: 5px; height: 10px; }
+
+@keyframes film-enter {
+  from { opacity: 0; transform: translateX(28px); }
+  to { opacity: 1; transform: translateX(0); }
+}
+
+@keyframes film-expose {
+  0% { fill: #2a2f2c; transform: scale(1); }
+  40% { fill: #fff; transform: scale(1.18); }
+  100% { fill: var(--color-accent); transform: scale(1); }
+}
+
+@keyframes film-label-in {
+  from { opacity: 0; transform: translateY(8px) scale(0.92); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+@keyframes film-flash {
+  0% { opacity: 0; }
+  15% { opacity: 1; }
+  100% { opacity: 0; }
+}
+
+@keyframes film-pop {
+  0% { transform: scale(1); }
+  35% { transform: scale(1.12); }
+  100% { transform: scale(1); }
+}
+
+@keyframes film-ring {
+  0% { opacity: 0.9; transform: scale(1); }
+  100% { opacity: 0; transform: scale(1.4, 1.7); }
+}
+
+@keyframes film-confetti {
+  0% { opacity: 1; transform: translate(0, 0) rotate(0deg) scale(0.6); }
+  60% { opacity: 1; transform: translate(var(--dx), var(--dy)) rotate(var(--rot)) scale(1); }
+  100% { opacity: 0; transform: translate(var(--dx), calc(var(--dy) + 70px)) rotate(var(--rot)) scale(0.9); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .film-strip,
+  .film-frame,
+  .film-label {
+    animation: none;
+  }
+  .film-frame { fill: var(--color-accent); }
+  .film-label { opacity: 1; }
+}
+
+/* Logo mark: tracker, focus and self-timer (src/utils/easterEggs.ts) */
+.nav-name {
+  position: relative;
+}
+
+.nav-mark {
+  overflow: visible;
+  transform-origin: center;
+  transition: transform 350ms ease;
+}
+
+.nav-mark [data-mark-plate] {
+  fill: var(--color-bg);
+  stroke: var(--color-text);
+  stroke-width: 1.5;
+  opacity: 0;
+  transition: opacity 200ms ease;
+}
+
+/* Colour changes always ease. Position only eases on the return to rest; while tracking, a transition on it would make the dot trail the pointer. */
+.nav-mark [data-mark-dot] {
+  transition: fill 450ms ease;
+}
+
+.nav-mark [data-mark-brackets] {
+  transition: stroke 450ms ease;
+}
+
+.nav-mark:not(.is-tracking) [data-mark-dot] {
+  transition: transform 500ms cubic-bezier(0.33, 1, 0.68, 1), fill 450ms ease;
+}
+
+.nav-mark [data-mark-ring] {
+  stroke: var(--color-accent);
+  opacity: 0;
+}
+
+.nav-mark.is-holding [data-mark-ring] {
+  opacity: 1;
+  stroke-dasharray: 75.4;
+  animation: mark-ring var(--mark-hold, 600ms) linear forwards;
+}
+
+.nav-mark.is-tracking [data-mark-dot],
+.nav-mark.is-focus [data-mark-dot],
+.nav-mark.is-timer [data-mark-dot] {
+  fill: var(--color-accent);
+}
+
+.nav-mark.is-focus [data-mark-brackets],
+.nav-mark.is-timer [data-mark-brackets] {
+  stroke: var(--color-accent);
+}
+
+.nav-mark.is-focus [data-mark-dot] {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: mark-shake 90ms linear infinite;
+}
+
+/* The mark is 29px wide: it grows while held so the ring shows, then moves to the middle of the screen for the count. */
+.nav-mark.is-holding {
+  transform: scale(2.2);
+  position: relative;
+  z-index: 60;
+}
+
+.nav-mark.is-timer {
+  transform: translate(var(--mark-tx, 0px), var(--mark-ty, 0px)) scale(5);
+  position: relative;
+  z-index: 60;
+}
+
+.nav-mark.is-timer [data-mark-plate] {
+  opacity: 1;
+}
+
+.nav-mark [data-mark-digit] {
+  opacity: 0;
+  fill: #101412;
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: 14px;
+}
+
+.nav-mark [data-mark-digit].show {
+  opacity: 1;
+}
+
+@keyframes mark-ring {
+  from { stroke-dashoffset: 75.4; }
+  to { stroke-dashoffset: 0; }
+}
+
+@keyframes mark-shake {
+  0% { transform: translate(0, 0); }
+  15% { transform: translate(0.9px, -0.6px); }
+  30% { transform: translate(-0.8px, 0.7px); }
+  45% { transform: translate(0.6px, 0.8px); }
+  60% { transform: translate(-0.9px, -0.5px); }
+  75% { transform: translate(0.7px, -0.8px); }
+  100% { transform: translate(0, 0); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nav-mark { transition: none; }
+  .nav-mark.is-focus [data-mark-dot] { animation: none; }
+}
+
+/* Popups as photo prints: "Say cheese." and the no photo taken card (src/utils/easterEggs.ts) */
+.ee-print {
+  position: relative;
+  width: 260px;
+  padding: 14px 14px 0;
+  color: #101412;
+  background: #fff;
+  border: 2px solid #101412;
+  box-shadow: 0 14px 30px rgba(16, 20, 18, 0.3);
+}
+
+.ee-print-photo {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 170px;
+  overflow: hidden;
+  background: #d9dcd9;
+}
+
+.ee-print-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 48px;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: #4a4f4c;
+}
+
+/* "Say cheese." is a print that has not developed yet. */
+.ee-print-say {
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  z-index: 99997;
+  pointer-events: none;
+  transform: translate(-50%, -50%) rotate(-2deg);
+  animation: print-say-in 380ms cubic-bezier(0.2, 1.3, 0.4, 1) both;
+}
+
+.ee-print-say .ee-print-photo {
+  background: #101412;
+}
+
+.ee-print-say-text {
+  margin: 0;
+  padding: 0 12px;
+  text-align: center;
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: 38px;
+  line-height: 1.05;
+  letter-spacing: -0.02em;
+  color: #f3f4f3;
+  animation: print-develop 900ms ease-out both;
+}
+
+/* No photo taken: a developed print with the meme in it, and a small label stuck on it. */
+.ee-nophoto {
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  z-index: 99997;
+  display: flex;
+  align-items: flex-start;
+  max-width: calc(100vw - 24px);
+  transform: translate(-50%, -50%);
+  animation: nophoto-in 420ms cubic-bezier(0.2, 1.3, 0.4, 1) both;
+}
+
+.ee-nophoto-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 99996;
+  pointer-events: none;
+  -webkit-backdrop-filter: blur(3px);
+  backdrop-filter: blur(3px);
+  animation: backdrop-in 320ms ease-out both;
+}
+
+.ee-nophoto-backdrop.leaving {
+  animation: backdrop-out 320ms ease-in both;
+}
+
+@keyframes backdrop-in {
+  from { -webkit-backdrop-filter: blur(0); backdrop-filter: blur(0); }
+  to { -webkit-backdrop-filter: blur(3px); backdrop-filter: blur(3px); }
+}
+
+@keyframes backdrop-out {
+  to { -webkit-backdrop-filter: blur(0); backdrop-filter: blur(0); }
+}
+
+.ee-nophoto.leaving {
+  animation: nophoto-out 320ms ease-in both;
+}
+
+.ee-nophoto .ee-print {
+  flex: none;
+  width: 360px;
+  padding: 16px 16px 0;
+  transform: rotate(1.2deg);
+}
+
+.ee-nophoto .ee-print-photo {
+  height: 252px;
+}
+
+/* The caption is centred under the picture. */
+.ee-nophoto .ee-print-bar {
+  justify-content: center;
+  min-height: 56px;
+  padding: 0 8px;
+  text-align: center;
+}
+
+.ee-print-image {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 30%;
+  animation: print-develop 1100ms ease-out both;
+}
+
+/* The caption is written by hand, like a line on an instant print. */
+.ee-print-lead {
+  font-family: var(--font-gochi-hand);
+  font-size: 21px;
+  font-weight: 400;
+  line-height: 1.1;
+  letter-spacing: 0;
+  text-transform: none;
+  color: #101412;
+}
+
+/* One hidden letter in the caption font, so that the font downloads when an egg starts (preloadNoPhoto). */
+.ee-font-warm {
+  position: fixed;
+  left: -9999px;
+  font-family: var(--font-gochi-hand);
+}
+
+/* How to close the card, on a small dark chip like the label, under it. Presses go through it to the page. */
+.ee-nophoto-hint {
+  position: absolute;
+  top: 100%;
+  left: 50%;
+  width: max-content;
+  max-width: calc(100vw - 24px);
+  margin: 22px 0 0;
+  padding: 6px 10px;
+  text-align: center;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: #f3f4f3;
+  background: #101412;
+  pointer-events: none;
+  transform: translateX(-50%);
+}
+
+.ee-nophoto-label {
+  position: relative;
+  z-index: 1;
+  flex: none;
+  width: 230px;
+  margin: 56px 0 0 -50px;
+  padding: 14px 16px;
+  color: #f3f4f3;
+  background: #101412;
+  box-shadow: 0 10px 24px rgba(16, 20, 18, 0.35);
+  transform: rotate(2deg);
+}
+
+.ee-nophoto-solo .ee-nophoto-label {
+  margin: 0;
+  transform: rotate(1.5deg);
+}
+
+.ee-nophoto-label p {
+  margin: 0 0 8px;
+  font-family: var(--font-mono);
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+.ee-nophoto-label p:nth-child(2) {
+  font-size: 12px;
+  color: #c9cdc9;
+}
+
+.ee-nophoto-label .ee-nophoto-again {
+  margin: 0;
+  font-size: 11px;
+  color: #ff5a1f;
+}
+
+@keyframes print-say-in {
+  from { opacity: 0; transform: translate(-50%, -58%) rotate(-7deg) scale(0.9); }
+  to { opacity: 1; transform: translate(-50%, -50%) rotate(-2deg) scale(1); }
+}
+
+@keyframes nophoto-in {
+  from { opacity: 0; transform: translate(-50%, -58%) scale(0.92); }
+  to { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+}
+
+@keyframes nophoto-out {
+  to { opacity: 0; transform: translate(-50%, -54%) scale(0.97); }
+}
+
+/* The picture develops: blurred and grey at first, then sharp. */
+@keyframes print-develop {
+  from { opacity: 0.35; filter: blur(9px) grayscale(1) brightness(1.3); }
+  to { opacity: 1; filter: none; }
+}
+
+@media (max-width: 420px) {
+  .ee-nophoto .ee-print { width: calc(100vw - 36px); }
+  .ee-nophoto .ee-print-photo { height: calc((100vw - 68px) * 0.7); }
+}
+
+@media (max-width: 640px) {
+  .ee-nophoto { flex-direction: column; align-items: center; }
+  .ee-nophoto-label { width: 280px; margin: -10px 0 0; transform: rotate(1.5deg); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ee-print-say,
+  .ee-print-say-text,
+  .ee-nophoto,
+  .ee-nophoto.leaving,
+  .ee-nophoto-backdrop,
+  .ee-nophoto-backdrop.leaving,
+  .ee-print-image { animation: none; }
+}
+
+.cheese-stage {
+  position: fixed;
+  inset: 0;
+  z-index: 99997;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.cheese-stage .corner {
+  position: absolute;
+  width: 44px;
+  height: 44px;
+  border: 6px solid var(--color-accent);
+  animation: cheese-corner 260ms cubic-bezier(0.2, 1.2, 0.4, 1) both, cheese-corner-out 300ms ease 1250ms forwards;
+}
+
+.cheese-stage .corner:nth-of-type(1) { top: 24px; left: 24px; border-right: 0; border-bottom: 0; transform-origin: 100% 100%; }
+.cheese-stage .corner:nth-of-type(2) { top: 24px; right: 24px; border-left: 0; border-bottom: 0; transform-origin: 0 100%; }
+.cheese-stage .corner:nth-of-type(3) { bottom: 24px; left: 24px; border-right: 0; border-top: 0; transform-origin: 100% 0; }
+.cheese-stage .corner:nth-of-type(4) { bottom: 24px; right: 24px; border-left: 0; border-top: 0; transform-origin: 0 0; }
+
+.cheese-stage .blade {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 50%;
+  background: #050505;
+}
+
+.cheese-stage .blade:nth-of-type(5) { top: 0; animation: cheese-blade-top 1000ms linear both; }
+.cheese-stage .blade:nth-of-type(6) { bottom: 0; animation: cheese-blade-bottom 1000ms linear both; }
+
+.cheese-stage .flash {
+  position: absolute;
+  inset: 0;
+  background: #fff;
+  opacity: 0;
+  animation: cheese-flash 700ms ease-out 560ms both;
+}
+
+@keyframes cheese-corner {
+  from { opacity: 0; transform: scale(2.2); }
+  to { opacity: 1; transform: scale(1); }
+}
+
+@keyframes cheese-corner-out {
+  to { opacity: 0; }
+}
+
+@keyframes cheese-blade-top {
+  0%, 45% { transform: translateY(-100%); }
+  58%, 66% { transform: translateY(0); }
+  90%, 100% { transform: translateY(-100%); }
+}
+
+@keyframes cheese-blade-bottom {
+  0%, 45% { transform: translateY(100%); }
+  58%, 66% { transform: translateY(0); }
+  90%, 100% { transform: translateY(100%); }
+}
+
+@keyframes cheese-flash {
+  0% { opacity: 0; }
+  8%, 30% { opacity: 1; }
+  100% { opacity: 0; }
 }
 
 /* Tier 2 #6: "I'm Feeling Curious" */
@@ -603,7 +1156,24 @@ body {
   background: var(--color-brand-lighter);
 }
 
-/* Tier 3 #7: Konami Code Confetti */
+/* Tier 3 #7: Konami Code: an edge glow, confetti and an achievement card */
+.konami-glow {
+  position: fixed;
+  inset: 0;
+  z-index: 99996;
+  pointer-events: none;
+  box-shadow:
+    inset 0 0 90px 10px rgba(255, 255, 255, 0.9),
+    inset 0 0 260px 70px rgba(255, 90, 31, 0.55);
+  animation: konami-glow 1800ms ease-out both;
+}
+
+@keyframes konami-glow {
+  0% { opacity: 0; }
+  18% { opacity: 1; }
+  100% { opacity: 0; }
+}
+
 .konami-confetti {
   position: fixed;
   inset: 0;
@@ -614,25 +1184,87 @@ body {
 
 .konami-piece {
   position: absolute;
-  width: 8px;
-  height: 8px;
+  width: var(--w);
+  height: var(--h);
   border-radius: 2px;
   background: var(--color);
-  top: -10px;
+  top: -20px;
   left: calc(var(--x) * 100%);
-  animation: konami-fall 2s ease-in both;
+  animation: konami-fall var(--dur) ease-in both;
   animation-delay: var(--delay);
 }
 
-.konami-piece:nth-child(odd) {
-  width: 6px;
-  height: 10px;
+.konami-piece:nth-child(3n) {
   border-radius: 50%;
 }
 
 @keyframes konami-fall {
-  0% { transform: translateY(0) rotate(0deg); opacity: 1; }
-  100% { transform: translateY(100vh) rotate(720deg); opacity: 0; }
+  0% { transform: translate(0, 0) rotate(0deg); opacity: 1; }
+  85% { opacity: 1; }
+  100% { transform: translate(var(--sway), 105vh) rotate(var(--spin)); opacity: 0; }
+}
+
+.ee-achievement {
+  position: fixed;
+  top: 36%;
+  left: 50%;
+  z-index: 100000;
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  padding: 22px 34px 22px 26px;
+  max-width: calc(100vw - 32px);
+  color: #f3f4f3;
+  background: #101412;
+  border: 3px solid var(--color-accent);
+  border-radius: 14px;
+  box-shadow: 0 0 0 6px rgba(255, 90, 31, 0.25), 0 0 70px 10px rgba(255, 90, 31, 0.55), 0 24px 60px rgba(0, 0, 0, 0.45);
+  pointer-events: none;
+  transform: translate(-50%, -50%);
+  animation: achievement-in 600ms cubic-bezier(0.2, 1.5, 0.4, 1) both;
+}
+
+.ee-achievement.leaving {
+  animation: achievement-out 400ms ease-in both;
+}
+
+.ee-achievement-badge {
+  flex: none;
+  width: 68px;
+  height: 68px;
+  color: var(--color-accent);
+}
+
+.ee-achievement-label {
+  margin: 0 0 4px;
+  font-family: var(--font-mono);
+  font-size: 15px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--color-accent);
+}
+
+.ee-achievement-title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: clamp(2rem, 6vw, 3.6rem);
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: -0.02em;
+}
+
+@keyframes achievement-in {
+  0% { opacity: 0; transform: translate(-50%, -30%) scale(0.5); }
+  100% { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+}
+
+@keyframes achievement-out {
+  to { opacity: 0; transform: translate(-50%, -62%) scale(0.96); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ee-achievement,
+  .ee-achievement.leaving { animation: none; }
 }
 
 /* Tier 3 #9: Highlight-to-Share Toolbar */
@@ -698,4 +1330,24 @@ body {
 .ee-toast.visible {
   opacity: 1;
   transform: translateX(-50%) translateY(0);
+}
+
+/* Hover: cards lift on a hard ink shadow and list rows fill under the pointer. Components opt in with data-lift and data-row. */
+[data-lift] {
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+@media (hover: hover) and (pointer: fine) {
+  [data-lift]:hover,
+  [data-lift]:focus-visible {
+    box-shadow: 4px 4px 0 var(--color-text);
+    transform: translate(-3px, -3px);
+  }
+  [data-row]:hover {
+    background: var(--color-brand-lighter);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  [data-lift] {
+    transition: none;
+  }
 }

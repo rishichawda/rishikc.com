@@ -1,15 +1,19 @@
 ---
+import { internalLinkTitle } from "../../utils/internalLinkTitle";
+
 const { href } = Astro.props;
 const isExternal = href && !href.startsWith("/") && !href.startsWith("#") && !href.startsWith(".");
 let domain = '';
 if (isExternal && href) {
   try { domain = new URL(href).hostname; } catch { domain = ''; }
 }
+// An external link shows its domain; a link to another essay, bit or pattern shows that page's title.
+const tooltip = isExternal ? domain : await internalLinkTitle(href);
 ---
 <a
   href={href}
   target={isExternal ? "_blank" : undefined}
   rel={isExternal ? "noopener noreferrer" : undefined}
-  data-spatial-tooltip={isExternal && domain ? domain : undefined}
+  data-spatial-tooltip={tooltip || undefined}
   {...Astro.props}
 ><slot />{isExternal && <span class="sr-only">(opens in new tab)</span>}</a>

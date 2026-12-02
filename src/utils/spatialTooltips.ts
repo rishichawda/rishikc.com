@@ -29,7 +29,8 @@ function getTransform(dir: 'top' | 'bottom' | 'left' | 'right', initial: boolean
 }
 
 function ensureTooltipEl(): HTMLElement {
-  if (!tooltipEl) {
+  // A client-side navigation replaces the body, so a tooltip kept from the last page is no longer in the document.
+  if (!tooltipEl || !tooltipEl.isConnected) {
     tooltipEl = document.createElement('div');
     tooltipEl.className = 'spatial-tooltip';
     tooltipEl.setAttribute('role', 'tooltip');
@@ -39,7 +40,33 @@ function ensureTooltipEl(): HTMLElement {
   return tooltipEl;
 }
 
+/** The tooltip's stylesheet. A client-side navigation replaces the head and drops it, so it is checked every time a tooltip shows. */
+function ensureStyles(): void {
+  if (document.getElementById('spatial-tooltip-styles')) return;
+  const style = document.createElement('style');
+  style.id = 'spatial-tooltip-styles';
+  style.textContent = `
+      .spatial-tooltip {
+        position: absolute;
+        z-index: 90;
+        display: none;
+        padding: 6px 12px;
+        font-family: var(--font-mono);
+        font-size: 12px;
+        color: var(--color-bg);
+        background: var(--color-text);
+        border-radius: 6px;
+        pointer-events: none;
+        white-space: nowrap;
+        transition: opacity 200ms ease, transform 200ms ease;
+        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+      }
+    `;
+  document.head.appendChild(style);
+}
+
 function showTooltip(el: HTMLElement, e: MouseEvent) {
+  ensureStyles();
   const text = el.getAttribute('data-spatial-tooltip');
   if (!text) return;
 
@@ -88,29 +115,7 @@ export function initSpatialTooltips() {
   if (initialized) return;
   initialized = true;
 
-  // Inject minimal styles
-  if (!document.getElementById('spatial-tooltip-styles')) {
-    const style = document.createElement('style');
-    style.id = 'spatial-tooltip-styles';
-    style.textContent = `
-      .spatial-tooltip {
-        position: absolute;
-        z-index: 90;
-        display: none;
-        padding: 6px 12px;
-        font-family: var(--font-mono);
-        font-size: 12px;
-        color: var(--color-bg);
-        background: var(--color-text);
-        border-radius: 6px;
-        pointer-events: none;
-        white-space: nowrap;
-        transition: opacity 200ms ease, transform 200ms ease;
-        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
-      }
-    `;
-    document.head.appendChild(style);
-  }
+  ensureStyles();
 
   document.addEventListener('mouseenter', (e) => {
     const target = (e.target as HTMLElement).closest?.('[data-spatial-tooltip]') as HTMLElement | null;
