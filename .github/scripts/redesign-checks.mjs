@@ -160,6 +160,22 @@ check('newsletter-off', async (page) => {
   assert((await page.locator('form[data-newsletter]').count()) === 0, 'newsletter form renders although PUBLIC_NEWSLETTER_ACTION_URL is unset');
 });
 
+/** Route of the first pattern in content/patterns, or null when there are none. Resolved from the files so a draft or a rename never needs a script edit. */
+const firstPatternPath = async () => {
+  const names = (await readdir(new URL('../../content/patterns/', import.meta.url))).filter((name) => /\.mdx?$/.test(name)).sort();
+  return names.length > 0 ? `/patterns/${names[0].replace(/\.mdx?$/, '')}/` : null;
+};
+
+/** Route of the first note whose source holds a [!quote] callout, or null when none does. */
+const firstQuoteBitPath = async () => {
+  const names = (await readdir(new URL('../../content/bits/', import.meta.url))).filter((name) => /\.mdx?$/.test(name)).sort();
+  for (const name of names) {
+    const source = await readFile(new URL(`../../content/bits/${name}`, import.meta.url), 'utf8');
+    if (/^> \[!quote\]/m.test(source)) return `/bits/${name.replace(/\.mdx?$/, '')}/`;
+  }
+  return null;
+};
+
 /** Paths of every essay in the sitemap: /articles/<slug>/, not the index, series pages or tag pages. */
 const essayPaths = async () => {
   const xml = await (await fetch(url('/sitemap-0.xml'))).text();
@@ -1185,9 +1201,10 @@ check('og-cards-pages', async () => {
   const pages = {
     '/articles/accessible-web-forms/': '/og/articles/',
     '/articles/series/web-accessibility-a-developer-s-guide/': '/og/series/',
-    '/patterns/pin-the-name-that-cannot-move/': '/og/patterns/',
     '/bits/code-for-humans/': '/og/bits/',
   };
+  const pattern = await firstPatternPath();
+  if (pattern) pages[pattern] = '/og/patterns/';
   for (const [path, prefix] of Object.entries(pages)) {
     const image = await ogImage(path);
     assert(image.src.startsWith(prefix), `${path}: share image is ${image.src}, expected under ${prefix}`);
@@ -1810,7 +1827,9 @@ cursorCheck('tooltip-internal-link', async (page) => {
 
 check('quote-no-share-button', async (page) => {
   page.setDefaultTimeout(10000);
-  for (const [path, scope] of [[ESSAY, '#article-body'], ['/bits/dijkstra-programs-that-want-things/', '.bit-body']]) {
+  const quoteBit = await firstQuoteBitPath();
+  assert(quoteBit, 'no note with a [!quote] callout in content/bits to check');
+  for (const [path, scope] of [[ESSAY, '#article-body'], [quoteBit, '.bit-body']]) {
     await open(page, path);
     const quote = page.locator(`${scope} blockquote`).first();
     await quote.waitFor({ state: 'attached' });
