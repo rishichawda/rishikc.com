@@ -90,11 +90,16 @@ check('footer-line', async (page) => {
   assert(!/\p{Extended_Pictographic}/u.test(shown), `footer line has an emoji: ${shown}`);
 });
 
+// Reduced motion sets 0.01ms in global.css, which reads back as 1e-05s. Treat anything under 1ms as no transition.
+function isInstant(computedDuration) {
+  return computedDuration.split(',').every((part) => parseFloat(part) < 0.001);
+}
+
 check('reduced-motion-shell', async (page) => {
   await open(page, '/');
   const durations = await page.locator('header nav a').evaluateAll((els) => els.map((el) => getComputedStyle(el).transitionDuration));
   assert(durations.length >= ROOMS.length, `expected at least ${ROOMS.length} header links, found ${durations.length}`);
-  assert(durations.every((d) => d.split(',').every((part) => parseFloat(part) === 0)), `header link transition-duration is ${[...new Set(durations)]}`);
+  assert(durations.every(isInstant), `header link transition-duration is ${[...new Set(durations)]}`);
 }, { reducedMotion: 'reduce' });
 
 check('tended-fallback', async (page) => {
@@ -553,9 +558,9 @@ check('notebook-reduced-motion', async (page) => {
     };
   });
   assert(style.holdAnimation !== null, 'the card has no pin, clip or ruler');
-  assert(style.transition.split(',').every((d) => parseFloat(d) === 0), `card transition-duration is ${style.transition}`);
+  assert(isInstant(style.transition), `card transition-duration is ${style.transition}`);
   assert(style.holdAnimation === 'none', `pin, clip or ruler animation is ${style.holdAnimation}`);
-  assert(style.holdTransition.split(',').every((d) => parseFloat(d) === 0), `pin, clip or ruler transition-duration is ${style.holdTransition}`);
+  assert(isInstant(style.holdTransition), `pin, clip or ruler transition-duration is ${style.holdTransition}`);
 }, { reducedMotion: 'reduce' });
 
 check('notebook-maturity-key', async (page) => {
