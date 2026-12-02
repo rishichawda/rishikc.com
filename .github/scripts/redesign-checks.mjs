@@ -316,6 +316,53 @@ check('essay-reading-progress', async (page) => {
   assert(exposed === Math.floor((middle / 100) * total), `${exposed} of ${total} frames are exposed but the value is ${middle}%`);
 });
 
+// Narrow screens: the end-of-essay message sits between the essay body and the FAQ, and its confetti plays when the block
+// is on screen (at 98% it is still below the window), not out of sight. The FAQ is not part of the reading progress.
+check('essay-celebration-small-screen', async (page) => {
+  await page.setViewportSize({ width: 390, height: 800 });
+  await open(page, '/articles/advanced-core-web-vitals-optimization/');
+  const faqInBody = await page.evaluate(() => {
+    const faq = document.querySelector('section.faq');
+    return faq ? document.getElementById('article-body').contains(faq) : null;
+  });
+  assert(faqInBody === false, `the FAQ ${faqInBody === null ? 'is missing from this essay' : 'is inside #article-body, so it counts as reading'}`);
+  const progress = () => page.evaluate(() => Number(document.querySelector('[data-reading-progress] [role="progressbar"]').getAttribute('aria-valuenow')));
+  for (let y = 0; (await progress()) < 98; y += 300) {
+    assert(y < 60000, 'the reading progress never reached 98%');
+    await page.evaluate((to) => window.scrollTo(0, to), y);
+    await page.waitForTimeout(40);
+  }
+  await page.waitForTimeout(300);
+  const placed = await page.evaluate(() => {
+    const block = document.querySelector('.article-celebration');
+    const faq = document.querySelector('section.faq');
+    if (!block) return null;
+    const body = document.getElementById('article-body').getBoundingClientRect();
+    const rect = block.getBoundingClientRect();
+    return {
+      afterBody: rect.top >= body.bottom - 1,
+      beforeFaq: Boolean(block.compareDocumentPosition(faq) & Node.DOCUMENT_POSITION_FOLLOWING),
+      onScreen: rect.top < window.innerHeight && rect.bottom > 0,
+      confetti: block.querySelectorAll('.read-confetti').length,
+    };
+  });
+  assert(placed, 'no end-of-essay block once the progress reached 98%');
+  assert(placed.afterBody && placed.beforeFaq, `the end-of-essay block is not between the essay body and the FAQ (${JSON.stringify(placed)})`);
+  assert(placed.onScreen || placed.confetti === 0, 'the confetti played while the block was off screen');
+  await page.waitForTimeout(3600);
+  const kept = await page.evaluate(() => {
+    const block = document.querySelector('.article-celebration');
+    return block ? { text: block.textContent.trim(), opacity: getComputedStyle(block).opacity } : null;
+  });
+  assert(kept && kept.opacity === '1', `the block is gone or faded before the reader reached it (${JSON.stringify(kept)})`);
+  await page.evaluate(() => document.querySelector('.article-celebration').scrollIntoView({ block: 'center' }));
+  await page.waitForTimeout(400);
+  assert((await page.locator('.article-celebration .read-confetti').count()) === 1, 'no confetti when the block scrolled into view');
+  await page.waitForTimeout(2200);
+  assert((await page.locator('.article-celebration .read-confetti').count()) === 0, 'the confetti did not clear');
+  assert(/read the whole essay/i.test(await page.locator('.article-celebration').textContent()), 'the message went away after the burst');
+});
+
 check('gallery-folder-sheet', async (page) => {
   await page.setViewportSize({ width: 1360, height: 900 });
   await open(page, '/gallery/bird-photography/');

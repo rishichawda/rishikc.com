@@ -15,9 +15,9 @@ const REDUCED_MOTION = typeof window !== 'undefined'
  * Effect: wide screens: the progress box in the contents rail is a film strip that fills as the essay scrolls past
  *         (src/components/article/table_of_contents.astro); at the end the box flashes, pops, rings out and bursts
  *         confetti, and shows the message instead of the label. The strip does not fill again.
- *         Narrow screens, or a rail that is not on screen: the same message and burst in a block below the essay.
+ *         Narrow screens, or a rail that is not on screen: the same message in a block after the essay and before the FAQ, with the burst when the block is on screen.
  * ───────────────────────────────────────────────── */
-const ROLL_WAIT_MS = 1500; // how long to wait for the progress box to come into view before the block below the essay is used
+const ROLL_WAIT_MS = 1500; // how long to wait for the progress box to come into view before the block after the essay is used
 const READ_CONFETTI = 34;
 const READ_MESSAGE = "You've read the whole essay.";
 
@@ -42,7 +42,7 @@ function initArticleCelebration(): void {
       celebrated = true;
       observer.disconnect();
       // Where the progress box is on screen the burst plays in it; elsewhere (a narrow window, or a rail that has
-      // already scrolled away at the end of the essay) it is the block below the essay.
+      // already scrolled away at the end of the essay) it is the block after the essay.
       const box = bar.closest<HTMLElement>('[data-reading-progress]');
       const fullyVisible = () => {
         const rect = box?.getBoundingClientRect();
@@ -119,7 +119,10 @@ function finishProgressBox(box: HTMLElement): void {
   setTimeout(() => box.classList.remove('is-bursting'), 3800);
 }
 
-/** Narrow screens: the message and the burst below the essay. */
+/**
+ * Narrow screens: the message after the essay body (and so before the FAQ, which is outside #article-body). It is added
+ * at 98%, when it is still below the window, so the burst waits until at least half of it is on screen. The message stays.
+ */
 function showCelebration(): void {
   const articleBody = document.getElementById('article-body');
   if (!articleBody) return;
@@ -134,13 +137,14 @@ function showCelebration(): void {
   container.appendChild(text);
 
   articleBody.insertAdjacentElement('afterend', container);
-  if (!REDUCED_MOTION) burstConfetti(container);
+  if (REDUCED_MOTION) return;
 
-  // Fade out after 3s
-  setTimeout(() => {
-    container.style.opacity = '0';
-    setTimeout(() => container.remove(), 500);
-  }, 3000);
+  const seen = new IntersectionObserver((entries) => {
+    if (!entries.some((entry) => entry.isIntersecting)) return;
+    seen.disconnect();
+    burstConfetti(container);
+  }, { threshold: 0.5 });
+  seen.observe(container);
 }
 
 /* ─────────────────────────────────────────────────

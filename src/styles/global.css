@@ -507,7 +507,6 @@ body {
   text-align: center;
   padding: var(--space-8) 0;
   position: relative;
-  transition: opacity 500ms ease;
 }
 
 .celebration-text {
