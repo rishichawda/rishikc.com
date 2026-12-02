@@ -21,7 +21,7 @@
     "@astrojs/partytown": "^2.1.9",
     "@astrojs/rss": "^4.0.18",
     "@emailjs/browser": "^5.0.3",
-    "@playform/compress": "^0.2.2",
+    "@playform/compress": "^0.2.6",
     "astro": "^7.4.7",
     "gsap": "^3.15.1",
     "minisearch": "7.2.0",
@@ -49,7 +49,7 @@
     "hastscript": "^9.0.3",
     "lighthouse": "13.6.0",
     "mdast-util-to-string": "^4.0.0",
-    "playwright-core": "1.64.1",
+    "playwright-core": "1.65.1",
     "postcss": "^8.5.32",
     "reading-time": "^1.5.0",
     "rehype-autolink-headings": "^7.1.0",
@@ -64,10 +64,6 @@
     "vite": "^8.3.5"
   },
   "resolutions": {
-    "@playform/compress/svgo": "^4.1.0",
-    "@playform/compress/sharp": "^0.35.4",
-    "@playform/compress/deepmerge-ts": "^8.0.0",
-    "@playform/pipe/deepmerge-ts": "^8.0.0",
     "@tailwindcss/typography/postcss-selector-parser": "^6.1.5",
     "satori/fflate": "^0.7.5"
   },
