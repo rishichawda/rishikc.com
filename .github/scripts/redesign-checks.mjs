@@ -418,7 +418,8 @@ check('essay-toc-stays-reachable', async (page) => {
     const title = document.querySelector('.toc-title').getBoundingClientRect();
     const box = document.querySelector('[data-reading-progress]').getBoundingClientRect();
     const list = document.querySelector('.toc-list');
-    const header = document.querySelector('[data-header]').getBoundingClientRect();
+    // The header element keeps its 102px box so the page does not move; the bar a reader sees condenses to 64px inside it.
+    const header = document.querySelector('[data-header] .nav-container').getBoundingClientRect();
     return { railBottom: rail.bottom, title: title.top, box: box.bottom, boxTop: box.top, boxVisibleH: box.height, win: window.innerHeight, headerBottom: header.bottom, scrolls: list.scrollHeight > list.clientHeight, listH: list.clientHeight };
   });
   assert(m.title >= m.headerBottom - 1, `the contents label (${Math.round(m.title)}) is under the header (${Math.round(m.headerBottom)})`);
