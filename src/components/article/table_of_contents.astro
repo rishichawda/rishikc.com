@@ -8,6 +8,13 @@ type Props = {
 const { headings } = Astro.props;
 // The footnote list's heading is not an entry: on wide screens the list sits clipped in the margin, so there is nowhere to scroll to.
 let filteredHeadings = headings.filter((heading) => heading.slug !== 'footnote-label' && heading.depth <= (headings.length > 10 ? 3 : 4));
+
+// The reading progress is a film strip: one frame is exposed for each twelfth of the essay read.
+const FILM_FRAMES = 12;
+const FILM_FRAME_WIDTH = 11;
+const FILM_FRAME_GAP = (168 - FILM_FRAMES * FILM_FRAME_WIDTH) / (FILM_FRAMES - 1);
+const filmFrames = Array.from({ length: FILM_FRAMES }, (_, i) => 6 + i * (FILM_FRAME_WIDTH + FILM_FRAME_GAP));
+const filmHoles = Array.from({ length: 18 }, (_, i) => 6 + i * 9.4);
 ---
 
 <div class="lg:sticky hidden lg:flex self-start" id="table-of-contents" style="top: calc(var(--nav-height) + 16px);">
@@ -45,7 +52,18 @@ let filteredHeadings = headings.filter((heading) => heading.slug !== 'footnote-l
             <div class="toc-progress" data-reading-progress>
                 <p class="toc-progress-label">Reading progress</p>
                 <div class="toc-progress-bar" role="progressbar" aria-label="Reading progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
-                    <div class="toc-progress-fill" data-reading-progress-fill></div>
+                    <svg class="film-strip" viewBox="0 0 180 44" aria-hidden="true" focusable="false">
+                        <rect class="film-base" x="1" y="1" width="178" height="42" rx="3" />
+                        {filmHoles.map((x) => (
+                            <>
+                                <rect class="film-hole" x={x} y="4" width="4.6" height="3" rx="0.8" />
+                                <rect class="film-hole" x={x} y="37" width="4.6" height="3" rx="0.8" />
+                            </>
+                        ))}
+                        {filmFrames.map((x) => (
+                            <rect class="film-frame" data-film-frame x={x} y="11" width={FILM_FRAME_WIDTH} height="22" rx="1.5" />
+                        ))}
+                    </svg>
                 </div>
                 <p class="toc-progress-value" data-reading-progress-value>0%</p>
             </div>
@@ -95,20 +113,21 @@ let filteredHeadings = headings.filter((heading) => heading.slug !== 'footnote-l
         const controller = new AbortController();
         const { signal } = controller;
 
-        // The box under the contents fills as the article body scrolls past.
+        // The film strip under the contents exposes a frame for each twelfth of the article body that scrolls past.
         const progressBox = tocContainer.querySelector<HTMLElement>('[data-reading-progress]');
         if (progressBox) {
             const bar = progressBox.querySelector<HTMLElement>('[role="progressbar"]');
-            const fill = progressBox.querySelector<HTMLElement>('[data-reading-progress-fill]');
+            const frames = progressBox.querySelectorAll<SVGElement>('[data-film-frame]');
             const value = progressBox.querySelector<HTMLElement>('[data-reading-progress-value]');
             const body = document.getElementById('article-body');
             const updateProgress = () => {
-                if (!body || !fill || !value || !bar) return;
+                // A finished roll stays finished (src/utils/easterEggs.ts shows the message in the box).
+                if (!body || !value || !bar || progressBox.classList.contains('is-finished')) return;
                 const rect = body.getBoundingClientRect();
                 const total = rect.height - window.innerHeight * 0.5;
                 const read = Math.min(Math.max(-rect.top + window.innerHeight * 0.25, 0), Math.max(total, 1));
                 const percent = Math.round((read / Math.max(total, 1)) * 100);
-                fill.style.width = `${percent}%`;
+                frames.forEach((frame, i) => frame.classList.toggle('is-exposed', percent >= ((i + 1) / frames.length) * 100));
                 value.textContent = `${percent}%`;
                 bar.setAttribute('aria-valuenow', String(percent));
             };
@@ -536,14 +555,36 @@ let filteredHeadings = headings.filter((heading) => heading.slug !== 'footnote-l
         color: var(--color-text-secondary);
     }
     .toc-progress-bar {
-        height: 8px;
         margin: 10px 0;
-        background: var(--color-border-strong);
     }
-    .toc-progress-fill {
-        width: 0;
-        height: 100%;
-        background: var(--color-text);
+
+    /* The finished box: the strip first, then the message and the count (src/utils/easterEggs.ts). */
+    .toc-progress.is-finished {
+        position: relative;
+        display: flex;
+        flex-direction: column;
+        text-align: center;
+    }
+    .toc-progress.is-finished .toc-progress-bar {
+        order: -1;
+        margin-top: 0;
+    }
+    .toc-progress.is-finished .toc-progress-label {
+        font-family: var(--font-display);
+        font-size: 17px;
+        font-weight: 800;
+        line-height: 1.15;
+        letter-spacing: -0.01em;
+        text-transform: none;
+        color: var(--color-text);
+        animation: film-label-in 420ms cubic-bezier(0.2, 1.4, 0.4, 1) both;
+    }
+    .toc-progress.is-finished .toc-progress-value {
+        margin-top: 2px;
+        font-size: 12px;
+        font-variant-numeric: tabular-nums;
+        text-transform: none;
+        color: var(--color-text-muted);
     }
 
     /* ─── Back to Top ─── */

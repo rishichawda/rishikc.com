@@ -293,8 +293,11 @@ check('essay-reading-progress', async (page) => {
   await page.waitForTimeout(400);
   const middle = Number(await bar.getAttribute('aria-valuenow'));
   assert(middle > start + 20, `reading progress went from ${start} to ${middle} at the middle of the article`);
-  const width = await page.locator('[data-reading-progress-fill]').evaluate((el) => parseFloat(el.style.width));
-  assert(Math.abs(width - middle) < 2, `the fill is ${width}% but the value is ${middle}%`);
+  const frames = await page.locator('[data-film-frame]');
+  const total = await frames.count();
+  const exposed = await page.locator('[data-film-frame].is-exposed').count();
+  assert(total === 12, `the film strip has ${total} frames, expected 12`);
+  assert(exposed === Math.floor((middle / 100) * total), `${exposed} of ${total} frames are exposed but the value is ${middle}%`);
 });
 
 check('gallery-folder-sheet', async (page) => {

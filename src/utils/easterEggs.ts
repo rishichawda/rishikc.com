@@ -10,11 +10,16 @@ const REDUCED_MOTION = typeof window !== 'undefined'
   && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 /* ─────────────────────────────────────────────────
- * Tier 1 #3: Article Completion Celebration
- * Trigger: Reading progress hits 100% on articles ≥ 8 min
- * Effect: CSS confetti dots + "🎉 You made it!" text
+ * Article completion
+ * Trigger: reading progress reaches the end of an essay of 8 minutes or more
+ * Effect: wide screens: the progress box in the contents rail is a film strip that fills as the essay scrolls past
+ *         (src/components/article/table_of_contents.astro); at the end the box flashes, pops, rings out and bursts
+ *         confetti, and shows the message instead of the label. The strip does not fill again.
+ *         Narrow screens, or a rail that is not on screen: the same message and burst in a block below the essay.
  * ───────────────────────────────────────────────── */
-const ROLL_WAIT_MS = 1500; // how long to wait for the progress box to come into view before the line below the essay is used
+const ROLL_WAIT_MS = 1500; // how long to wait for the progress box to come into view before the block below the essay is used
+const READ_CONFETTI = 34;
+const READ_MESSAGE = "You've read the whole essay.";
 
 function initArticleCelebration(): void {
   // The progress bar in the table of contents; articles without a contents list have none.
@@ -36,8 +41,8 @@ function initArticleCelebration(): void {
     if (value >= 98) {
       celebrated = true;
       observer.disconnect();
-      // Where the progress box is on screen the scene plays in it; elsewhere (a narrow window, or a rail that has
-      // already scrolled away at the end of the essay) it is the line below the essay.
+      // Where the progress box is on screen the burst plays in it; elsewhere (a narrow window, or a rail that has
+      // already scrolled away at the end of the essay) it is the block below the essay.
       const box = bar.closest<HTMLElement>('[data-reading-progress]');
       const fullyVisible = () => {
         const rect = box?.getBoundingClientRect();
@@ -46,14 +51,14 @@ function initArticleCelebration(): void {
       if (!box || box.getClientRects().length === 0) {
         showCelebration();
       } else if (fullyVisible()) {
-        showFilmRoll(box);
+        finishProgressBox(box);
       } else {
         // The rail can be taller than the window, so the box may only come into view at the very end of the essay.
         const waitForBox = new IntersectionObserver((entries) => {
           if (!entries.some((entry) => entry.isIntersecting)) return;
           waitForBox.disconnect();
           clearTimeout(giveUp);
-          showFilmRoll(box);
+          finishProgressBox(box);
         }, { threshold: 1 });
         const giveUp = window.setTimeout(() => {
           waitForBox.disconnect();
@@ -67,140 +72,75 @@ function initArticleCelebration(): void {
   observer.observe(bar, { attributes: true, attributeFilter: ['aria-valuenow'] });
 }
 
-function showCelebration(): void {
-  const articleBody = document.getElementById('article-body');
-  if (!articleBody) return;
-
-  // Create celebration container
-  const container = document.createElement('div');
-  container.className = 'article-celebration';
-  container.setAttribute('aria-live', 'polite');
-
-  // "You made it!" text
-  const text = document.createElement('p');
-  text.className = 'celebration-text';
-  text.textContent = '🎉 You made it!';
-  container.appendChild(text);
-
-  // Confetti dots (CSS-only animation)
-  if (!REDUCED_MOTION) {
-    const confettiContainer = document.createElement('div');
-    confettiContainer.className = 'celebration-confetti';
-    confettiContainer.setAttribute('aria-hidden', 'true');
-    for (let i = 0; i < 12; i++) {
-      const dot = document.createElement('span');
-      dot.className = 'confetti-dot';
-      dot.style.setProperty('--i', String(i));
-      confettiContainer.appendChild(dot);
-    }
-    container.appendChild(confettiContainer);
+/** Confetti flies out of the middle of the host (which must be positioned), over the page, and is gone after about 1.8s. */
+function burstConfetti(host: HTMLElement): void {
+  const burst = document.createElement('span');
+  burst.className = 'read-confetti';
+  burst.setAttribute('aria-hidden', 'true');
+  for (let i = 0; i < READ_CONFETTI; i++) {
+    const piece = document.createElement('span');
+    const angle = (i / READ_CONFETTI) * Math.PI * 2 + Math.random() * 0.5;
+    const reach = 70 + Math.random() * 120;
+    piece.style.setProperty('--dx', `${Math.cos(angle) * reach}px`);
+    piece.style.setProperty('--dy', `${Math.sin(angle) * reach * 0.8 - 20}px`);
+    piece.style.setProperty('--rot', `${Math.round((Math.random() - 0.5) * 720)}deg`);
+    piece.style.setProperty('--delay', `${Math.round(Math.random() * 120)}ms`);
+    piece.className = `piece piece-${i % 3}`;
+    burst.appendChild(piece);
   }
-
-  articleBody.insertAdjacentElement('afterend', container);
-
-  // Fade out after 3s
-  setTimeout(() => {
-    container.style.opacity = '0';
-    setTimeout(() => container.remove(), 500);
-  }, 3000);
+  host.appendChild(burst);
+  setTimeout(() => burst.remove(), 1800);
 }
 
-/* ─────────────────────────────────────────────────
- * Film roll wrap
- * Trigger: reaching the end of a long essay while the progress box in the contents rail is on screen
- * Effect: the box becomes a film strip; its frames are exposed one by one, then the box flashes, pops,
- *         rings out and bursts confetti, and it stays as a finished roll with a line saying the essay is read
- *         (the box's own bar, label and value are hidden by CSS)
- * ───────────────────────────────────────────────── */
-const ROLL_FRAMES = 12;
-const ROLL_START_MS = 500; // the strip slides in first, then the frames are exposed
-const ROLL_STEP_MS = 110;
-const ROLL_BURST_MS = ROLL_START_MS + ROLL_FRAMES * ROLL_STEP_MS; // the flash, pop, rings and confetti
-const ROLL_CONFETTI = 34;
-const ROLL_MESSAGE = "You've read the whole essay.";
-
-function showFilmRoll(box: HTMLElement): void {
-  const svgNs = 'http://www.w3.org/2000/svg';
-  const shape = (name: string, attrs: Record<string, string>) => {
-    const el = document.createElementNS(svgNs, name);
-    for (const [key, value] of Object.entries(attrs)) el.setAttribute(key, value);
-    return el;
-  };
-
-  const roll = document.createElement('div');
-  roll.className = 'film-roll';
-
-  const strip = shape('svg', { viewBox: '0 0 180 44', class: 'film-strip', 'aria-hidden': 'true' });
-  strip.appendChild(shape('rect', { class: 'film-base', x: '1', y: '1', width: '178', height: '42', rx: '3' }));
-  for (let i = 0; i < 18; i++) {
-    for (const y of ['4', '37']) strip.appendChild(shape('rect', { class: 'film-hole', x: String(6 + i * 9.4), y, width: '4.6', height: '3', rx: '0.8' }));
-  }
-  const frameWidth = 11;
-  const frameGap = (168 - ROLL_FRAMES * frameWidth) / (ROLL_FRAMES - 1);
-  for (let i = 0; i < ROLL_FRAMES; i++) {
-    const frame = shape('rect', { class: 'film-frame', x: String(6 + i * (frameWidth + frameGap)), y: '11', width: String(frameWidth), height: '22', rx: '1.5' });
-    (frame as SVGElement).style.setProperty('--i', String(i));
-    strip.appendChild(frame);
-  }
-  roll.appendChild(strip);
-
-  const caption = document.createElement('p');
-  caption.className = 'film-caption';
-  const label = document.createElement('span');
-  label.className = 'film-label';
-  label.textContent = ROLL_MESSAGE;
-  const count = document.createElement('span');
-  count.className = 'film-count';
-  count.textContent = REDUCED_MOTION ? '100% read' : '0% read';
-  caption.append(label, count);
-  roll.appendChild(caption);
+/** Wide screens: the strip is already full; swap the label and the value for the message, then burst. */
+function finishProgressBox(box: HTMLElement): void {
+  const label = box.querySelector<HTMLElement>('.toc-progress-label');
+  const value = box.querySelector<HTMLElement>('[data-reading-progress-value]');
+  if (label) label.textContent = READ_MESSAGE;
+  if (value) value.textContent = '100% read';
+  box.classList.add('is-finished');
 
   const status = document.createElement('span');
   status.className = 'sr-only';
   status.setAttribute('role', 'status');
-  roll.appendChild(status);
+  box.appendChild(status);
+  setTimeout(() => { status.textContent = READ_MESSAGE; }, 100);
 
-  box.classList.add('is-wrapped');
-  box.appendChild(roll);
-
-  if (REDUCED_MOTION) {
-    status.textContent = ROLL_MESSAGE;
-    return;
-  }
+  if (REDUCED_MOTION) return;
   box.classList.add('is-bursting');
 
   const flash = document.createElement('span');
   flash.className = 'film-flash';
   flash.setAttribute('aria-hidden', 'true');
   box.appendChild(flash);
+  setTimeout(() => flash.remove(), 500);
 
-  for (let i = 0; i < ROLL_FRAMES; i++) {
-    setTimeout(() => { count.textContent = `${Math.round(((i + 1) / ROLL_FRAMES) * 100)}% read`; }, ROLL_START_MS + i * ROLL_STEP_MS);
-  }
+  burstConfetti(box);
+  setTimeout(() => box.classList.remove('is-bursting'), 3800);
+}
 
-  // Confetti flies out of the middle of the box, over the page, and is gone after a second and a half.
+/** Narrow screens: the message and the burst below the essay. */
+function showCelebration(): void {
+  const articleBody = document.getElementById('article-body');
+  if (!articleBody) return;
+
+  const container = document.createElement('div');
+  container.className = 'article-celebration';
+  container.setAttribute('aria-live', 'polite');
+
+  const text = document.createElement('p');
+  text.className = 'celebration-text';
+  text.textContent = READ_MESSAGE;
+  container.appendChild(text);
+
+  articleBody.insertAdjacentElement('afterend', container);
+  if (!REDUCED_MOTION) burstConfetti(container);
+
+  // Fade out after 3s
   setTimeout(() => {
-    const burst = document.createElement('span');
-    burst.className = 'film-confetti';
-    burst.setAttribute('aria-hidden', 'true');
-    for (let i = 0; i < ROLL_CONFETTI; i++) {
-      const piece = document.createElement('span');
-      const angle = (i / ROLL_CONFETTI) * Math.PI * 2 + Math.random() * 0.5;
-      const reach = 70 + Math.random() * 120;
-      piece.style.setProperty('--dx', `${Math.cos(angle) * reach}px`);
-      piece.style.setProperty('--dy', `${Math.sin(angle) * reach * 0.8 - 20}px`);
-      piece.style.setProperty('--rot', `${Math.round((Math.random() - 0.5) * 720)}deg`);
-      piece.style.setProperty('--delay', `${Math.round(Math.random() * 120)}ms`);
-      piece.className = `piece piece-${i % 3}`;
-      burst.appendChild(piece);
-    }
-    box.appendChild(burst);
-    setTimeout(() => burst.remove(), 1800);
-  }, ROLL_BURST_MS);
-
-  setTimeout(() => { status.textContent = ROLL_MESSAGE; }, ROLL_BURST_MS + 400);
-  setTimeout(() => flash.remove(), ROLL_BURST_MS + 500);
-  setTimeout(() => box.classList.remove('is-bursting'), ROLL_BURST_MS + 3600);
+    container.style.opacity = '0';
+    setTimeout(() => container.remove(), 500);
+  }, 3000);
 }
 
 /* ─────────────────────────────────────────────────
