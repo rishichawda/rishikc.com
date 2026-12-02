@@ -86,6 +86,7 @@ jobs:
           path: dist
           retention-days: 1
           if-no-files-found: error
+          include-hidden-files: true
 
   seo-search:
     name: SEO and search index
