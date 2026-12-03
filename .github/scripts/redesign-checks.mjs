@@ -425,6 +425,27 @@ check('gallery-viewer-rail', async (page) => {
   assert((await page.locator('#gallery-lightbox.active').count()) === 0, 'Escape did not close the viewer');
 });
 
+check('film-frame-folder', async (page) => {
+  // Every frame on a folder page is a frame on a film strip: two rows of holes, an edge code, and the photograph shown whole.
+  await page.setViewportSize({ width: 1360, height: 900 });
+  await open(page, '/gallery/bird-photography/');
+  const frames = await page.locator('[data-contact-sheet] [data-frame]').evaluateAll((els) => els.map((el) => ({
+    holes: [...el.querySelectorAll('.film-holes')].map((hole) => hole.getAttribute('aria-hidden')),
+    marker: getComputedStyle(el.querySelector('[data-frame-number]'), '::before').content,
+    number: el.querySelector('[data-frame-number]')?.textContent.trim(),
+    edge: el.querySelector('.film-edge')?.textContent.trim(),
+    edgeHidden: el.querySelector('.film-edge')?.getAttribute('aria-hidden'),
+    fit: getComputedStyle(el.querySelector('img')).objectFit,
+  })));
+  assert(frames.length >= 8, `expected the folder's frames, found ${frames.length}`);
+  frames.forEach((f, i) => {
+    assert(f.holes.length === 2 && f.holes.every((value) => value === 'true'), `frame ${i + 1} has ${f.holes.length} hole rows (aria-hidden: ${f.holes})`);
+    assert(f.marker.includes('▸'), `frame ${i + 1} number has no ▸ marker, content is ${f.marker}`);
+    assert(f.edge === `${f.number}A` && f.edgeHidden === 'true', `frame ${i + 1} edge code is "${f.edge}" (aria-hidden ${f.edgeHidden}), expected "${f.number}A" hidden`);
+    assert(f.fit === 'contain', `frame ${i + 1} photograph is object-fit ${f.fit}, expected contain`);
+  });
+});
+
 check('darkroom-viewer-back', async (page) => {
   // On a phone the Back gesture must close the open viewer, not leave the Darkroom; and closing the viewer any other way must not leave a stray history entry behind.
   await open(page, '/');
