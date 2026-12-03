@@ -1,0 +1,57 @@
+---
+/**
+ * The whole essay at a glance, for wide screens: its length, and a list of its blocks with their frames drawn as
+ * tiles. The block you are reading is marked. Hidden on phones, where the strip itself is the map.
+ */
+import { storyMap } from "../../utils/storyMap.mjs";
+
+interface Props {
+  sections: { type: string; title?: string; image?: unknown; images?: unknown[] }[];
+  reading_time?: string;
+  /** Where "See all frames" goes. */
+  indexHref: string;
+}
+
+const { sections, reading_time, indexHref } = Astro.props;
+const { frames, blocks } = storyMap(sections);
+const cue = [`${frames} ${frames === 1 ? "frame" : "frames"} · ${blocks.length} ${blocks.length === 1 ? "block" : "blocks"}`, reading_time].filter(Boolean).join(" · ");
+---
+
+<nav class="story-map" data-story-map aria-label="Layout of this story">
+  <p class="story-map-cue">{cue}</p>
+  <ol class="story-map-list">
+    {blocks.map((block, i) => (
+      <li data-story-map-item>
+        <a href={`#block-${i}`} class="story-map-link">
+          <span class="story-map-title">{block.title}</span>
+          <span class={`story-map-tiles ${block.layout}`} aria-hidden="true">
+            {Array.from({ length: block.frames }, () => <i />)}
+          </span>
+        </a>
+      </li>
+    ))}
+  </ol>
+  <a href={indexHref} class="story-map-index">See all frames as an index</a>
+</nav>
+
+<script>
+  // Marks the block being read: the last block band that has passed the middle of the screen.
+  document.addEventListener("astro:page-load", () => {
+    const items = [...document.querySelectorAll("[data-story-map-item]")];
+    const bands = [...document.querySelectorAll("[data-story-block]")];
+    if (!items.length || items.length !== bands.length) return;
+    const update = () => {
+      let current = 0;
+      bands.forEach((band, i) => {
+        if (band.getBoundingClientRect().top < window.innerHeight * 0.5) current = i;
+      });
+      items.forEach((item, i) => (i === current ? item.setAttribute("aria-current", "true") : item.removeAttribute("aria-current")));
+    };
+    // One listener at a time: Astro page loads run this again after every navigation.
+    const w = window as unknown as { __storyMapUpdate?: () => void };
+    if (w.__storyMapUpdate) window.removeEventListener("scroll", w.__storyMapUpdate);
+    w.__storyMapUpdate = update;
+    window.addEventListener("scroll", update, { passive: true });
+    update();
+  });
+</script>

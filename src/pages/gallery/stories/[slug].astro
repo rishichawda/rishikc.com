@@ -4,7 +4,8 @@ import "../../../styles/global.css";
 import "../../../styles/gallery.css";
 import "../../../styles/story_roll.css";
 import { getCollection } from "astro:content";
-import { framesIn, storyMap } from "../../../utils/storyMap.mjs";
+import { planSections, storyMap } from "../../../utils/storyMap.mjs";
+import StoryMap from "../../../components/gallery/story_map.astro";
 import { authorRef, buildWebPageEntity, photoRights, websiteRef } from "../../../utils/jsonLd";
 import { previewImage } from "../../../utils/shareImage";
 import { LOCALE, ROBOTS } from "../../../utils/topics";
@@ -59,13 +60,10 @@ const {
 const useScenarioRenderer = scenario && scenario !== "scrollytelling";
 
 // How many photographs come before each section, so every frame carries its place in the whole story.
-const { frames: frameCount } = storyMap(sections);
-let framesSoFar = 0;
-const frameStarts = sections.map((section) => {
-  const start = framesSoFar;
-  framesSoFar += framesIn(section);
-  return start;
-});
+const { frames: frameCount, blocks: storyBlocks } = storyMap(sections);
+const plan = planSections(sections);
+// With no block sections there is no map to draw; the story is one plain column.
+const hasMap = storyBlocks.length > 0;
 
 // The cover photograph is blocked by robots.txt, so link previews use a downscaled crop.
 const preview = previewImage(`/previews/stories/${Astro.params.slug}.jpg`, story.data.cover_image_alt);
@@ -153,21 +151,24 @@ const pageSchemaEntities = [
           storyId={story.id}
         />
       ) : (
-        <>
-          <StoryHero
-            title={title}
-            prologue={prologue}
-            frames={frameCount}
-            reading_time={story.data.reading_time}
-            date={date}
-          />
+        <div class={`story-layout${hasMap ? " has-map" : ""}`}>
+          {hasMap && <StoryMap sections={sections} reading_time={story.data.reading_time} indexHref="#frame-01" />}
+          <div class="story-main">
+            <StoryHero
+              title={title}
+              prologue={prologue}
+              frames={frameCount}
+              reading_time={story.data.reading_time}
+              date={date}
+            />
 
-          <div class="story-strip" data-story-strip>
-            {sections.map((section, index) => (
-              <StorySection section={section} frameStart={frameStarts[index]} />
-            ))}
+            <div class="story-strip" data-story-strip>
+              {sections.map((section, index) => (
+                <StorySection section={section} frameStart={plan[index].frameStart} blockSpan={plan[index].block} />
+              ))}
+            </div>
           </div>
-        </>
+        </div>
       )
     }
 

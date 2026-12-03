@@ -534,6 +534,40 @@ check('story-roll-phone', async (page) => {
   }
 });
 
+check('story-essay-wide', async (page) => {
+  // On a wide screen a story has a layout map beside it and its rows of photographs are justified: one height, no crop.
+  const story = await firstStory();
+  if (!story) throw new Skip('no story in content/gallery/stories');
+  const blocks = story.data.sections.filter((s) => s.type === 'block');
+  const frames = storyFrameCount(story.data);
+  await page.setViewportSize({ width: 1360, height: 900 });
+  await open(page, `/gallery/stories/${story.slug}/`);
+  const map = page.locator('[data-story-map]');
+  if (blocks.length === 0) {
+    assert((await map.count()) === 0, 'a story with no blocks shows a layout map');
+    return;
+  }
+  assert((await map.count()) === 1, `expected one layout map, found ${await map.count()}`);
+  assert((await page.locator('[data-story-map-item]').count()) === blocks.length, `the map lists ${await page.locator('[data-story-map-item]').count()} blocks, the JSON has ${blocks.length}`);
+  const cue = (await map.locator('.story-map-cue').textContent()).replace(/\s+/g, ' ').trim();
+  assert(cue.startsWith(`${frames} frames · ${blocks.length} blocks`), `the length cue reads "${cue}"`);
+  assert((await map.evaluate((el) => getComputedStyle(el).position)) === 'sticky' && (await map.isVisible()), 'the layout map is not a visible sticky rail');
+  const rows = await page.locator('[data-story-row]').evaluateAll((els) => els.map((row) => [...row.querySelectorAll('img')].map((img) => {
+    const box = img.getBoundingClientRect();
+    return { top: Math.round(box.top + window.scrollY), height: box.height, ratio: box.width / box.height, natural: img.naturalWidth / img.naturalHeight };
+  })));
+  assert(rows.length >= 1, 'no row of photographs on the page');
+  rows.forEach((row, r) => {
+    assert(new Set(row.map((i) => i.top)).size === 1, `row ${r + 1} is not on one line`);
+    assert(Math.max(...row.map((i) => i.height)) - Math.min(...row.map((i) => i.height)) <= 2, `row ${r + 1} photographs have different heights: ${row.map((i) => i.height.toFixed(0))}`);
+    row.forEach((i, n) => assert(Math.abs(i.ratio - i.natural) / i.natural < 0.02, `row ${r + 1} photograph ${n + 1} is cropped: shown at ${i.ratio.toFixed(2)}, file is ${i.natural.toFixed(2)}`));
+  });
+  const span = (await page.locator('[data-story-block]').first().textContent()).replace(/\s+/g, ' ');
+  assert(span.includes(`of ${frames}`), `the first block band does not say which frames it holds: "${span.trim()}"`);
+  await page.setViewportSize({ width: 390, height: 800 });
+  assert(!(await map.isVisible()), 'the layout map shows on a phone');
+});
+
 check('darkroom-viewer-back', async (page) => {
   // On a phone the Back gesture must close the open viewer, not leave the Darkroom; and closing the viewer any other way must not leave a stray history entry behind.
   await open(page, '/');

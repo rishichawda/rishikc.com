@@ -1,7 +1,30 @@
 // Unit tests for the story layout helpers: node --test .github/scripts/story-map.test.mjs
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { storyMap, rowGrow, framesIn } from '../../src/utils/storyMap.mjs';
+import { storyMap, rowGrow, framesIn, planSections } from '../../src/utils/storyMap.mjs';
+
+test('planSections gives each section its frame start and each block its span', () => {
+  const plan = planSections([
+    { type: 'block', title: 'I' },
+    { type: 'full-bleed', image: photo },
+    { type: 'full-bleed', image: photo },
+    { type: 'block', title: 'II' },
+    { type: 'triptych', images: [photo, photo, photo] },
+    { type: 'text', content: 'words' },
+    { type: 'block', title: 'III' },
+    { type: 'full-bleed', image: photo },
+  ]);
+  assert.deepEqual(plan.map((p) => p.frameStart), [0, 0, 1, 2, 2, 5, 5, 5]);
+  assert.deepEqual(plan[0].block, { index: 0, from: 1, to: 2, total: 6 });
+  assert.deepEqual(plan[3].block, { index: 1, from: 3, to: 5, total: 6 });
+  assert.deepEqual(plan[6].block, { index: 2, from: 6, to: 6, total: 6 });
+  assert.equal(plan[1].block, null);
+});
+
+test('a block with no frames has a span that ends before it starts', () => {
+  const [block] = planSections([{ type: 'block', title: 'Empty' }]);
+  assert.ok(block.block.to < block.block.from);
+});
 
 test('framesIn counts the photographs in one section', () => {
   assert.equal(framesIn({ type: 'full-bleed', image: photo }), 1);

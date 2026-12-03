@@ -42,6 +42,29 @@ export function storyMap(sections) {
   };
 }
 
+/**
+ * For each section: how many photographs come before it (`frameStart`), and, for a `block` section, its place
+ * in the story: `index` (0-based), the first and last frame it holds (1-based, `to < from` when it holds none),
+ * and the story's total. Every other section has `block: null`.
+ */
+export function planSections(sections) {
+  const { frames: total, blocks } = storyMap(sections);
+  const plan = [];
+  let framesSoFar = 0;
+  let blockIndex = -1;
+  for (const section of sections) {
+    const entry = { frameStart: framesSoFar, block: null };
+    if (section.type === 'block') {
+      blockIndex += 1;
+      const held = blocks[blockIndex].frames;
+      entry.block = { index: blockIndex, from: framesSoFar + 1, to: framesSoFar + held, total };
+    }
+    framesSoFar += framesIn(section);
+    plan.push(entry);
+  }
+  return plan;
+}
+
 /** Each image's width over its height, to three decimals: the flex-grow that gives a row of mixed shapes one height. */
 export function rowGrow(images) {
   return images.map(({ width, height }) => Math.round((width / height) * 1000) / 1000);

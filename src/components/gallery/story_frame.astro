@@ -2,7 +2,8 @@
 /**
  * One photograph of a story as a segment of the film strip: sprocket columns with the frame's edge codes on both
  * sides, the photograph whole, and its caption under it. It is a button that opens the viewer, so the story's
- * frames page through the same viewer as a folder's.
+ * frames page through the same viewer as a folder's. On wide screens the strip look is dropped and a row of
+ * frames is justified: `grow` (width over height) lets each frame in a row take the width its shape needs.
  */
 import { Image } from "astro:assets";
 
@@ -17,14 +18,16 @@ interface Props {
   /** Two-digit position of this frame in the whole story. */
   number: string;
   loading: "eager" | "lazy";
+  /** Width over height, set for frames in a row. */
+  grow?: number;
 }
 
-const { image, alt, caption, camera, lens, settings, location, number, loading } = Astro.props;
+const { image, alt, caption, camera, lens, settings, location, number, loading, grow } = Astro.props;
 const text = alt || `Photo ${number}`;
 const meta = [location, settings].filter(Boolean).join(" · ");
 ---
 
-<div class="story-seg story-frame" data-story-frame>
+<div class="story-seg story-frame" data-story-frame id={`frame-${number}`} style={grow ? `--grow:${grow}` : undefined}>
   <div class="story-sp l" aria-hidden="true"><span class="story-edge">▸ {number}</span></div>
   <figure class="story-figure">
     <button
@@ -43,7 +46,7 @@ const meta = [location, settings].filter(Boolean).join(" · ");
         alt={text}
         class="story-img"
         widths={[400, 800, 1200]}
-        sizes="(max-width: 600px) 100vw, 520px"
+        sizes="(max-width: 600px) 100vw, (max-width: 900px) 520px, 760px"
         loading={loading}
       />
     </button>

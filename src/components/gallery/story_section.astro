@@ -1,5 +1,6 @@
 ---
 import StoryFrame from "./story_frame.astro";
+import { rowGrow } from "../../utils/storyMap.mjs";
 
 interface ImageRef {
   src: ImageMetadata;
@@ -31,9 +32,15 @@ interface Props {
   section: Section;
   /** How many photographs come before this section in the story. */
   frameStart?: number;
+  /** For a block section: its place in the story (see planSections). */
+  blockSpan?: { index: number; from: number; to: number; total: number } | null;
 }
 
-const { section, frameStart = 0 } = Astro.props;
+const { section, frameStart = 0, blockSpan = null } = Astro.props;
+const grows = section.images ? rowGrow(section.images.map((img) => img.src)) : [];
+const span = blockSpan && blockSpan.to >= blockSpan.from
+  ? `frames ${blockSpan.from === blockSpan.to ? blockSpan.from : `${blockSpan.from} to ${blockSpan.to}`} of ${blockSpan.total}`
+  : "";
 const number = (position: number) => String(frameStart + position + 1).padStart(2, "0");
 const loading = (position: number) => (frameStart + position === 0 ? "eager" : "lazy");
 // A diptych, a triptych and a horizontal scroll are all rows of photographs; on a phone they run down the strip.
@@ -42,11 +49,15 @@ const when = section.date?.toLocaleDateString("en-GB", { day: "numeric", month: 
 ---
 
 {section.type === "block" && (
-  <div class="story-seg" data-story-block>
+  <div class="story-seg" data-story-block id={blockSpan ? `block-${blockSpan.index}` : undefined}>
     <div class="story-sp l" aria-hidden="true"></div>
     <div class="story-block-band">
       <h2 class="story-block-title">{section.title}</h2>
       {when && <span class="story-block-when">{when}</span>}
+      {span && <span class="story-block-span">{span}</span>}
+      {span && (
+        <span class="story-block-progress" aria-hidden="true"><i style={`width:${(blockSpan!.to / blockSpan!.total) * 100}%`}></i></span>
+      )}
     </div>
     <div class="story-sp r" aria-hidden="true"></div>
   </div>
@@ -66,19 +77,24 @@ const when = section.date?.toLocaleDateString("en-GB", { day: "numeric", month: 
   />
 )}
 
-{rowTypes.includes(section.type) && section.images && section.images.map((img, i) => (
-  <StoryFrame
-    image={img.src}
-    alt={img.alt}
-    caption={img.caption}
-    camera={img.camera}
-    lens={img.lens}
-    settings={img.settings}
-    location={img.location}
-    number={number(i)}
-    loading={loading(i)}
-  />
-))}
+{rowTypes.includes(section.type) && section.images && (
+  <div class="story-row" data-story-row>
+    {section.images.map((img, i) => (
+      <StoryFrame
+        image={img.src}
+        alt={img.alt}
+        caption={img.caption}
+        camera={img.camera}
+        lens={img.lens}
+        settings={img.settings}
+        location={img.location}
+        number={number(i)}
+        loading={loading(i)}
+        grow={grows[i]}
+      />
+    ))}
+  </div>
+)}
 
 {section.type === "text" && section.content && (
   <div class="story-seg">
