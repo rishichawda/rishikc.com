@@ -637,10 +637,12 @@ const isoDate = content.date ? new Date(content.date).toISOString() : "";
 		const { signal } = controller;
 		const wide = window.matchMedia('(min-width: 1200px)');
 		let seen: IntersectionObserver | undefined;
+		let reflow: ResizeObserver | undefined;
 		let hintSeen = false;
 
 		function remove() {
 			seen?.disconnect();
+			reflow?.disconnect();
 			wrapper!.querySelector('.marginalia')?.remove();
 			wrapper!.classList.remove('has-marginalia');
 			section!.classList.remove('moved-to-margin');
@@ -664,8 +666,7 @@ const isoDate = content.date ? new Date(content.date).toISOString() : "";
 			wrapper!.append(aside);
 			wrapper!.classList.add('has-marginalia');
 
-			const asideTop = aside.getBoundingClientRect().top + window.scrollY;
-			let bottom = hint.offsetTop + hint.offsetHeight + 24;
+			const placed: { ref: HTMLAnchorElement; note: HTMLElement }[] = [];
 			refs.forEach((ref, index) => {
 				const target = section!.querySelector<HTMLElement>(ref.getAttribute('href') ?? '');
 				if (!target) return;
@@ -683,12 +684,24 @@ const isoDate = content.date ? new Date(content.date).toISOString() : "";
 				copy.querySelector('p')?.prepend(number);
 				note.append(...Array.from(copy.childNodes));
 				aside.append(note);
-				const wanted = ref.getBoundingClientRect().top + window.scrollY - asideTop;
-				const top = Math.max(wanted, bottom);
-				note.style.top = `${top}px`;
-				bottom = top + note.offsetHeight + 12;
+				placed.push({ ref, note });
 			});
 			section!.classList.add('moved-to-margin');
+
+			// Each note sits level with its mark. Placement reruns whenever the article reflows: after a client-side
+			// navigation the code block styles land after astro:page-load and shrink the page.
+			function place() {
+				const asideTop = aside.getBoundingClientRect().top + window.scrollY;
+				let bottom = hint.offsetTop + hint.offsetHeight + 24;
+				placed.forEach(({ ref, note }) => {
+					const wanted = ref.getBoundingClientRect().top + window.scrollY - asideTop;
+					const top = Math.max(wanted, bottom);
+					note.style.top = `${top}px`;
+					bottom = top + note.offsetHeight + 12;
+				});
+			}
+			reflow = new ResizeObserver(place);
+			reflow.observe(wrapper!);
 
 			// The hint goes once a first note has been on screen.
 			const first = aside.querySelector('.margin-note');
@@ -720,6 +733,6 @@ const isoDate = content.date ? new Date(content.date).toISOString() : "";
 
 		build();
 		wide.addEventListener('change', build, { signal });
-		document.addEventListener('astro:before-preparation', () => { controller.abort(); seen?.disconnect(); }, { once: true });
+		document.addEventListener('astro:before-preparation', () => { controller.abort(); seen?.disconnect(); reflow?.disconnect(); }, { once: true });
 	});
 </script>
