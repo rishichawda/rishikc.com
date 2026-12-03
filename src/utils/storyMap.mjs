@@ -9,6 +9,9 @@ const FRAMES_IN = {
   'horizontal-scroll': (section) => section.images?.length ?? 0,
 };
 
+/** How many photographs one section shows. */
+export const framesIn = (section) => FRAMES_IN[section.type]?.(section) ?? 0;
+
 /**
  * The shape of a story, read from its sections: how many frames it has, and for each block how many frames and
  * whether they are one row of several (a diptych, triptych or horizontal scroll) or single frames one after another.
@@ -24,7 +27,7 @@ export function storyMap(sections) {
       blocks.push(open);
       continue;
     }
-    const count = FRAMES_IN[section.type]?.(section) ?? 0;
+    const count = framesIn(section);
     if (count === 0) continue;
     frames += count;
     if (open) {

@@ -1,0 +1,58 @@
+---
+/**
+ * One photograph of a story as a segment of the film strip: sprocket columns with the frame's edge codes on both
+ * sides, the photograph whole, and its caption under it. It is a button that opens the viewer, so the story's
+ * frames page through the same viewer as a folder's.
+ */
+import { Image } from "astro:assets";
+
+interface Props {
+  image: ImageMetadata;
+  alt?: string;
+  caption?: string;
+  camera?: string;
+  lens?: string;
+  settings?: string;
+  location?: string;
+  /** Two-digit position of this frame in the whole story. */
+  number: string;
+  loading: "eager" | "lazy";
+}
+
+const { image, alt, caption, camera, lens, settings, location, number, loading } = Astro.props;
+const text = alt || `Photo ${number}`;
+const meta = [location, settings].filter(Boolean).join(" · ");
+---
+
+<div class="story-seg story-frame" data-story-frame>
+  <div class="story-sp l" aria-hidden="true"><span class="story-edge">▸ {number}</span></div>
+  <figure class="story-figure">
+    <button
+      type="button"
+      data-cursor="image"
+      class="lightbox-trigger story-trigger"
+      data-caption={caption || ""}
+      data-camera={camera || ""}
+      data-lens={lens || ""}
+      data-settings={settings || ""}
+      data-location={location || ""}
+      aria-label={`View full image: ${text}`}
+    >
+      <Image
+        src={image}
+        alt={text}
+        class="story-img"
+        widths={[400, 800, 1200]}
+        sizes="(max-width: 600px) 100vw, 520px"
+        loading={loading}
+      />
+    </button>
+    {(meta || caption) && (
+      <figcaption class="story-caption">
+        {meta && <span class="story-caption-meta">{meta}</span>}
+        {caption && <span>{caption}</span>}
+      </figcaption>
+    )}
+  </figure>
+  <div class="story-sp r" aria-hidden="true"><span class="story-edge">{number}A</span></div>
+</div>

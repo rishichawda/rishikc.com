@@ -1,7 +1,15 @@
 // Unit tests for the story layout helpers: node --test .github/scripts/story-map.test.mjs
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { storyMap, rowGrow } from '../../src/utils/storyMap.mjs';
+import { storyMap, rowGrow, framesIn } from '../../src/utils/storyMap.mjs';
+
+test('framesIn counts the photographs in one section', () => {
+  assert.equal(framesIn({ type: 'full-bleed', image: photo }), 1);
+  assert.equal(framesIn({ type: 'full-bleed' }), 0);
+  assert.equal(framesIn({ type: 'diptych', images: [photo, photo] }), 2);
+  assert.equal(framesIn({ type: 'text', content: 'words' }), 0);
+  assert.equal(framesIn({ type: 'block', title: 'I' }), 0);
+});
 
 const photo = { src: 'a.jpg' };
 

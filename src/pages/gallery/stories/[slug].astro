@@ -2,7 +2,9 @@
 import BaseLayout from "../../../layouts/base_layout.astro";
 import "../../../styles/global.css";
 import "../../../styles/gallery.css";
+import "../../../styles/story_roll.css";
 import { getCollection } from "astro:content";
+import { framesIn, storyMap } from "../../../utils/storyMap.mjs";
 import { authorRef, buildWebPageEntity, photoRights, websiteRef } from "../../../utils/jsonLd";
 import { previewImage } from "../../../utils/shareImage";
 import { LOCALE, ROBOTS } from "../../../utils/topics";
@@ -55,6 +57,15 @@ const {
 
 // Use scenario renderer for non-default scenarios
 const useScenarioRenderer = scenario && scenario !== "scrollytelling";
+
+// How many photographs come before each section, so every frame carries its place in the whole story.
+const { frames: frameCount } = storyMap(sections);
+let framesSoFar = 0;
+const frameStarts = sections.map((section) => {
+  const start = framesSoFar;
+  framesSoFar += framesIn(section);
+  return start;
+});
 
 // The cover photograph is blocked by robots.txt, so link previews use a downscaled crop.
 const preview = previewImage(`/previews/stories/${Astro.params.slug}.jpg`, story.data.cover_image_alt);
@@ -146,14 +157,14 @@ const pageSchemaEntities = [
           <StoryHero
             title={title}
             prologue={prologue}
-            cover_image={cover_image}
-            cover_image_alt={cover_image_alt}
-            storyId={story.id}
+            frames={frameCount}
+            reading_time={story.data.reading_time}
+            date={date}
           />
 
-          <div class="relative">
+          <div class="story-strip" data-story-strip>
             {sections.map((section, index) => (
-              <StorySection section={section} index={index} />
+              <StorySection section={section} frameStart={frameStarts[index]} />
             ))}
           </div>
         </>

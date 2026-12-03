@@ -501,6 +501,39 @@ check('story-page-opens', async (page) => {
   assert((await page.locator(H1).count()) === 1, 'expected one <h1> on the story page');
 });
 
+/** How many photographs a story shows, counted from its JSON the way src/utils/storyMap.mjs counts them. */
+const storyFrameCount = (data) => data.sections.reduce((sum, s) => sum + (s.type === 'full-bleed' ? (s.image ? 1 : 0) : ['diptych', 'triptych', 'horizontal-scroll'].includes(s.type) ? (s.images?.length ?? 0) : 0), 0);
+
+check('story-roll-phone', async (page) => {
+  // On a phone a story is one column of film: every frame whole and inside the screen, block bands with a title and a date, ornaments hidden from assistive technology.
+  const story = await firstStory();
+  if (!story) throw new Skip('no story in content/gallery/stories');
+  const blocks = story.data.sections.filter((s) => s.type === 'block');
+  for (const width of [390, 320]) {
+    await page.setViewportSize({ width, height: 800 });
+    await open(page, `/gallery/stories/${story.slug}/`);
+    await page.locator('[data-story-frame] img').evaluateAll((imgs) => Promise.all(imgs.map((img) => { img.loading = 'eager'; return img.decode().catch(() => {}); })));
+    const frames = await page.locator('[data-story-frame] img').evaluateAll((els) => els.map((img) => {
+      const box = img.getBoundingClientRect();
+      return { ratio: box.width / box.height, natural: img.naturalWidth / img.naturalHeight, right: box.right, left: box.left };
+    }));
+    assert(frames.length === storyFrameCount(story.data), `at ${width}px the story shows ${frames.length} frames, its JSON has ${storyFrameCount(story.data)}`);
+    frames.forEach((f, i) => {
+      assert(Math.abs(f.ratio - f.natural) / f.natural < 0.02, `at ${width}px frame ${i + 1} is cropped: shown at ${f.ratio.toFixed(2)}, file is ${f.natural.toFixed(2)}`);
+      assert(f.left >= 0 && f.right <= width, `at ${width}px frame ${i + 1} runs outside the screen (${f.left.toFixed(0)} to ${f.right.toFixed(0)})`);
+    });
+    assert(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), `the story scrolls sideways at ${width}px`);
+    const bands = await page.locator('[data-story-block]').allTextContents();
+    assert(bands.length === blocks.length, `at ${width}px the story shows ${bands.length} block bands, its JSON has ${blocks.length}`);
+    blocks.forEach((block, i) => {
+      const when = new Date(block.date).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
+      assert(bands[i].includes(block.title) && bands[i].includes(when), `block ${i + 1} reads "${bands[i].replace(/\s+/g, ' ').trim()}", expected "${block.title}" and "${when}"`);
+    });
+    const ornaments = await page.locator('[data-story-strip] .story-sp').evaluateAll((els) => els.map((el) => ({ hidden: el.getAttribute('aria-hidden'), focusable: el.querySelectorAll('a, button, input, [tabindex]').length })));
+    assert(ornaments.length > 0 && ornaments.every((o) => o.hidden === 'true' && o.focusable === 0), 'the sprocket columns are not all aria-hidden and free of controls');
+  }
+});
+
 check('darkroom-viewer-back', async (page) => {
   // On a phone the Back gesture must close the open viewer, not leave the Darkroom; and closing the viewer any other way must not leave a stray history entry behind.
   await open(page, '/');
