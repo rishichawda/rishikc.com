@@ -5,6 +5,7 @@ import "../../styles/global.css";
 import "../../styles/gallery.css";
 import StoryCard from "../../components/gallery/story_card.astro";
 import Lightbox from "../../components/gallery/lightbox.astro";
+import FilmFrame from "../../components/gallery/film_frame.astro";
 import { getCollection, getEntry } from "astro:content";
 import { buildWebPageEntity, photoRights } from "../../utils/jsonLd";
 import { ROBOTS } from "../../utils/topics";
@@ -172,33 +173,27 @@ const pageSchemaEntities = [
                 <ul class="frame-grid">
                   {folder.frames.map((frame, i) => (
                     <li>
-                      <button
-                        type="button"
-                        class="frame lightbox-trigger"
-                        data-frame
-                        data-name={frame.name}
-                        data-caption={frame.note}
-                        data-camera={frame.camera}
-                        data-lens={frame.lens}
-                        data-settings={frame.settings}
-                        data-location={frame.location}
-                        data-date={frame.date}
-                        data-folder={folder.directory}
-                        data-credit={frame.credit}
-                        aria-label={`${frame.name}: ${frame.caption || folder.title}`}
-                        aria-pressed="false"
-                      >
-                        <Image
-                          src={frame.image}
-                          alt=""
-                          role="presentation"
-                          class="frame-image"
-                          widths={[400, 800, 1200]}
-                          sizes="(max-width: 640px) 50vw, 240px"
-                          loading="lazy"
-                        />
-                        <span class="frame-name">{frame.name}</span>
-                      </button>
+                      <FilmFrame
+                        image={frame.image}
+                        number={String(i + 1).padStart(2, "0")}
+                        name={frame.name}
+                        label={`${frame.name}: ${frame.caption || folder.title}`}
+                        widths={[400, 800, 1200]}
+                        sizes="(max-width: 640px) 50vw, 240px"
+                        loading="lazy"
+                        attrs={{
+                          "data-name": frame.name,
+                          "data-caption": frame.note,
+                          "data-camera": frame.camera,
+                          "data-lens": frame.lens,
+                          "data-settings": frame.settings,
+                          "data-location": frame.location,
+                          "data-date": frame.date,
+                          "data-folder": folder.directory,
+                          "data-credit": frame.credit,
+                          "aria-pressed": "false",
+                        }}
+                      />
                     </li>
                   ))}
                 </ul>
@@ -364,39 +359,21 @@ const pageSchemaEntities = [
   .frame-grid {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(min(100%, 200px), 1fr));
-    gap: 14px;
+    /* Frames touch along a row, so each row reads as one strip of film (see film_frame.astro). */
+    column-gap: 0;
+    row-gap: 14px;
     margin: 0;
     padding: 0;
     list-style: none;
   }
-  .frame {
-    display: block;
-    width: 100%;
-    padding: 0;
-    border: 2px solid transparent;
-    background: transparent;
-    color: var(--color-text);
-    text-align: left;
-    cursor: pointer;
-  }
-  .frame[aria-pressed="true"] {
-    border-color: var(--color-accent);
-  }
-  .frame-image {
-    display: block;
-    width: 100%;
-    aspect-ratio: 4 / 3;
-    /* A contact sheet shows each frame whole: the photograph keeps its own shape inside an even cell. */
-    object-fit: contain;
-    background: #070908;
-  }
-  .frame-name {
-    display: block;
-    padding: 6px 2px 2px;
-    font-family: var(--font-mono);
-    font-size: 11px;
-    color: var(--color-text-secondary);
-    overflow-wrap: anywhere;
+  /* A file name takes two lines at most, so every frame is the same height and the two-row viewport below stays exact. */
+  .frame-grid :global(.frame-name) {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+    overflow: hidden;
+    min-height: 28px;
   }
   .open-folder {
     margin: 20px 0 0;
@@ -570,12 +547,7 @@ const pageSchemaEntities = [
   }
   .frame-grid {
     grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 20px;
-  }
-  .frame-name {
-    padding: 8px 0 0;
-    font-size: 12px;
-    color: var(--color-text);
+    row-gap: 20px;
   }
   .status {
     display: flex;
@@ -595,7 +567,8 @@ const pageSchemaEntities = [
     position: relative;
   }
   .frame-scroll {
-    max-height: calc(2 * ((100cqw - 40px - 40px) / 3 * 0.75 + 36px) + 20px);
+    /* Two frames tall: a frame is its window (4:3, 16px narrower than the cell) plus 91px of holes, edge code and a two-line name. */
+    max-height: calc(2 * (((100cqw - 14px) / 3 - 16px) * 0.75 + 91px) + 20px);
     overflow-y: auto;
     padding-right: 14px;
     scrollbar-width: thin;
@@ -646,7 +619,7 @@ const pageSchemaEntities = [
       padding: 14px;
     }
     .frame-scroll {
-      max-height: calc(2 * ((100cqw - 28px - 14px - 20px) / 2 * 0.75 + 44px) + 20px);
+      max-height: calc(2 * (((100cqw - 14px) / 2 - 16px) * 0.75 + 91px) + 20px);
     }
   }
 </style>

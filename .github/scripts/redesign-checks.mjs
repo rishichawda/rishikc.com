@@ -446,6 +446,43 @@ check('film-frame-folder', async (page) => {
   });
 });
 
+check('film-frame-index', async (page) => {
+  // The Darkroom index draws its frames the same way: holes, touching frames in a row, two columns on a phone, nothing phantom in a short last row.
+  const { readdir } = await import('node:fs/promises');
+  await page.setViewportSize({ width: 1360, height: 900 });
+  await open(page, '/gallery/');
+  const visible = page.locator('[data-folder-panel]:not([hidden]) [data-frame]');
+  const rows = await visible.evaluateAll((els) => els.map((el) => {
+    const box = el.getBoundingClientRect();
+    return { top: Math.round(box.top), left: box.left, right: box.right, holes: el.querySelectorAll('.film-holes').length, edge: el.querySelector('.film-edge')?.textContent.trim(), number: el.querySelector('[data-frame-number]')?.textContent.trim() };
+  }));
+  assert(rows.length > 3, `expected the open folder's frames, found ${rows.length}`);
+  rows.forEach((f, i) => assert(f.holes === 2 && f.edge === `${f.number}A`, `index frame ${i + 1} has ${f.holes} hole rows and edge "${f.edge}" for number "${f.number}"`));
+  const byTop = new Map();
+  rows.forEach((f) => byTop.set(f.top, [...(byTop.get(f.top) ?? []), f]));
+  for (const row of byTop.values()) {
+    row.sort((a, b) => a.left - b.left);
+    row.slice(1).forEach((f, i) => assert(Math.abs(f.left - row[i].right) <= 1, `frames in a row do not touch: gap is ${(f.left - row[i].right).toFixed(1)}px`));
+  }
+  for (const width of [320, 390]) {
+    await page.setViewportSize({ width, height: 800 });
+    const lefts = await visible.evaluateAll((els) => [...new Set(els.map((el) => Math.round(el.getBoundingClientRect().left)))]);
+    assert(lefts.length === 2, `at ${width}px the frames sit in ${lefts.length} columns, expected 2`);
+    assert(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), `the page scrolls sideways at ${width}px`);
+  }
+  await page.setViewportSize({ width: 1360, height: 900 });
+  const dirs = (await readdir(new URL('../../content/gallery/', import.meta.url), { withFileTypes: true })).filter((entry) => entry.isDirectory() && entry.name !== 'stories');
+  let odd = null;
+  for (const dir of dirs) {
+    const gallery = await readContent(`content/gallery/${dir.name}/gallery.json`).catch(() => null);
+    if (gallery && gallery.images.length % 3 !== 0) { odd = gallery; break; }
+  }
+  assert(odd, 'no folder has a frame count that leaves a short last row');
+  await page.locator(`button.folder[data-folder="${odd.directory}"]`).click();
+  const shown = await page.locator(`[data-folder-panel="${odd.directory}"]:not([hidden]) [data-frame]`).count();
+  assert(shown === odd.images.length, `${odd.directory} shows ${shown} frames, gallery.json has ${odd.images.length}`);
+});
+
 check('darkroom-viewer-back', async (page) => {
   // On a phone the Back gesture must close the open viewer, not leave the Darkroom; and closing the viewer any other way must not leave a stray history entry behind.
   await open(page, '/');

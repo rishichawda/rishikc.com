@@ -18,7 +18,7 @@ interface Props {
   widths: number[];
   sizes: string;
   loading: "eager" | "lazy";
-  attrs?: Record<string, string | boolean>;
+  attrs?: Record<string, string | boolean | undefined>;
 }
 
 const { image, number, name, label, widths, sizes, loading, attrs = {} } = Astro.props;
@@ -90,6 +90,7 @@ const { image, number, name, label, widths, sizes, loading, attrs = {} } = Astro
     gap: 3px;
     font-family: var(--font-mono);
     font-size: 11px;
+    line-height: 14px;
   }
   .film-row {
     display: flex;
