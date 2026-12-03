@@ -166,7 +166,10 @@ const photo_stories = defineCollection({
             prologue: z.string(),
 
             sections: z.array(z.object({
-                type: z.enum(["full-bleed", "text", "diptych", "triptych", "horizontal-scroll", "quote"]),
+                // "block" opens a block of the essay: it carries a title (place) and a date, and no photograph.
+                type: z.enum(["block", "full-bleed", "text", "diptych", "triptych", "horizontal-scroll", "quote"]),
+                title: z.string().optional(),
+                date: z.coerce.date().optional(),
                 image: image().optional(),
                 images: z.array(sectionImage).optional(),
                 content: z.string().optional(),
@@ -178,6 +181,13 @@ const photo_stories = defineCollection({
                 settings: z.string().optional(),
                 location: z.string().optional(),
             })),
+
+            // The contact sheet behind the story: every frame shot, with the kept ones marked. A story without it shows no sheet.
+            sheet: z.array(z.object({
+                src: image(),
+                kept: z.boolean(),
+                alt: z.string().optional(),
+            })).optional(),
 
             epilogue: z.object({
                 reflection: z.string(),

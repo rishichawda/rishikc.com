@@ -483,6 +483,24 @@ check('film-frame-index', async (page) => {
   assert(shown === odd.images.length, `${odd.directory} shows ${shown} frames, gallery.json has ${odd.images.length}`);
 });
 
+/** The first story in content/gallery/stories, read from disk (the dev server has no sitemap). Null when there is none. */
+const firstStory = async () => {
+  const { readdir } = await import('node:fs/promises');
+  const dirs = (await readdir(new URL('../../content/gallery/stories/', import.meta.url), { withFileTypes: true }).catch(() => [])).filter((entry) => entry.isDirectory());
+  for (const dir of dirs) {
+    const data = await readContent(`content/gallery/stories/${dir.name}/story.json`).catch(() => null);
+    if (data) return { slug: data.path.replace('/gallery/stories/', '').replace(/\/$/, ''), data };
+  }
+  return null;
+};
+
+check('story-page-opens', async (page) => {
+  const story = await firstStory();
+  if (!story) throw new Skip('no story in content/gallery/stories');
+  await open(page, `/gallery/stories/${story.slug}/`);
+  assert((await page.locator(H1).count()) === 1, 'expected one <h1> on the story page');
+});
+
 check('darkroom-viewer-back', async (page) => {
   // On a phone the Back gesture must close the open viewer, not leave the Darkroom; and closing the viewer any other way must not leave a stray history entry behind.
   await open(page, '/');
