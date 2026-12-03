@@ -589,6 +589,69 @@ check('story-sheet', async (page) => {
   assert(alts.every((alt) => /, (kept|cut)$/.test(alt ?? '')), `a sheet frame's text alternative does not say kept or cut: ${alts.find((alt) => !/, (kept|cut)$/.test(alt ?? ''))}`);
 });
 
+check('viewer-phone-bar', async (page) => {
+  // On a phone every viewer control sits in one bar at the foot of the screen, large enough for a thumb; Roll opens a sheet of all frames; Negative shows the frame as a negative.
+  await page.setViewportSize({ width: 390, height: 844 });
+  await open(page, '/gallery/bird-photography/');
+  const total = await page.locator('[data-contact-sheet] [data-frame]').count();
+  await page.locator('[data-contact-sheet] [data-frame]').first().click();
+  assert((await page.locator('#gallery-lightbox.active').count()) === 1, 'the viewer did not open');
+  const bar = await page.evaluate(() => ['lightbox-bar-prev', 'lightbox-roll', 'lightbox-negative', 'lightbox-bar-next'].map((id) => {
+    const box = document.getElementById(id)?.getBoundingClientRect();
+    return box ? { id, top: Math.round(box.top), bottom: box.bottom, height: box.height, width: box.width } : { id, missing: true };
+  }));
+  bar.forEach((b) => assert(!b.missing, `the bar has no #${b.id}`));
+  assert(new Set(bar.map((b) => b.top)).size === 1, `the four bar buttons are not in one row: tops ${bar.map((b) => b.top)}`);
+  bar.forEach((b) => assert(b.height >= 52 && b.width >= 52, `#${b.id} is ${b.width.toFixed(0)}x${b.height.toFixed(0)}, a thumb needs at least 52px`));
+  assert(bar[0].bottom > 844 * 0.8, `the bar sits at ${bar[0].bottom.toFixed(0)}px, not at the foot of the screen`);
+  assert(!(await page.locator('#lightbox-prev').isVisible()), 'the in-stage previous arrow still shows on a phone');
+  await page.locator('#lightbox-roll').click();
+  assert((await page.locator('#lightbox-roll').getAttribute('aria-expanded')) === 'true', 'Roll did not set aria-expanded');
+  assert((await page.locator('[data-roll-sheet]').isVisible()), 'Roll did not open the sheet');
+  assert((await page.locator('[data-roll-frame]').count()) === total, `the Roll lists ${await page.locator('[data-roll-frame]').count()} frames, the folder has ${total}`);
+  await page.locator('[data-roll-frame]').nth(2).click();
+  assert(!(await page.locator('[data-roll-sheet]').isVisible()), 'picking a frame did not close the Roll');
+  assert((await page.locator('#lightbox-counter').textContent()).trim() === `3 / ${total}`, 'picking the third frame did not show it');
+  await page.locator('#lightbox-negative').click();
+  assert((await page.locator('#lightbox-negative').getAttribute('aria-pressed')) === 'true', 'Negative did not set aria-pressed');
+  assert((await page.locator('#lightbox-image').evaluate((img) => getComputedStyle(img).filter)).includes('invert'), 'Negative did not invert the photograph');
+  await page.locator('.gallery-lightbox-close').click();
+  await page.locator('[data-contact-sheet] [data-frame]').first().click();
+  assert((await page.locator('#lightbox-negative').getAttribute('aria-pressed')) === 'false', 'Negative stayed on after the viewer closed');
+  assert(!(await page.locator('#lightbox-image').evaluate((img) => getComputedStyle(img).filter)).includes('invert'), 'the photograph is still a negative after reopening');
+  await page.locator('.gallery-lightbox-close').click();
+  await page.setViewportSize({ width: 1360, height: 860 });
+  await page.locator('[data-contact-sheet] [data-frame]').first().click();
+  assert(!(await page.locator('#lightbox-roll').isVisible()) && !(await page.locator('#lightbox-negative').isVisible()), 'the phone bar shows on a wide screen');
+  assert(await page.locator('#lightbox-prev').isVisible(), 'the in-stage previous arrow is gone on a wide screen');
+});
+
+check('viewer-phone-one-frame', async (page) => {
+  // A viewer with a single frame has nothing to page through: no previous or next, and a Roll of one.
+  await page.setViewportSize({ width: 390, height: 844 });
+  await open(page, '/gallery/bird-photography/');
+  await page.evaluate(() => document.querySelectorAll('[data-contact-sheet] [data-frame]').forEach((el, i) => { if (i > 0) el.setAttribute('hidden', ''); }));
+  await page.locator('[data-contact-sheet] [data-frame]').first().click();
+  assert((await page.locator('#gallery-lightbox.active').count()) === 1, 'the viewer did not open');
+  assert(!(await page.locator('#lightbox-bar-prev').isVisible()) && !(await page.locator('#lightbox-bar-next').isVisible()), 'previous and next show with one frame');
+  await page.locator('#lightbox-roll').click();
+  assert((await page.locator('[data-roll-frame]').count()) === 1, `the Roll lists ${await page.locator('[data-roll-frame]').count()} frames, expected 1`);
+});
+
+check('viewer-phone-reduced-motion', async (page) => {
+  // The Roll sheet and the Negative toggle change state without animating.
+  await page.setViewportSize({ width: 390, height: 844 });
+  await open(page, '/gallery/bird-photography/');
+  await page.locator('[data-contact-sheet] [data-frame]').first().click();
+  await page.locator('#lightbox-roll').click();
+  const sheet = await page.locator('[data-roll-sheet]').evaluate((el) => getComputedStyle(el).transitionDuration);
+  assert(isInstant(sheet), `the Roll sheet transition-duration is ${sheet}`);
+  const negative = await page.locator('#lightbox-image').evaluate((img) => getComputedStyle(img).transitionProperty + ' ' + getComputedStyle(img).transitionDuration);
+  await page.locator('#lightbox-negative').click();
+  const after = await page.locator('#lightbox-image').evaluate((img) => getComputedStyle(img).transitionDuration);
+  assert(isInstant(after), `the photograph's transition-duration is ${after} after Negative (before: ${negative})`);
+}, { reducedMotion: 'reduce' });
+
 check('darkroom-viewer-back', async (page) => {
   // On a phone the Back gesture must close the open viewer, not leave the Darkroom; and closing the viewer any other way must not leave a stray history entry behind.
   await open(page, '/');

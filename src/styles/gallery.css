@@ -195,6 +195,7 @@
 }
 
 .viewer-window {
+  position: relative;
   display: flex;
   flex: 1;
   flex-direction: column;
@@ -397,6 +398,12 @@
   color: #0f1311;
 }
 
+/* Wide screens have the arrows and the key hints; the bar and the Roll are for phones (below). */
+.viewer-tools,
+.viewer-roll {
+  display: none;
+}
+
 @media (max-width: 899px) {
   .gallery-lightbox {
     padding: 12px;
@@ -419,6 +426,112 @@
     border-top: 2px solid #edefec;
     border-left: 0;
   }
+
+  /* Phones: one bar of controls at the foot, where a thumb reaches. The arrows over the picture and the key hints go. */
+  .gallery-lightbox-nav,
+  .viewer-foot {
+    display: none;
+  }
+  .viewer-tools {
+    display: grid;
+    flex: none;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    border-top: 2px solid #edefec;
+    background: #0f1311;
+  }
+  .viewer-tool {
+    min-width: 52px;
+    min-height: 52px;
+    padding: 0 8px;
+    border: 0;
+    border-right: 1px solid rgba(237, 239, 236, 0.18);
+    background: transparent;
+    color: #edefec;
+    font-family: var(--font-mono);
+    font-size: 13px;
+    cursor: pointer;
+  }
+  .viewer-tool:last-child {
+    border-right: 0;
+  }
+  .viewer-tool[aria-pressed="true"],
+  .viewer-tool[aria-expanded="true"] {
+    background: #edefec;
+    color: #0f1311;
+  }
+  .viewer-tool:focus-visible {
+    outline: 2px solid #edefec;
+    outline-offset: -4px;
+  }
+  /* The Roll: every frame as a sheet over the picture, above the bar. It does not animate. */
+  .viewer-roll {
+    position: absolute;
+    right: 0;
+    bottom: 54px;
+    left: 0;
+    z-index: 203;
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+    max-height: 55%;
+    padding: 10px;
+    overflow-y: auto;
+    border-top: 2px solid #edefec;
+    background: #161a18;
+  }
+  .viewer-roll[hidden] {
+    display: none;
+  }
+  .viewer-roll-frame {
+    position: relative;
+    display: block;
+    height: 120px;
+    padding: 0;
+    border: 0;
+    background: #070908;
+    color: #c98a3e;
+    font-family: var(--font-mono);
+    font-size: 10px;
+    cursor: pointer;
+  }
+  .gallery-lightbox .viewer-roll-frame img {
+    position: static;
+    inset: auto;
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    z-index: auto;
+    touch-action: auto;
+  }
+  .viewer-roll-frame span {
+    position: absolute;
+    top: 4px;
+    left: 6px;
+  }
+  .viewer-roll-frame[aria-current="true"] {
+    outline: 2px solid var(--color-accent);
+    outline-offset: -2px;
+  }
+  .viewer-roll-frame:focus-visible {
+    outline: 2px solid #edefec;
+    outline-offset: -2px;
+  }
+}
+
+/* Negative: the frame as a colour negative, with an orange cast. A state, not motion. */
+.gallery-lightbox.negative #lightbox-image {
+  filter: invert(1) sepia(0.45) hue-rotate(-12deg) contrast(0.9);
+}
+.gallery-lightbox.negative .viewer-stage::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 201;
+  background: #e67828;
+  mix-blend-mode: multiply;
+  opacity: 0.35;
+  pointer-events: none;
 }
 
 /* Lightbox touch swipe hint */

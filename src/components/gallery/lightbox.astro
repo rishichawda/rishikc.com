@@ -24,6 +24,14 @@
         <p id="lightbox-rights" class="rail-rights"></p>
       </aside>
     </div>
+    <!-- Phones: every control in one bar at the foot, where a thumb reaches. The arrows over the stage and the key hints are for wide screens. -->
+    <div class="viewer-tools" data-viewer-tools>
+      <button type="button" id="lightbox-bar-prev" class="viewer-tool">Prev</button>
+      <button type="button" id="lightbox-roll" class="viewer-tool" aria-expanded="false" aria-controls="lightbox-roll-sheet">Roll</button>
+      <button type="button" id="lightbox-negative" class="viewer-tool" aria-pressed="false">Negative</button>
+      <button type="button" id="lightbox-bar-next" class="viewer-tool">Next</button>
+    </div>
+    <div id="lightbox-roll-sheet" class="viewer-roll" data-roll-sheet role="group" aria-label="All frames" hidden></div>
     <div class="viewer-foot"><span>&larr; &rarr; previous / next</span><span>Esc closes</span></div>
   </div>
 </div>
@@ -38,6 +46,11 @@
     const closeBtn = lightbox?.querySelector(".gallery-lightbox-close");
     const prevBtn = document.getElementById("lightbox-prev");
     const nextBtn = document.getElementById("lightbox-next");
+    const barPrevBtn = document.getElementById("lightbox-bar-prev");
+    const barNextBtn = document.getElementById("lightbox-bar-next");
+    const rollBtn = document.getElementById("lightbox-roll");
+    const negativeBtn = document.getElementById("lightbox-negative");
+    const rollSheet = document.getElementById("lightbox-roll-sheet");
 
     if (!lightbox || !lightboxImg) return;
 
@@ -80,6 +93,47 @@
         image.decoding = "async";
         image.src = source.src;
         return image;
+      });
+    }
+
+    // The Roll: every frame of the open folder or story as a sheet over the picture; a tap shows that frame.
+    function closeRoll() {
+      if (!rollSheet) return;
+      rollSheet.hidden = true;
+      if (rollBtn) rollBtn.setAttribute("aria-expanded", "false");
+    }
+
+    function buildRoll() {
+      if (!rollSheet) return;
+      rollSheet.innerHTML = "";
+      triggers.forEach(function(trigger, i) {
+        var source = trigger.querySelector("img");
+        var frame = document.createElement("button");
+        frame.type = "button";
+        frame.className = "viewer-roll-frame";
+        frame.setAttribute("data-roll-frame", "");
+        frame.setAttribute("aria-label", "Frame " + (i + 1) + " of " + triggers.length);
+        var thumb = document.createElement("img");
+        thumb.src = source ? source.src : "";
+        thumb.alt = "";
+        var number = document.createElement("span");
+        number.setAttribute("aria-hidden", "true");
+        number.textContent = String(i + 1).padStart(2, "0");
+        frame.appendChild(thumb);
+        frame.appendChild(number);
+        frame.addEventListener("click", function() {
+          showImage(i);
+          closeRoll();
+        });
+        rollSheet.appendChild(frame);
+      });
+    }
+
+    function markRoll() {
+      if (!rollSheet) return;
+      rollSheet.querySelectorAll("[data-roll-frame]").forEach(function(frame, i) {
+        if (i === currentIndex) frame.setAttribute("aria-current", "true");
+        else frame.removeAttribute("aria-current");
       });
     }
 
@@ -142,8 +196,10 @@
       preloadNeighbours();
 
       // Show/hide nav arrows
-      if (prevBtn) prevBtn.style.display = triggers.length > 1 ? "" : "none";
-      if (nextBtn) nextBtn.style.display = triggers.length > 1 ? "" : "none";
+      [prevBtn, nextBtn, barPrevBtn, barNextBtn].forEach(function(button) {
+        if (button) button.style.display = triggers.length > 1 ? "" : "none";
+      });
+      markRoll();
     }
 
     // The lightbox lives inside <main>, so make everything around it inert, level by level,
@@ -160,6 +216,7 @@
 
     function openLightbox(index) {
       collectTriggers();
+      buildRoll();
       showImage(index);
       lightbox.classList.add("active");
       document.body.style.overflow = "hidden";
@@ -185,6 +242,10 @@
 
     function closeLightbox() {
       lightbox.classList.remove("active");
+      // The sheet and the negative do not outlast the viewer.
+      closeRoll();
+      lightbox.classList.remove("negative");
+      if (negativeBtn) negativeBtn.setAttribute("aria-pressed", "false");
       document.body.style.overflow = "";
       setBackgroundInert(false);
       lightboxImg.style.transform = "";
@@ -231,6 +292,25 @@
     closeBtn?.addEventListener("click", dismissLightbox);
     prevBtn?.addEventListener("click", () => navigate(-1));
     nextBtn?.addEventListener("click", () => navigate(1));
+    barPrevBtn?.addEventListener("click", () => navigate(-1));
+    barNextBtn?.addEventListener("click", () => navigate(1));
+
+    rollBtn?.addEventListener("click", () => {
+      if (!rollSheet) return;
+      const opening = rollSheet.hidden;
+      rollSheet.hidden = !opening;
+      rollBtn.setAttribute("aria-expanded", String(opening));
+      if (opening) {
+        markRoll();
+        const current = rollSheet.querySelector('[aria-current="true"]');
+        if (current) current.focus();
+      }
+    });
+
+    negativeBtn?.addEventListener("click", () => {
+      const on = lightbox.classList.toggle("negative");
+      negativeBtn.setAttribute("aria-pressed", String(on));
+    });
 
     lightbox.addEventListener("click", (e) => {
       if (e.target === lightbox) dismissLightbox();
@@ -238,7 +318,15 @@
 
     document.addEventListener("keydown", (e) => {
       if (!lightbox.classList.contains("active")) return;
-      if (e.key === "Escape") dismissLightbox();
+      if (e.key === "Escape") {
+        // An open Roll closes first; a second Escape closes the viewer.
+        if (rollSheet && !rollSheet.hidden) {
+          closeRoll();
+          if (rollBtn) rollBtn.focus();
+        } else {
+          dismissLightbox();
+        }
+      }
       if (e.key === "ArrowLeft") navigate(-1);
       if (e.key === "ArrowRight") navigate(1);
     });
