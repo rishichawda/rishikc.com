@@ -568,6 +568,27 @@ check('story-essay-wide', async (page) => {
   assert(!(await map.isVisible()), 'the layout map shows on a phone');
 });
 
+check('story-sheet', async (page) => {
+  // A story that carries a contact sheet ends with it: every frame shot, the kept ones circled, in four columns on a phone. A story without one shows none.
+  const story = await firstStory();
+  if (!story) throw new Skip('no story in content/gallery/stories');
+  await page.setViewportSize({ width: 390, height: 800 });
+  await open(page, `/gallery/stories/${story.slug}/`);
+  const sheet = story.data.sheet;
+  if (!sheet) {
+    assert((await page.locator('[data-story-sheet]').count()) === 0, 'a story without a sheet shows one');
+    return;
+  }
+  assert((await page.locator('[data-story-sheet]').count()) === 1, 'the story does not show its contact sheet');
+  assert((await page.locator('[data-sheet-cell]').count()) === sheet.length, `the sheet shows ${await page.locator('[data-sheet-cell]').count()} frames, its JSON has ${sheet.length}`);
+  const kept = sheet.filter((cell) => cell.kept).length;
+  assert((await page.locator('[data-sheet-cell][data-kept]').count()) === kept, `the sheet marks ${await page.locator('[data-sheet-cell][data-kept]').count()} frames as kept, its JSON has ${kept}`);
+  const lefts = await page.locator('[data-sheet-cell]').evaluateAll((els) => [...new Set(els.map((el) => Math.round(el.getBoundingClientRect().left)))]);
+  assert(lefts.length === 4, `at 390px the sheet has ${lefts.length} columns, expected 4`);
+  const alts = await page.locator('[data-sheet-cell] img').evaluateAll((els) => els.map((el) => el.getAttribute('alt')));
+  assert(alts.every((alt) => /, (kept|cut)$/.test(alt ?? '')), `a sheet frame's text alternative does not say kept or cut: ${alts.find((alt) => !/, (kept|cut)$/.test(alt ?? ''))}`);
+});
+
 check('darkroom-viewer-back', async (page) => {
   // On a phone the Back gesture must close the open viewer, not leave the Darkroom; and closing the viewer any other way must not leave a stray history entry behind.
   await open(page, '/');

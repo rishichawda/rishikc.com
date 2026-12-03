@@ -6,6 +6,7 @@ import "../../../styles/story_roll.css";
 import { getCollection } from "astro:content";
 import { planSections, storyMap } from "../../../utils/storyMap.mjs";
 import StoryMap from "../../../components/gallery/story_map.astro";
+import StorySheet from "../../../components/gallery/story_sheet.astro";
 import { authorRef, buildWebPageEntity, photoRights, websiteRef } from "../../../utils/jsonLd";
 import { previewImage } from "../../../utils/shareImage";
 import { LOCALE, ROBOTS } from "../../../utils/topics";
@@ -152,7 +153,7 @@ const pageSchemaEntities = [
         />
       ) : (
         <div class={`story-layout${hasMap ? " has-map" : ""}`}>
-          {hasMap && <StoryMap sections={sections} reading_time={story.data.reading_time} indexHref="#frame-01" />}
+          {hasMap && <StoryMap sections={sections} reading_time={story.data.reading_time} indexHref={story.data.sheet ? "#story-sheet" : "#frame-01"} />}
           <div class="story-main">
             <StoryHero
               title={title}
@@ -167,6 +168,7 @@ const pageSchemaEntities = [
                 <StorySection section={section} frameStart={plan[index].frameStart} blockSpan={plan[index].block} />
               ))}
             </div>
+            {story.data.sheet && <StorySheet sheet={story.data.sheet} />}
           </div>
         </div>
       )

@@ -1,0 +1,43 @@
+---
+/**
+ * The contact sheet behind a story: every frame shot, in four columns. The kept frames are circled in orange and
+ * the cut ones are crossed out. The marks are drawing only; each frame's text alternative says kept or cut.
+ */
+import { Image } from "astro:assets";
+
+interface Props {
+  sheet: { src: ImageMetadata; kept: boolean; alt?: string }[];
+}
+
+const { sheet } = Astro.props;
+const kept = sheet.filter((cell) => cell.kept).length;
+---
+
+<section class="story-sheet" data-story-sheet id="story-sheet" aria-label="The sheet behind the story">
+  <h2 class="story-block-when">The sheet behind the story</h2>
+  <p class="story-sheet-count">{sheet.length} frames shot, {kept} kept</p>
+  <ul class="story-sheet-grid">
+    {sheet.map((cell, i) => (
+      <li class="story-sheet-cell" data-sheet-cell data-kept={cell.kept ? "" : undefined}>
+        <Image
+          src={cell.src}
+          alt={`${cell.alt || `Frame ${i + 1}`}, ${cell.kept ? "kept" : "cut"}`}
+          class="story-sheet-img"
+          widths={[200, 400]}
+          sizes="(max-width: 600px) 25vw, 120px"
+          loading="lazy"
+        />
+        <svg viewBox="0 0 100 125" preserveAspectRatio="none" aria-hidden="true">
+          {cell.kept ? (
+            <ellipse cx="50" cy="62" rx="46" ry="57" transform="rotate(-3 50 62)" />
+          ) : (
+            <>
+              <line x1="14" y1="18" x2="86" y2="107" />
+              <line x1="86" y1="18" x2="14" y2="107" />
+            </>
+          )}
+        </svg>
+      </li>
+    ))}
+  </ul>
+</section>
