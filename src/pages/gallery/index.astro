@@ -11,7 +11,6 @@ import { buildWebPageEntity, photoRights } from "../../utils/jsonLd";
 import { ROBOTS } from "../../utils/topics";
 import Breadcrumbs from "../../components/common/breadcrumbs.astro";
 
-import { Image } from "astro:assets";
 
 // Define interfaces needed for profile data
 interface Social {
@@ -92,8 +91,6 @@ const itemListElements: Record<string, unknown>[] = galleryItems.map(
 );
 
 const hasStories = sortedStories.length > 0;
-const featuredStory = sortedStories[0];
-const remainingStories = sortedStories.slice(1);
 
 // The folder browser: one folder per gallery, named by its directory, with the frames inside.
 const folders = [...galleries]
@@ -215,32 +212,11 @@ const pageSchemaEntities = [
           <h2 class="section-title">Photo stories</h2>
           <p class="section-note">The developed prints: frames in sequence, with the story behind them.</p>
         </div>
-        {featuredStory && (
-          <a href={featuredStory.data.path} class="featured-story">
-            <Image
-              src={featuredStory.data.cover_image}
-              alt={featuredStory.data.cover_image_alt || featuredStory.data.title}
-              class="featured-image"
-              widths={[640, 1024, 1920]}
-              sizes="(max-width: 768px) 100vw, 1440px"
-              loading="eager"
-              transition:name={`story-cover-${featuredStory.id}`}
-            />
-            <span class="featured-body">
-              <span class="featured-kicker">Photo story</span>
-              <span class="featured-title" transition:name={`${featuredStory.id}-title`}>{featuredStory.data.title}</span>
-              <span class="featured-desc">{featuredStory.data.description}</span>
-              <span class="featured-cta">Open the story</span>
-            </span>
-          </a>
-        )}
-        {remainingStories.length > 0 && (
-          <div class="story-grid">
-            {remainingStories.map((story, index) => (
-              <StoryCard story={story} featured={index === 0} />
-            ))}
-          </div>
-        )}
+        <div class="story-grid">
+          {sortedStories.map((story, index) => (
+            <StoryCard story={story} wide={index < 2} />
+          ))}
+        </div>
       </section>
     ) : (
       <p class="stories-empty">Photo stories are coming: frames in sequence, with captions that carry the exposure.</p>
@@ -419,51 +395,29 @@ const pageSchemaEntities = [
     font-size: 12px;
     color: var(--color-text-tertiary);
   }
-  .featured-story {
-    position: relative;
-    display: block;
-    margin-top: 24px;
-    color: #fff;
-    text-decoration: none;
-    overflow: hidden;
-    border: 2px solid var(--color-text);
-  }
-  .featured-image {
-    display: block;
-    width: 100%;
-    max-height: 70vh;
-    object-fit: cover;
-  }
-  .featured-body {
-    position: absolute;
-    inset: auto 0 0 0;
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-    padding: 24px;
-    background: linear-gradient(transparent, rgba(0, 0, 0, 0.85));
-  }
-  .featured-kicker,
-  .featured-cta {
-    font-family: var(--font-mono);
-    font-size: 12px;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
-  }
-  .featured-title {
-    font-size: clamp(28px, 4vw, 48px);
-    font-weight: 800;
-    letter-spacing: -0.03em;
-    line-height: 1.05;
-  }
-  .featured-desc {
-    max-width: 60ch;
-  }
+  /* Two stories across in the first row, three in every row after: each cover is shown smaller, so its file can be too.
+     A tablet shows two across and a phone one. */
   .story-grid {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr));
+    grid-template-columns: 1fr;
     gap: 24px;
     margin-top: 24px;
+  }
+  @media (min-width: 641px) {
+    .story-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+  @media (min-width: 1025px) {
+    .story-grid {
+      grid-template-columns: repeat(6, minmax(0, 1fr));
+    }
+    .story-grid > :global(.story-card) {
+      grid-column: span 2;
+    }
+    .story-grid > :global(.story-card:nth-child(-n + 2)) {
+      grid-column: span 3;
+    }
   }
   .stories-empty {
     max-width: 62ch;
