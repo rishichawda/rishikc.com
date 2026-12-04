@@ -728,6 +728,45 @@ check('viewer-phone-reduced-motion', async (page) => {
   assert(isInstant(after), `the photograph's transition-duration is ${after} after Negative (before: ${negative})`);
 }, { reducedMotion: 'reduce' });
 
+check('story-landscape-phone', async (page) => {
+  // On a landscape phone the frame takes the full height and its text sits beside it; the viewer does the same, so a portrait is never pushed below the fold.
+  const story = await firstStory();
+  if (!story) throw new Skip('no story in content/gallery/stories');
+  await page.setViewportSize({ width: 740, height: 360 });
+  await open(page, `/gallery/stories/${story.slug}/`);
+  const frame = await page.locator('[data-story-frame]').first().evaluate((el) => {
+    const img = el.querySelector('img');
+    const caption = el.querySelector('figcaption');
+    img.loading = 'eager';
+    const box = img.getBoundingClientRect();
+    return { height: box.height, right: box.right, ratio: box.width / box.height, natural: img.naturalWidth / img.naturalHeight, captionLeft: caption?.getBoundingClientRect().left ?? null };
+  });
+  assert(frame.height <= 360, `the first frame is ${frame.height.toFixed(0)}px tall on a 360px screen`);
+  assert(frame.captionLeft !== null && frame.captionLeft >= frame.right - 1, `the caption (left ${frame.captionLeft}) is not beside the frame (right ${frame.right.toFixed(0)})`);
+  assert(Math.abs(frame.ratio - frame.natural) / frame.natural < 0.02, `the frame is cropped: shown at ${frame.ratio.toFixed(2)}, file is ${frame.natural.toFixed(2)}`);
+  await open(page, '/gallery/bird-photography/');
+  await page.locator('[data-contact-sheet] [data-frame]').first().click();
+  await page.waitForFunction(() => document.getElementById('lightbox-image')?.complete && document.getElementById('lightbox-image').naturalWidth > 0, undefined, { timeout: 8000 });
+  const viewer = await page.evaluate(() => {
+    const img = document.getElementById('lightbox-image').getBoundingClientRect();
+    const rail = document.getElementById('lightbox-caption-bar').getBoundingClientRect();
+    return { top: img.top, bottom: img.bottom, height: img.height, right: img.right, railLeft: rail.left };
+  });
+  assert(viewer.top >= 0 && viewer.bottom <= 360, `the viewer photograph runs from ${viewer.top.toFixed(0)} to ${viewer.bottom.toFixed(0)} on a 360px screen`);
+  assert(viewer.height >= 150, `the viewer photograph is only ${viewer.height.toFixed(0)}px tall`);
+  assert(viewer.railLeft >= viewer.right - 1, `the caption rail (left ${viewer.railLeft.toFixed(0)}) is not beside the photograph (right ${viewer.right.toFixed(0)})`);
+});
+
+check('story-strip-ink', async (page) => {
+  // Text on the dark film strip keeps its own light colour, wherever the strip sits on the page and whatever theme the visitor picked: the "END OF ROLL" band lies outside the story layout.
+  const story = await firstStory();
+  if (!story) throw new Skip('no story in content/gallery/stories');
+  await page.setViewportSize({ width: 390, height: 800 });
+  await open(page, `/gallery/stories/${story.slug}/`);
+  const color = await page.locator('.story-end').evaluate((el) => getComputedStyle(el).color);
+  assert(color === 'rgb(166, 174, 169)', `the END OF ROLL text is ${color} on the dark strip, expected the strip's light grey rgb(166, 174, 169)`);
+});
+
 check('viewer-roll-touch', async (page) => {
   // A finger moving inside the Roll scrolls the Roll: it must not drag the photograph or dismiss the viewer.
   await page.setViewportSize({ width: 390, height: 844 });

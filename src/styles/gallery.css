@@ -509,6 +509,23 @@
   }
 }
 
+/* A landscape phone is short: the photograph and the caption rail sit side by side, as on a wide screen. */
+@media (max-width: 899px) and (orientation: landscape) and (max-height: 500px) {
+  .viewer-body {
+    flex-direction: row;
+  }
+  .viewer-stage {
+    min-height: 0;
+  }
+  .viewer-rail {
+    flex: none;
+    width: 36%;
+    max-height: none;
+    border-top: 0;
+    border-left: 2px solid #edefec;
+  }
+}
+
 /* Negative: the frame as a colour negative, with an orange cast. A state, not motion. */
 .gallery-lightbox.negative #lightbox-image {
   filter: invert(1) sepia(0.45) hue-rotate(-12deg) contrast(0.9);

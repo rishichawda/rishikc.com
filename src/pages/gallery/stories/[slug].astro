@@ -233,7 +233,8 @@ const pageSchemaEntities = [
   /* ─── Breadcrumb Navigation ─── */
   .story-breadcrumb {
     position: absolute;
-    top: calc(var(--nav-height, 64px) + var(--space-4));
+    /* The page starts below the header, so the breadcrumb sits a little under the page's own top. */
+    top: var(--space-4);
     left: var(--space-6);
     z-index: 30;
   }
@@ -377,7 +378,6 @@ const pageSchemaEntities = [
     font-weight: 300;
     max-width: 640px;
     margin: 0 auto;
-    opacity: 0.6;
   }
 </style>
 

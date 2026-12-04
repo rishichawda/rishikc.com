@@ -3,7 +3,8 @@
    justified. The strip is always dark, so inside it the ink colours are fixed (the Darkroom can be switched to the
    light theme); on a wide screen the strip drops its ground and the ink follows the theme. */
 
-.story-layout {
+/* Defined on the page, not the layout: the strip's "END OF ROLL" band lies outside the layout. */
+.story-page {
   --ink: #edefec;
   --ink-2: #c9cec9;
   --ink-3: #a6aea9;
@@ -12,7 +13,7 @@
   max-width: 520px;
   margin: 0 auto;
   /* The page's "Gallery" breadcrumb floats over the top of the page, so the title starts below it. */
-  padding: 136px 16px 18px;
+  padding: 72px 16px 18px;
   display: flex;
   flex-direction: column;
   gap: 10px;
@@ -154,7 +155,7 @@
 .story-words {
   margin: 0;
   padding: 14px 0 22px;
-  font-size: 17px;
+  font-size: 15px;
   line-height: 1.6;
   color: var(--ink-2);
 }
@@ -216,13 +217,15 @@
 }
 
 @media (min-width: 900px) {
-  .story-layout {
+  .story-page {
     --ink: var(--color-text);
     --ink-2: var(--color-text-secondary);
     --ink-3: var(--color-text-tertiary);
+  }
+  .story-layout {
     max-width: 1200px;
     margin: 0 auto;
-    padding: 136px var(--page-gutter, 32px) 0;
+    padding: 72px var(--page-gutter, 32px) 0;
   }
   .story-layout.has-map {
     display: grid;
@@ -311,7 +314,7 @@
   .story-words {
     max-width: 640px;
     padding: 0 0 28px;
-    font-size: 20px;
+    font-size: 17px;
     line-height: 1.5;
   }
   .story-epilogue-body {
@@ -490,5 +493,37 @@
   }
   .story-sheet-edge {
     font-size: 9px;
+  }
+}
+
+/* A landscape phone is short: the frame takes the full height and its text sits beside it. */
+@media (max-width: 899px) and (orientation: landscape) and (max-height: 500px) {
+  .story-strip,
+  .story-head {
+    max-width: none;
+  }
+  .story-figure {
+    display: flex;
+    gap: 20px;
+    align-items: flex-start;
+  }
+  .story-trigger {
+    flex: 0 0 auto;
+    width: auto;
+  }
+  .story-img {
+    width: auto;
+    max-width: 55vw;
+    /* The page's own bar covers the top of the screen, so the frame is as tall as what is left. */
+    max-height: calc(100vh - var(--nav-height, 64px) - 16px);
+    max-height: calc(100svh - var(--nav-height, 64px) - 16px);
+  }
+  .story-frame {
+    scroll-margin-top: calc(var(--nav-height, 64px) + 8px);
+  }
+  .story-caption {
+    flex: 1;
+    min-width: 0;
+    padding: 12px 0;
   }
 }
