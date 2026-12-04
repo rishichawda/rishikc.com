@@ -179,6 +179,7 @@
   font-family: var(--font-mono);
   font-size: 12px;
   letter-spacing: 0.12em;
+  text-transform: uppercase;
   color: var(--ink-3);
 }
 
@@ -403,7 +404,7 @@
   }
 }
 
-/* The contact sheet behind a story. */
+/* The contact sheet behind a story: square frames on strips of film, printed on a sheet of paper. */
 .story-sheet {
   max-width: 520px;
   margin: 0 auto;
@@ -415,20 +416,36 @@
   font-size: 12px;
   color: var(--color-text-tertiary);
 }
+.story-sheet-paper {
+  padding: 14px 12px 12px;
+  background: #e8e3d8;
+  color: #2a2926;
+  border-radius: 2px;
+  box-shadow: 0 1px 0 rgba(0, 0, 0, 0.5), 0 18px 36px rgba(0, 0, 0, 0.4);
+}
+/* Frames touch along a row, so each row reads as one strip of film on the paper. */
 .story-sheet-grid {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 8px;
+  column-gap: 0;
+  row-gap: 8px;
   margin: 0;
   padding: 0;
   list-style: none;
 }
 .story-sheet-cell {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 5px 4px 3px;
+  background: #0c0c0b;
+  box-shadow: inset -1px 0 0 rgba(237, 239, 236, 0.08);
+}
+.story-sheet-window {
   position: relative;
-  aspect-ratio: 4 / 5;
+  aspect-ratio: 1;
   overflow: hidden;
-  background: #070908;
-  border: 1px solid var(--color-border);
+  background: #000;
 }
 .story-sheet-img {
   position: absolute;
@@ -440,31 +457,38 @@
 .story-sheet-cell:not([data-kept]) .story-sheet-img {
   opacity: 0.45;
 }
-.story-sheet-cell svg {
+.story-sheet-window svg {
   position: absolute;
   inset: 0;
   width: 100%;
   height: 100%;
-  fill: none;
-  stroke-width: 2.4;
-  vector-effect: non-scaling-stroke;
+  stroke: none;
 }
-.story-sheet-cell svg * {
-  vector-effect: non-scaling-stroke;
+/* China marker: a red-orange outline round a keeper, the same marker for the cross through a reject. */
+.story-sheet-window svg path {
+  fill: #e5401f;
+  opacity: 0.94;
 }
-.story-sheet-cell[data-kept] svg {
-  stroke: var(--color-accent);
-}
-.story-sheet-cell:not([data-kept]) svg {
-  stroke: rgba(237, 239, 236, 0.6);
-  stroke-width: 1.6;
+.story-sheet-edge {
+  display: flex;
+  justify-content: space-between;
+  font-family: var(--font-mono);
+  font-size: 8px;
+  letter-spacing: 0.06em;
+  color: #c98a3e;
 }
 @media (min-width: 900px) {
   .story-sheet {
     max-width: none;
     padding: 30px 0 0;
   }
+  .story-sheet-paper {
+    padding: 18px 18px 14px;
+  }
   .story-sheet-grid {
     grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+  .story-sheet-edge {
+    font-size: 9px;
   }
 }

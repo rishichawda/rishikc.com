@@ -182,10 +182,9 @@ const photo_stories = defineCollection({
                 location: z.string().optional(),
             })),
 
-            // The contact sheet behind the story: every frame shot, with the kept ones marked. A story without it shows no sheet.
+            // The contact sheet behind the story: every frame shot. The ones the story shows are marked kept, by their picture. A story without it shows no sheet.
             sheet: z.array(z.object({
                 src: image(),
-                kept: z.boolean(),
                 alt: z.string().optional(),
             })).optional(),
 
@@ -220,6 +219,12 @@ const rooms = defineCollection({
 // Strings the cursor tools draw: glyphs and labels, keyed by id.
 const cursorCopy = defineCollection({
     loader: file("content/about/cursor-copy.json", { parser: (text) => JSON.parse(text) }),
+    schema: z.object({ text: z.string() }),
+})
+
+// The words a photo story page adds around the author's own: headings, labels, the sheet's legend. Keyed by id.
+const storyCopy = defineCollection({
+    loader: file("content/about/story-copy.json", { parser: (text) => JSON.parse(text) }),
     schema: z.object({ text: z.string() }),
 })
 
@@ -435,4 +440,4 @@ const series = defineCollection({
     }),
 });
 
-export const collections = { articles, leadCluster, stopWords, bits, patterns, patternDomains, quotes, logo, gallery, photo_stories, rooms, cursorCopy, footerLines, footerLinks, library, libraryStatuses, changelog, colophonFacts, credentials, statTiles, contactIntents, searchTypes, pageCopy, threads, notFound, darkroomNotice, consent, privacy, shortcuts, eggMemes, notebookKinds, maturityKinds, homeActions, doors, profile, services, projects, highlights, series, wikidata, structuredData, shareCards, llms };
+export const collections = { articles, leadCluster, stopWords, bits, patterns, patternDomains, quotes, logo, gallery, photo_stories, rooms, cursorCopy, storyCopy, footerLines, footerLinks, library, libraryStatuses, changelog, colophonFacts, credentials, statTiles, contactIntents, searchTypes, pageCopy, threads, notFound, darkroomNotice, consent, privacy, shortcuts, eggMemes, notebookKinds, maturityKinds, homeActions, doors, profile, services, projects, highlights, series, wikidata, structuredData, shareCards, llms };

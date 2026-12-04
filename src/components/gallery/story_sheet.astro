@@ -1,43 +1,132 @@
 ---
 /**
- * The contact sheet behind a story: every frame shot, in four columns. The kept frames are circled in orange and
- * the cut ones are crossed out. The marks are drawing only; each frame's text alternative says kept or cut.
+ * The contact sheet behind a story, made the way a darkroom makes one: square frames on strips of film, printed
+ * on a sheet of paper, each frame numbered along its edge. The kept frames are circled in china marker and the cut
+ * ones are crossed out. The marks and the edge numbers are drawing only; each frame's text alternative says kept or cut.
  */
 import { Image } from "astro:assets";
 
 interface Props {
   sheet: { src: ImageMetadata; kept: boolean; alt?: string }[];
+  /** The page's own words, keyed by id (content/about/story-copy.json). */
+  copy: Record<string, string>;
 }
 
-const { sheet } = Astro.props;
+const { sheet, copy } = Astro.props;
 const kept = sheet.filter((cell) => cell.kept).length;
+const count = copy["sheet-count"].replace("{shot}", String(sheet.length)).replace("{kept}", String(kept));
+const number = (i: number) => String(i + 1).padStart(2, "0");
+
+// China marker by hand: no two marks alike. Each frame seeds its own small random run. A circle is one or two quick
+// passes, a little over one turn each, the radius drifting so the tail lands beside the start; a cross is two strokes
+// that never quite meet. Every stroke is one filled outline whose width follows the pressure: light where the marker
+// lands and lifts, heavier in the run.
+const seeded = (seed: number) => {
+  let a = seed * 2654435761 + 1013904223;
+  return () => {
+    a = (a + 0x6d2b79f5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+};
+type Point = [number, number];
+const f = (n: number) => n.toFixed(2);
+/** A smooth run through the points (Catmull-Rom), four samples per span. */
+const dense = (pts: Point[]): Point[] => {
+  const out: Point[] = [];
+  for (let i = 0; i < pts.length - 1; i++) {
+    const p0 = pts[Math.max(0, i - 1)], p1 = pts[i], p2 = pts[i + 1], p3 = pts[Math.min(pts.length - 1, i + 2)];
+    for (let s = 0; s < 4; s++) {
+      const t = s / 4, t2 = t * t, t3 = t2 * t;
+      const at = (k: 0 | 1) => 0.5 * (2 * p1[k] + (p2[k] - p0[k]) * t + (2 * p0[k] - 5 * p1[k] + 4 * p2[k] - p3[k]) * t2 + (3 * p1[k] - p0[k] - 3 * p2[k] + p3[k]) * t3);
+      out.push([at(0), at(1)]);
+    }
+  }
+  out.push(pts[pts.length - 1]);
+  return out;
+};
+/** One outline along the points, `peak` wide at most, lighter at both ends with a slow swell between. */
+const brush = (pts: Point[], peak: number, r: () => number) => {
+  const n = pts.length, phase = r() * 6.283, left: Point[] = [], right: Point[] = [];
+  for (let i = 0; i < n; i++) {
+    const t = i / (n - 1), a = pts[Math.max(0, i - 1)], b = pts[Math.min(n - 1, i + 1)];
+    const dx = b[0] - a[0], dy = b[1] - a[1], len = Math.hypot(dx, dy) || 1;
+    const edge = Math.min(1, t / 0.1, (1 - t) / 0.22);
+    const h = (peak * (0.45 + 0.55 * edge) * (1 + 0.1 * Math.sin(t * 9 + phase))) / 2;
+    left.push([pts[i][0] - (dy / len) * h, pts[i][1] + (dx / len) * h]);
+    right.push([pts[i][0] + (dy / len) * h, pts[i][1] - (dx / len) * h]);
+  }
+  return `M${left.concat(right.reverse()).map((q) => `${f(q[0])} ${f(q[1])}`).join("L")}Z`;
+};
+/** One pass round the frame: an ellipse run counter-clockwise, bent by two slow harmonics, nothing jittering point to point. */
+const loop = (r: () => number, turns: number, scale: number, peak: number) => {
+  const start = -Math.PI / 2 + (r() - 0.5) * 1.8, tilt = (r() - 0.5) * 0.3;
+  const rx = (41 + r() * 4) * scale, ry = (39 + r() * 5) * scale, cx = 50 + (r() - 0.5) * 3, cy = 50 + (r() - 0.5) * 3;
+  const grow = (r() < 0.5 ? -1 : 1) * (0.04 + r() * 0.05);
+  const a2 = 0.012 + r() * 0.014, p2 = r() * 6.283, a3 = 0.008 + r() * 0.01, p3 = r() * 6.283;
+  const steps = Math.round(26 * turns);
+  const pts: Point[] = [];
+  for (let i = 0; i <= steps; i++) {
+    const t = i / steps, a = start - t * turns * 2 * Math.PI;
+    const k = 1 + grow * t + a2 * Math.sin(2 * a + p2) + a3 * Math.sin(3 * a + p3);
+    const x = rx * k * Math.cos(a), y = ry * k * Math.sin(a);
+    pts.push([cx + x * Math.cos(tilt) - y * Math.sin(tilt), cy + x * Math.sin(tilt) + y * Math.cos(tilt)]);
+  }
+  return brush(dense(pts), peak, r);
+};
+const circle = (seed: number, twice: boolean, peak: number): string[] => {
+  const r = seeded(seed);
+  const marks = [loop(r, 1.08 + r() * 0.1, 1, peak)];
+  if (twice) marks.push(loop(r, 0.95, 0.96, peak));
+  return marks;
+};
+const cross = (seed: number, peak: number): string[] => {
+  const r = seeded(seed);
+  const stroke = (x1: number, y1: number, x2: number, y2: number) => {
+    const j = () => (r() - 0.5) * 9;
+    const ax = x1 + j(), ay = y1 + j(), bx = x2 + j(), by = y2 + j();
+    const bow = (r() - 0.5) * 6, mx = (ax + bx) / 2 - (by - ay) * (bow / 80), my = (ay + by) / 2 + (bx - ax) * (bow / 80);
+    const pts: Point[] = [];
+    for (let i = 0; i <= 20; i++) {
+      const t = i / 20, u = 1 - t;
+      pts.push([u * u * ax + 2 * u * t * mx + t * t * bx, u * u * ay + 2 * u * t * my + t * t * by]);
+    }
+    return brush(pts, peak, r);
+  };
+  return [stroke(12, 14, 88, 86), stroke(88, 12, 12, 88)];
+};
+/** A frame's own pen run: one pass or two, and a pressure of 1.4 to 1.7 at most. */
+const marks = (i: number, kept: boolean): string[] => {
+  const hand = seeded(i + 71);
+  const twice = hand() > 0.5, peak = 1.4 + hand() * 0.3;
+  return kept ? circle(i + 11, twice, peak) : cross(i + 41, peak);
+};
 ---
 
-<section class="story-sheet" data-story-sheet id="story-sheet" aria-label="The sheet behind the story">
-  <h2 class="story-block-when">The sheet behind the story</h2>
-  <p class="story-sheet-count">{sheet.length} frames shot, {kept} kept</p>
-  <ul class="story-sheet-grid">
-    {sheet.map((cell, i) => (
-      <li class="story-sheet-cell" data-sheet-cell data-kept={cell.kept ? "" : undefined}>
-        <Image
-          src={cell.src}
-          alt={`${cell.alt || `Frame ${i + 1}`}, ${cell.kept ? "kept" : "cut"}`}
-          class="story-sheet-img"
-          widths={[200, 400]}
-          sizes="(max-width: 600px) 25vw, 120px"
-          loading="lazy"
-        />
-        <svg viewBox="0 0 100 125" preserveAspectRatio="none" aria-hidden="true">
-          {cell.kept ? (
-            <ellipse cx="50" cy="62" rx="46" ry="57" transform="rotate(-3 50 62)" />
-          ) : (
-            <>
-              <line x1="14" y1="18" x2="86" y2="107" />
-              <line x1="86" y1="18" x2="14" y2="107" />
-            </>
-          )}
-        </svg>
-      </li>
-    ))}
-  </ul>
+<section class="story-sheet" data-story-sheet id="story-sheet" aria-label={copy["sheet-heading"]}>
+  <h2 class="story-block-when">{copy["sheet-heading"]}</h2>
+  <p class="story-sheet-count">{count}</p>
+  <div class="story-sheet-paper">
+    <ul class="story-sheet-grid">
+      {sheet.map((cell, i) => (
+        <li class="story-sheet-cell" data-sheet-cell data-kept={cell.kept ? "" : undefined}>
+          <div class="story-sheet-window">
+            <Image
+              src={cell.src}
+              alt={`${cell.alt || `Frame ${i + 1}`}, ${cell.kept ? "kept" : "cut"}`}
+              class="story-sheet-img"
+              widths={[200, 400]}
+              sizes="(max-width: 600px) 25vw, 120px"
+              loading="lazy"
+            />
+            <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+              {marks(i, cell.kept).map((d) => <path d={d} />)}
+            </svg>
+          </div>
+          <div class="story-sheet-edge" aria-hidden="true"><span class="story-sheet-no">{number(i)}</span><span>{number(i)}A</span></div>
+        </li>
+      ))}
+    </ul>
+  </div>
 </section>

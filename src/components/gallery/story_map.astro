@@ -9,11 +9,13 @@ import { blockImages, storyMap } from "../../utils/storyMap.mjs";
 interface Props {
   sections: { type: string; title?: string; image?: ImageMetadata; images?: { src: ImageMetadata }[] }[];
   reading_time?: string;
-  /** Where "See all frames" goes. */
+  /** Where the index link goes. */
   indexHref: string;
+  /** The page's own words, keyed by id (content/about/story-copy.json). */
+  copy: Record<string, string>;
 }
 
-const { sections, reading_time, indexHref } = Astro.props;
+const { sections, reading_time, indexHref, copy } = Astro.props;
 const { frames, blocks } = storyMap(sections);
 // Each tile is a miniature of its photograph, drawn about 40px tall in the photograph's own proportions. The file is
 // 120px wide, enough to stay sharp at that size and a few kilobytes at most.
@@ -37,7 +39,7 @@ const cue = [`${frames} ${frames === 1 ? "frame" : "frames"} · ${blocks.length}
       </li>
     ))}
   </ol>
-  <a href={indexHref} class="story-map-index">See all frames as an index</a>
+  <a href={indexHref} class="story-map-index">{copy["map-index-link"]}</a>
 </nav>
 
 <script>

@@ -5,6 +5,7 @@ import "../../../styles/gallery.css";
 import "../../../styles/story_roll.css";
 import { getCollection } from "astro:content";
 import { planSections, storyMap } from "../../../utils/storyMap.mjs";
+import { sourcePath } from "../../../utils/photograph.mjs";
 import StoryMap from "../../../components/gallery/story_map.astro";
 import StorySheet from "../../../components/gallery/story_sheet.astro";
 import { authorRef, buildWebPageEntity, photoRights, websiteRef } from "../../../utils/jsonLd";
@@ -61,8 +62,14 @@ const {
 const useScenarioRenderer = scenario && scenario !== "scrollytelling";
 
 // How many photographs come before each section, so every frame carries its place in the whole story.
+// The page's own words (headings and labels) come from data, not from the components.
+const copy: Record<string, string> = Object.fromEntries((await getCollection("storyCopy")).map((entry) => [entry.id, entry.data.text]));
 const { frames: frameCount, blocks: storyBlocks } = storyMap(sections);
 const plan = planSections(sections);
+// A frame on the contact sheet is kept when the story shows it; every other frame was shot and cut. Frames are told apart by their
+// source file: reading an image's `src` would publish the original at its full size.
+const shown = new Set(sections.flatMap((section) => [section.image, ...(section.images ?? []).map((item) => item.src)]).filter(Boolean).map((image) => sourcePath(image)));
+const sheet = story.data.sheet?.map((cell) => ({ ...cell, kept: shown.has(sourcePath(cell.src)) }));
 // With no block sections there is no map to draw; the story is one plain column.
 const hasMap = storyBlocks.length > 0;
 
@@ -153,7 +160,7 @@ const pageSchemaEntities = [
         />
       ) : (
         <div class={`story-layout${hasMap ? " has-map" : ""}`}>
-          {hasMap && <StoryMap sections={sections} reading_time={story.data.reading_time} indexHref={story.data.sheet ? "#story-sheet" : "#frame-01"} />}
+          {hasMap && <StoryMap sections={sections} reading_time={story.data.reading_time} indexHref={story.data.sheet ? "#story-sheet" : "#frame-01"} copy={copy} />}
           <div class="story-main">
             <StoryHero
               title={title}
@@ -168,14 +175,14 @@ const pageSchemaEntities = [
                 <StorySection section={section} frameStart={plan[index].frameStart} blockSpan={plan[index].block} />
               ))}
             </div>
-            {story.data.sheet && <StorySheet sheet={story.data.sheet} />}
+            {story.data.sheet && <StorySheet sheet={sheet} copy={copy} />}
           </div>
         </div>
       )
     }
 
     <!-- Epilogue -->
-    <StoryEpilogue epilogue={epilogue} />
+    <StoryEpilogue epilogue={epilogue} copy={copy} />
 
     <!-- Next Story CTA -->
     {

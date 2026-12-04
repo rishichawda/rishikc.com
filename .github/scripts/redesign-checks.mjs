@@ -521,6 +521,12 @@ check('story-page-opens', async (page) => {
 /** How many photographs a story shows, counted from its JSON the way src/utils/storyMap.mjs counts them. */
 const storyFrameCount = (data) => data.sections.reduce((sum, s) => sum + (s.type === 'full-bleed' ? (s.image ? 1 : 0) : ['diptych', 'triptych', 'horizontal-scroll'].includes(s.type) ? (s.images?.length ?? 0) : 0), 0);
 
+/** How many frames of a story's contact sheet are kept: a frame is kept when the story shows it, as a section's image or one of its images. */
+const keptFrames = (data) => {
+  const shown = new Set(data.sections.flatMap((s) => [s.image, ...(s.images ?? []).map((i) => i.src)]).filter(Boolean).map((src) => src.split('/').pop()));
+  return data.sheet.filter((cell) => shown.has(cell.src.split('/').pop())).length;
+};
+
 check('story-roll-phone', async (page) => {
   // On a phone a story is one column of film: every frame whole and inside the screen, block bands with a title and a date, ornaments hidden from assistive technology.
   const story = await firstStory();
@@ -599,12 +605,30 @@ check('story-sheet', async (page) => {
   }
   assert((await page.locator('[data-story-sheet]').count()) === 1, 'the story does not show its contact sheet');
   assert((await page.locator('[data-sheet-cell]').count()) === sheet.length, `the sheet shows ${await page.locator('[data-sheet-cell]').count()} frames, its JSON has ${sheet.length}`);
-  const kept = sheet.filter((cell) => cell.kept).length;
+  const kept = keptFrames(story.data);
   assert((await page.locator('[data-sheet-cell][data-kept]').count()) === kept, `the sheet marks ${await page.locator('[data-sheet-cell][data-kept]').count()} frames as kept, its JSON has ${kept}`);
   const lefts = await page.locator('[data-sheet-cell]').evaluateAll((els) => [...new Set(els.map((el) => Math.round(el.getBoundingClientRect().left)))]);
   assert(lefts.length === 4, `at 390px the sheet has ${lefts.length} columns, expected 4`);
   const alts = await page.locator('[data-sheet-cell] img').evaluateAll((els) => els.map((el) => el.getAttribute('alt')));
   assert(alts.every((alt) => /, (kept|cut)$/.test(alt ?? '')), `a sheet frame's text alternative does not say kept or cut: ${alts.find((alt) => !/, (kept|cut)$/.test(alt ?? ''))}`);
+  // A real contact sheet: square frames on strips of film, printed on a sheet of paper, each frame numbered.
+  const windows = await page.locator('[data-sheet-cell] .story-sheet-window').evaluateAll((els) => els.map((el) => { const box = el.getBoundingClientRect(); return box.width / box.height; }));
+  assert(windows.length === sheet.length && windows.every((ratio) => Math.abs(ratio - 1) < 0.02), `the sheet's frames are not all square: ratios ${windows.map((r) => r.toFixed(2)).join(', ')}`);
+  const paper = await page.locator('[data-story-sheet] .story-sheet-paper').evaluate((el) => getComputedStyle(el).backgroundColor);
+  const [r, g, b] = paper.match(/\d+/g).map(Number);
+  assert((r + g + b) / 3 > 200, `the sheet is not printed on light paper (background ${paper})`);
+  const numbers = await page.locator('[data-sheet-cell] .story-sheet-no').allTextContents();
+  assert(numbers.length === sheet.length && numbers.every((n, i) => Number(n.replace(/\D/g, '')) === i + 1), `the frames are not numbered 1 to ${sheet.length}: ${numbers.join(' ')}`);
+  // The marks are drawn by hand: paths, never a stamped ellipse or ruler-straight lines, and no two circles alike.
+  const marks = await page.locator('[data-sheet-cell] svg').evaluateAll((els) => els.map((el) => ({ kept: el.closest('[data-sheet-cell]').hasAttribute('data-kept'), stamped: el.querySelectorAll('ellipse, line, circle').length, paths: [...el.querySelectorAll('path')].map((p) => p.getAttribute('d')) })));
+  assert(marks.every((m) => m.stamped === 0 && m.paths.length >= 1), 'a mark on the sheet is a stamped shape, not a drawn path');
+  const keptShapes = marks.filter((m) => m.kept).map((m) => m.paths.join('|'));
+  assert(new Set(keptShapes).size === keptShapes.length, 'two circles on the sheet are drawn identically');
+  const cutShapes = marks.filter((m) => !m.kept).map((m) => m.paths.join('|'));
+  assert(new Set(cutShapes).size === cutShapes.length, 'two crosses on the sheet are drawn identically');
+  await page.setViewportSize({ width: 1360, height: 900 });
+  const wideLefts = await page.locator('[data-sheet-cell]').evaluateAll((els) => [...new Set(els.map((el) => Math.round(el.getBoundingClientRect().left)))]);
+  assert(wideLefts.length === 6, `on a wide screen the sheet has ${wideLefts.length} columns, expected 6`);
 });
 
 /** The same address on the server under test: a URL the site wrote may name the live origin. */
@@ -739,6 +763,7 @@ check('viewer-roll-lazy', async (page) => {
   assert(thumbs.every((t) => t.loading === 'lazy'), 'the Roll images are not lazy');
   assert(thumbs.every((t, i) => t.src === grid[i]), 'the Roll does not reuse the page thumbnails');
 });
+
 check('story-map-fits', async (page) => {
   // On a short wide screen (a landscape phone over 900px) the sticky map must fit the screen and scroll inside itself, or its lower blocks and its index link cannot be reached.
   const stories = await allStories();
@@ -780,6 +805,25 @@ check('story-map-tiles', async (page) => {
         assert(t.height >= 36 && t.height <= 48, `${story.slug}: a map tile is ${t.height.toFixed(0)}px tall, expected 36 to 48px`);
       });
     });
+  }
+});
+
+check('story-copy-data', async (page) => {
+  // The words a story page adds around the author's own (headings, labels, legends) live in content/about/story-copy.json, not in the components.
+  const story = await firstStory();
+  if (!story) throw new Skip('no story in content/gallery/stories');
+  const copy = Object.fromEntries((await readContent('content/about/story-copy.json')).map((entry) => [entry.id, entry.text]));
+  await page.setViewportSize({ width: 1360, height: 900 });
+  await open(page, `/gallery/stories/${story.slug}/`);
+  const text = async (selector) => (await page.locator(selector).first().textContent()).replace(/\s+/g, ' ').trim();
+  assert((await text('.story-epilogue-body .story-block-when')) === copy['epilogue-heading'], `the epilogue heading is "${await text('.story-epilogue-body .story-block-when')}", story-copy.json says "${copy['epilogue-heading']}"`);
+  assert((await text('.story-end')).toLowerCase() === copy['end-of-roll'].toLowerCase(), `the end band reads "${await text('.story-end')}", story-copy.json says "${copy['end-of-roll']}"`);
+  if (await page.locator('[data-story-map]').count()) assert((await text('.story-map-index')) === copy['map-index-link'], `the map's index link reads "${await text('.story-map-index')}", story-copy.json says "${copy['map-index-link']}"`);
+  if (story.data.sheet) {
+    assert((await text('[data-story-sheet] h2')) === copy['sheet-heading'], 'the sheet heading is not the one in story-copy.json');
+    const kept = keptFrames(story.data);
+    const count = copy['sheet-count'].replace('{shot}', String(story.data.sheet.length)).replace('{kept}', String(kept));
+    assert((await text('.story-sheet-count')) === count, `the sheet count reads "${await text('.story-sheet-count')}", expected "${count}"`);
   }
 });
 

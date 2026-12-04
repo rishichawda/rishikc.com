@@ -7,28 +7,30 @@ interface Epilogue {
 
 interface Props {
   epilogue: Epilogue;
+  /** The page's own words, keyed by id (content/about/story-copy.json). */
+  copy: Record<string, string>;
 }
 
-const { epilogue } = Astro.props;
+const { epilogue, copy } = Astro.props;
 ---
 
 <section aria-label="Story details">
   <div class="story-strip">
     <div class="story-seg">
       <div class="story-sp l" aria-hidden="true"></div>
-      <div class="story-end">END OF ROLL</div>
+      <div class="story-end">{copy["end-of-roll"]}</div>
       <div class="story-sp r" aria-hidden="true"></div>
     </div>
   </div>
   <div class="story-epilogue-body">
-    <h2 class="story-block-when">The Lasting Impression</h2>
+    <h2 class="story-block-when">{copy["epilogue-heading"]}</h2>
     <p>{epilogue.reflection}</p>
 
     {epilogue.gear_summary && <p class="story-gear">{epilogue.gear_summary}</p>}
 
     {epilogue.hobbyist_note && (
       <div class="story-note">
-        <h3 class="story-block-when">Hobbyist's Note</h3>
+        <h3 class="story-block-when">{copy["hobbyist-heading"]}</h3>
         <p>{epilogue.hobbyist_note}</p>
       </div>
     )}
