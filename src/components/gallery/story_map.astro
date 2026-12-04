@@ -3,10 +3,11 @@
  * The whole essay at a glance, for wide screens: its length, and a list of its blocks with their frames drawn as
  * tiles. The block you are reading is marked. Hidden on phones, where the strip itself is the map.
  */
-import { storyMap } from "../../utils/storyMap.mjs";
+import { getImage } from "astro:assets";
+import { blockImages, storyMap } from "../../utils/storyMap.mjs";
 
 interface Props {
-  sections: { type: string; title?: string; image?: unknown; images?: unknown[] }[];
+  sections: { type: string; title?: string; image?: ImageMetadata; images?: { src: ImageMetadata }[] }[];
   reading_time?: string;
   /** Where "See all frames" goes. */
   indexHref: string;
@@ -14,6 +15,11 @@ interface Props {
 
 const { sections, reading_time, indexHref } = Astro.props;
 const { frames, blocks } = storyMap(sections);
+// Each tile is a miniature of its photograph, drawn about 40px tall in the photograph's own proportions. The file is
+// 120px wide, enough to stay sharp at that size and a few kilobytes at most.
+const tiles = await Promise.all(
+  blockImages(sections).map((list) => Promise.all(list.map((src: ImageMetadata) => getImage({ src, width: 120, format: "jpeg", quality: 60 })))),
+);
 const cue = [`${frames} ${frames === 1 ? "frame" : "frames"} · ${blocks.length} ${blocks.length === 1 ? "block" : "blocks"}`, reading_time].filter(Boolean).join(" · ");
 ---
 
@@ -25,7 +31,7 @@ const cue = [`${frames} ${frames === 1 ? "frame" : "frames"} · ${blocks.length}
         <a href={`#block-${i}`} class="story-map-link">
           <span class="story-map-title">{block.title}</span>
           <span class={`story-map-tiles ${block.layout}`} aria-hidden="true">
-            {Array.from({ length: block.frames }, () => <i />)}
+            {tiles[i].map((tile) => <img src={tile.src} alt="" width={tile.attributes.width} height={tile.attributes.height} loading="lazy" decoding="async" />)}
           </span>
         </a>
       </li>

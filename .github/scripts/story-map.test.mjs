@@ -1,7 +1,24 @@
 // Unit tests for the story layout helpers: node --test .github/scripts/story-map.test.mjs
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { storyMap, rowGrow, framesIn, planSections } from '../../src/utils/storyMap.mjs';
+import { storyMap, rowGrow, framesIn, planSections, blockImages } from '../../src/utils/storyMap.mjs';
+
+test('blockImages lists each block\'s photographs in order', () => {
+  const [a, b, c, d] = [{ src: 'a' }, { src: 'b' }, { src: 'c' }, { src: 'd' }];
+  const lists = blockImages([
+    { type: 'block', title: 'I' },
+    { type: 'full-bleed', image: a },
+    { type: 'block', title: 'II' },
+    { type: 'diptych', images: [{ src: b }, { src: c }] },
+    { type: 'text', content: 'words' },
+    { type: 'full-bleed', image: d },
+  ]);
+  assert.deepEqual(lists, [[a], [b, c, d]]);
+});
+
+test('blockImages ignores photographs before the first block', () => {
+  assert.deepEqual(blockImages([{ type: 'full-bleed', image: { src: 'x' } }]), []);
+});
 
 test('planSections gives each section its frame start and each block its span', () => {
   const plan = planSections([

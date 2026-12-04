@@ -499,15 +499,17 @@ check('film-frame-index', async (page) => {
 });
 
 /** The first story in content/gallery/stories, read from disk (the dev server has no sitemap). Null when there is none. */
-const firstStory = async () => {
+const allStories = async () => {
   const { readdir } = await import('node:fs/promises');
   const dirs = (await readdir(new URL('../../content/gallery/stories/', import.meta.url), { withFileTypes: true }).catch(() => [])).filter((entry) => entry.isDirectory());
+  const stories = [];
   for (const dir of dirs) {
     const data = await readContent(`content/gallery/stories/${dir.name}/story.json`).catch(() => null);
-    if (data) return { slug: data.path.replace('/gallery/stories/', '').replace(/\/$/, ''), data };
+    if (data) stories.push({ slug: data.path.replace('/gallery/stories/', '').replace(/\/$/, ''), data });
   }
-  return null;
+  return stories;
 };
+const firstStory = async () => (await allStories())[0] ?? null;
 
 check('story-page-opens', async (page) => {
   const story = await firstStory();
@@ -567,6 +569,7 @@ check('story-essay-wide', async (page) => {
   const cue = (await map.locator('.story-map-cue').textContent()).replace(/\s+/g, ' ').trim();
   assert(cue.startsWith(`${frames} frames · ${blocks.length} blocks`), `the length cue reads "${cue}"`);
   assert((await map.evaluate((el) => getComputedStyle(el).position)) === 'sticky' && (await map.isVisible()), 'the layout map is not a visible sticky rail');
+  await page.locator('[data-story-row] img').evaluateAll((imgs) => Promise.all(imgs.map((img) => { img.loading = 'eager'; return img.decode().catch(() => {}); })));
   const rows = await page.locator('[data-story-row]').evaluateAll((els) => els.map((row) => [...row.querySelectorAll('img')].map((img) => {
     const box = img.getBoundingClientRect();
     return { top: Math.round(box.top + window.scrollY), height: box.height, ratio: box.width / box.height, natural: img.naturalWidth / img.naturalHeight };
@@ -736,6 +739,50 @@ check('viewer-roll-lazy', async (page) => {
   assert(thumbs.every((t) => t.loading === 'lazy'), 'the Roll images are not lazy');
   assert(thumbs.every((t, i) => t.src === grid[i]), 'the Roll does not reuse the page thumbnails');
 });
+check('story-map-fits', async (page) => {
+  // On a short wide screen (a landscape phone over 900px) the sticky map must fit the screen and scroll inside itself, or its lower blocks and its index link cannot be reached.
+  const stories = await allStories();
+  if (stories.length === 0) throw new Skip('no story in content/gallery/stories');
+  await page.setViewportSize({ width: 915, height: 412 });
+  for (const story of stories) {
+    await open(page, `/gallery/stories/${story.slug}/`);
+    const map = page.locator('[data-story-map]');
+    if ((await map.count()) === 0) continue;
+    const box = await map.evaluate((el) => ({ height: el.getBoundingClientRect().height, overflowY: getComputedStyle(el).overflowY, overflowX: getComputedStyle(el).overflowX, sideways: el.scrollWidth - el.clientWidth }));
+    assert(box.height <= 412, `${story.slug}: the map is ${box.height.toFixed(0)}px tall on a 412px screen`);
+    assert(['auto', 'scroll'].includes(box.overflowY), `${story.slug}: the map does not scroll inside itself (overflow-y ${box.overflowY})`);
+    assert(box.sideways <= 0 || box.overflowX === 'hidden', `${story.slug}: the map scrolls sideways by ${box.sideways}px (overflow-x ${box.overflowX})`);
+  }
+});
+
+check('story-map-tiles', async (page) => {
+  // Each tile of the map is a miniature of its photograph in the photograph's own proportions: decoration, about 40px tall, sharp, never a crop and never the full file.
+  const stories = await allStories();
+  if (stories.length === 0) throw new Skip('no story in content/gallery/stories');
+  await page.setViewportSize({ width: 1360, height: 900 });
+  for (const story of stories) {
+    const perBlock = [];
+    for (const section of story.data.sections) {
+      if (section.type === 'block') perBlock.push(0);
+      else if (perBlock.length) perBlock[perBlock.length - 1] += storyFrameCount({ sections: [section] });
+    }
+    if (perBlock.length === 0) continue;
+    await open(page, `/gallery/stories/${story.slug}/`);
+    await page.locator('[data-story-map] img').evaluateAll((imgs) => Promise.all(imgs.map((img) => { img.loading = 'eager'; return img.decode().catch(() => {}); })));
+    const blocks = await page.locator('[data-story-map-item]').evaluateAll((items) => items.map((item) => [...item.querySelectorAll('.story-map-tiles img')].map((img) => { const box = img.getBoundingClientRect(); return { alt: img.getAttribute('alt'), width: img.naturalWidth, natural: img.naturalWidth / img.naturalHeight, ratio: box.width / box.height, height: box.height, hidden: img.closest('.story-map-tiles').getAttribute('aria-hidden') }; })));
+    assert(blocks.length === perBlock.length, `${story.slug}: the map lists ${blocks.length} blocks, the JSON has ${perBlock.length}`);
+    blocks.forEach((tiles, i) => {
+      assert(tiles.length === perBlock[i], `${story.slug}: block ${i + 1} draws ${tiles.length} tiles for ${perBlock[i]} frames`);
+      tiles.forEach((t) => {
+        assert(t.alt === '' && t.hidden === 'true', `${story.slug}: a map tile is not decorative (alt "${t.alt}", aria-hidden ${t.hidden})`);
+        assert(t.width >= 80 && t.width <= 160, `${story.slug}: a map tile source is ${t.width}px wide, expected 80 to 160px (sharp when drawn small, never the full photograph)`);
+        assert(Math.abs(t.ratio - t.natural) / t.natural < 0.03, `${story.slug}: a map tile is cropped: drawn at ${t.ratio.toFixed(2)}, the photograph is ${t.natural.toFixed(2)}`);
+        assert(t.height >= 36 && t.height <= 48, `${story.slug}: a map tile is ${t.height.toFixed(0)}px tall, expected 36 to 48px`);
+      });
+    });
+  }
+});
+
 check('darkroom-viewer-back', async (page) => {
   // On a phone the Back gesture must close the open viewer, not leave the Darkroom; and closing the viewer any other way must not leave a stray history entry behind.
   await open(page, '/');

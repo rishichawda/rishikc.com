@@ -65,6 +65,22 @@ export function planSections(sections) {
   return plan;
 }
 
+/** The photographs of each block, in order: one list per `block` section. Photographs before the first block belong to none. */
+export function blockImages(sections) {
+  const lists = [];
+  for (const section of sections) {
+    if (section.type === 'block') {
+      lists.push([]);
+      continue;
+    }
+    const open = lists.at(-1);
+    if (!open) continue;
+    if (section.type === 'full-bleed' && section.image) open.push(section.image);
+    else if (FRAMES_IN[section.type]) open.push(...(section.images ?? []).map((img) => img.src));
+  }
+  return lists;
+}
+
 /** Each image's width over its height, to three decimals: the flex-grow that gives a row of mixed shapes one height. */
 export function rowGrow(images) {
   return images.map(({ width, height }) => Math.round((width / height) * 1000) / 1000);

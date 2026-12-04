@@ -325,6 +325,10 @@
     gap: 10px;
     position: sticky;
     top: calc(var(--nav-height, 64px) + 24px);
+    /* On a short screen the map scrolls inside itself, so its last blocks and its index link stay reachable. */
+    max-height: calc(100vh - var(--nav-height, 64px) - 48px);
+    overflow-x: hidden;
+    overflow-y: auto;
     color: var(--color-text);
   }
   .story-map-cue {
@@ -363,21 +367,23 @@
     font-size: 11px;
     color: var(--color-text-secondary);
   }
+  /* A block's frames wrap in rows, so a block of many frames stays short. */
   .story-map-tiles {
     display: flex;
+    flex-wrap: wrap;
     gap: 4px;
   }
-  .story-map-tiles.single {
-    flex-direction: column;
+  /* A miniature of the photograph, in its own proportions, like a print on a contact sheet. */
+  .story-map-tiles {
+    align-items: flex-end;
   }
-  .story-map-tiles i {
+  .story-map-tiles img {
     display: block;
-    width: 34px;
-    height: 34px;
-    background: var(--color-border-strong);
-  }
-  .story-map-tiles.row i:nth-child(2) {
-    width: 64px;
+    width: auto;
+    height: 40px;
+    background: #0c0c0b;
+    border: 1px solid var(--color-border-strong);
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
   }
   .story-map-index {
     display: flex;
