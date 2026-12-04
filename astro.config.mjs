@@ -152,8 +152,9 @@ export default defineConfig({
   // Images
   image: {
     service: {
-      entrypoint: 'astro/assets/services/sharp',
-      config: { limitInputPixels: false },
+      // The sharp service with a size cap on gallery photographs (src/utils/photoImageService.mjs).
+      entrypoint: './src/utils/photoImageService.mjs',
+      config: { limitInputPixels: false, photoMaxEdge: 1024 },
     },
   },
 

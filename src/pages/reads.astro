@@ -2,11 +2,13 @@
 import ThemeToggle from "../components/common/theme_toggle.astro";
 import BaseLayout from "../layouts/base_layout.astro";
 import { getCollection, getEntry } from "astro:content";
-import { Font } from "astro:assets";
+import { Font, getImage } from "astro:assets";
 import backgroundPhoto from "../../content/gallery/landscape-photography/himalayas.jpg";
 import backgroundPhotoDark from "../../content/gallery/landscape-photography/moon-rise-in-himalayas.jpg";
 import { AUTHOR_NAME, buildWebPageEntity } from "../utils/jsonLd";
 
+// The stage photographs go through the image service like every photograph: capped, never the original file.
+const [stagePhoto, stagePhotoDark] = await Promise.all([backgroundPhoto, backgroundPhotoDark].map((src) => getImage({ src })));
 const quotesData = await getCollection("quotes");
 const copy = (await getEntry("pageCopy", "reads"))?.data;
 const allQuotes = quotesData[1].data;
@@ -53,7 +55,7 @@ const pageSchemaEntities = [
         <Font cssVariable="--font-jost" />
     </Fragment>
 
-    <div id="reads-stage" class="stage" data-background={backgroundPhoto.src} data-background-dark={backgroundPhotoDark.src}>
+    <div id="reads-stage" class="stage" data-background={stagePhoto.src} data-background-dark={stagePhotoDark.src}>
         <canvas id="reads-canvas" class="stage-canvas" aria-hidden="true"></canvas>
         <!-- On touch screens these strips stay out of the swipe, so the browser's own back gesture still works there. -->
         <div class="stage-edge stage-edge-left" data-edge aria-hidden="true"></div>

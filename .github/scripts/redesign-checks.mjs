@@ -589,6 +589,40 @@ check('story-sheet', async (page) => {
   assert(alts.every((alt) => /, (kept|cut)$/.test(alt ?? '')), `a sheet frame's text alternative does not say kept or cut: ${alts.find((alt) => !/, (kept|cut)$/.test(alt ?? ''))}`);
 });
 
+/** The same address on the server under test: a URL the site wrote may name the live origin. */
+const onSite = (url) => { const u = new URL(url, baseUrl); return new URL(u.pathname + u.search, baseUrl).toString(); };
+
+check('photo-size-cap', async (page) => {
+  // No photograph is served larger than the cap in astro.config.mjs, on the long edge: not the landing covers, not a thumbnail's `src` or srcset, not the file the viewer opens. A bigger file is one worth saving.
+  const cap = Number((await readFile(new URL('../../astro.config.mjs', import.meta.url), 'utf8')).match(/photoMaxEdge:\s*(\d+)/)?.[1]);
+  assert(cap > 0, 'astro.config.mjs sets no photoMaxEdge');
+  const story = await firstStory();
+  const routes = ['/gallery/', '/gallery/bird-photography/', ...(story ? [`/gallery/stories/${story.slug}/`] : [])];
+  await page.setViewportSize({ width: 1440, height: 900 });
+  for (const route of routes) {
+    await open(page, route);
+    const urls = await page.evaluate(() => [...new Set([...document.images].flatMap((img) => [img.src, ...img.srcset.split(',').map((entry) => entry.trim().split(/\s+/)[0])]))].filter((url) => url.includes('/_image') || url.includes('/_astro/photos/')));
+    assert(urls.length > 0, `${route} shows no photograph`);
+    for (const url of urls) {
+      const body = await (await page.request.get(onSite(url))).body();
+      const { width = 0, height = 0 } = await sharp(body).metadata();
+      assert(Math.max(width, height) <= cap, `${route} serves a ${Math.max(width, height)}px photograph, over the ${cap}px cap: ${url.slice(-100)}`);
+    }
+    // The structured data names the file a crawler or a person would save: it is held to the cap as well.
+    const listed = await page.evaluate(() => [...document.querySelectorAll('script[type="application/ld+json"]')].flatMap((el) => [...el.textContent.matchAll(/"contentUrl":"([^"]+)"/g)].map((m) => m[1])));
+    for (const url of listed) {
+      const body = await (await page.request.get(onSite(url))).body();
+      const { width = 0, height = 0 } = await sharp(body).metadata();
+      assert(Math.max(width, height) <= cap, `${route} lists a ${Math.max(width, height)}px photograph in its structured data, over the ${cap}px cap: ${url.slice(-100)}`);
+    }
+  }
+  await open(page, '/gallery/bird-photography/');
+  await page.locator('[data-contact-sheet] [data-frame]').first().click();
+  await page.waitForFunction(() => { const img = document.getElementById('lightbox-image'); return img && img.complete && img.naturalWidth > 0; });
+  const shown = await page.evaluate(() => { const img = document.getElementById('lightbox-image'); return Math.max(img.naturalWidth, img.naturalHeight); });
+  assert(shown <= cap, `the viewer opens a ${shown}px file, over the ${cap}px cap`);
+});
+
 check('viewer-phone-bar', async (page) => {
   // On a phone every viewer control sits in one bar at the foot of the screen, large enough for a thumb; Roll opens a sheet of all frames; Negative shows the frame as a negative.
   await page.setViewportSize({ width: 390, height: 844 });

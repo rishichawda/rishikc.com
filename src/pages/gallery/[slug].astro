@@ -9,7 +9,8 @@ import { ROBOTS } from "../../utils/topics";
 import Lightbox from "../../components/gallery/lightbox.astro";
 import FilmFrame from "../../components/gallery/film_frame.astro";
 import Breadcrumbs from "../../components/common/breadcrumbs.astro";
-import { frameName } from "../../utils/frameName";
+import { getImage } from "astro:assets";
+import { sourceName, sourcePath } from "../../utils/photograph.mjs";
 
 interface Social {
   platform: string;
@@ -45,8 +46,8 @@ const {
 // Sort images: featured image first, then by date (newest first)
 const images =
   unsortedImages?.sort((a, b) => {
-    const isAFeatured = a.src.src === featured_image.src;
-    const isBFeatured = b.src.src === featured_image.src;
+    const isAFeatured = sourcePath(a.src) === sourcePath(featured_image);
+    const isBFeatured = sourcePath(b.src) === sourcePath(featured_image);
 
     if (isAFeatured) return -1;
     if (isBFeatured) return 1;
@@ -70,22 +71,23 @@ const page_info = {
   keywords: `photography, ${title.toLowerCase()}, portfolio, ${profile.name}`,
 };
 
-// Prepare image array for JSON-LD
-const galleryImageUrls: Record<string, unknown>[] =
-  images?.map((img) => ({
-    "@type": "ImageObject",
-    contentUrl: new URL(
-      img.src.src,
-      Astro.site || "https://rishikc.com",
-    ).toString(),
-    name: img.caption || img.alt || `${title} image`,
-    description: img.caption || img.alt || `Image from ${title} gallery`,
-    width: img.src.width,
-    height: img.src.height,
-    ...(img.date ? { dateCreated: img.date.toISOString().slice(0, 10) } : {}),
-    ...(img.location ? { contentLocation: { "@type": "Place", name: img.location } } : {}),
-    ...photoRights(img.date?.getUTCFullYear()),
-  })) || [];
+// Prepare image array for JSON-LD. The structured data names the file the page serves (capped like every photograph), never the original.
+const galleryImageUrls: Record<string, unknown>[] = await Promise.all(
+  (images ?? []).map(async (img) => {
+    const file = await getImage({ src: img.src });
+    return {
+      "@type": "ImageObject",
+      contentUrl: new URL(file.src, Astro.site || "https://rishikc.com").toString(),
+      name: img.caption || img.alt || `${title} image`,
+      description: img.caption || img.alt || `Image from ${title} gallery`,
+      width: file.options.width,
+      height: file.options.height,
+      ...(img.date ? { dateCreated: img.date.toISOString().slice(0, 10) } : {}),
+      ...(img.location ? { contentLocation: { "@type": "Place", name: img.location } } : {}),
+      ...photoRights(img.date?.getUTCFullYear()),
+    };
+  }),
+);
 
 const pageUrl = new URL(
   Astro.url.pathname,
@@ -135,7 +137,7 @@ const pageSchemaEntities = [
       </div>
       <div class="sheet" data-contact-sheet>
         {images.map((image, index) => {
-          const name = frameName(image.src.src) ?? `frame-${index + 1}`;
+          const name = sourceName(image.src) ?? `frame-${index + 1}`;
           const number = String(index + 1).padStart(2, "0");
           return (
             <FilmFrame
