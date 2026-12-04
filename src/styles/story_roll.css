@@ -195,6 +195,9 @@
   font-size: 18px;
   line-height: 1.6;
 }
+.story-epilogue-body p + p {
+  margin-top: 1em;
+}
 .story-epilogue-body .story-block-when {
   display: block;
   margin-bottom: 10px;

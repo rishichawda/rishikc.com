@@ -1,7 +1,7 @@
 // Unit tests for the story layout helpers: node --test .github/scripts/story-map.test.mjs
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { storyMap, rowGrow, framesIn, planSections, blockImages } from '../../src/utils/storyMap.mjs';
+import { storyMap, rowGrow, framesIn, planSections, blockImages, paragraphs } from '../../src/utils/storyMap.mjs';
 
 test('blockImages lists each block\'s photographs in order', () => {
   const [a, b, c, d] = [{ src: 'a' }, { src: 'b' }, { src: 'c' }, { src: 'd' }];
@@ -91,4 +91,11 @@ test('rowGrow gives each image its own width over height', () => {
     { width: 1280, height: 1600 },
   ]);
   assert.deepEqual(grow, [0.8, 1.5, 0.8]);
+});
+
+test('paragraphs makes one paragraph per non-empty line', () => {
+  assert.deepEqual(paragraphs('One.\n\nTwo.\nThree.  \r\n\r\n  Four.'), ['One.', 'Two.', 'Three.', 'Four.']);
+  assert.deepEqual(paragraphs('Only one.'), ['Only one.']);
+  assert.deepEqual(paragraphs(''), []);
+  assert.deepEqual(paragraphs(undefined), []);
 });

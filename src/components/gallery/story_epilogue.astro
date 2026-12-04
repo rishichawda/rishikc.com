@@ -1,4 +1,6 @@
 ---
+import { paragraphs } from "../../utils/storyMap.mjs";
+
 interface Epilogue {
   reflection: string;
   gear_summary?: string;
@@ -24,14 +26,14 @@ const { epilogue, copy } = Astro.props;
   </div>
   <div class="story-epilogue-body">
     <h2 class="story-block-when">{copy["epilogue-heading"]}</h2>
-    <p>{epilogue.reflection}</p>
+    {paragraphs(epilogue.reflection).map((text) => <p>{text}</p>)}
 
     {epilogue.gear_summary && <p class="story-gear">{epilogue.gear_summary}</p>}
 
     {epilogue.hobbyist_note && (
       <div class="story-note">
         <h3 class="story-block-when">{copy["hobbyist-heading"]}</h3>
-        <p>{epilogue.hobbyist_note}</p>
+        {paragraphs(epilogue.hobbyist_note).map((text) => <p>{text}</p>)}
       </div>
     )}
   </div>

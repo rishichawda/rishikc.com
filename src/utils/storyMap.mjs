@@ -85,3 +85,8 @@ export function blockImages(sections) {
 export function rowGrow(images) {
   return images.map(({ width, height }) => Math.round((width / height) * 1000) / 1000);
 }
+
+/** A text written with line breaks as its paragraphs: one per non-empty line, so a single or a blank line both start a new one. */
+export function paragraphs(text) {
+  return (text ?? '').split(/\r?\n/).map((line) => line.trim()).filter(Boolean);
+}
