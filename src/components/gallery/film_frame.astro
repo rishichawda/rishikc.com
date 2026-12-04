@@ -32,7 +32,7 @@ const { image, number, name, label, widths, sizes, loading, attrs = {} } = Astro
   <span class="frame-meta">
     <span class="film-row">
       <span class="frame-number" data-frame-number>{number}</span>
-      <span class="film-edge" aria-hidden="true">{number}A</span>
+      <span class="film-edge" aria-hidden="true" data-edge={`${number}A`}></span>
     </span>
     <span class="frame-name" data-frame-name>{name}</span>
   </span>
@@ -104,6 +104,10 @@ const { image, number, name, label, widths, sizes, loading, attrs = {} } = Astro
   }
   .frame-number::before {
     content: "▸ ";
+  }
+  /* The edge code is drawn, not written, so it adds nothing to the button's text and a screen reader never meets it. */
+  .film-edge::before {
+    content: attr(data-edge);
   }
   .film-frame:hover .film-row,
   .film-frame:focus-visible .film-row,

@@ -433,7 +433,8 @@ check('film-frame-folder', async (page) => {
     holes: [...el.querySelectorAll('.film-holes')].map((hole) => hole.getAttribute('aria-hidden')),
     marker: getComputedStyle(el.querySelector('[data-frame-number]'), '::before').content,
     number: el.querySelector('[data-frame-number]')?.textContent.trim(),
-    edge: el.querySelector('.film-edge')?.textContent.trim(),
+    edge: el.querySelector('.film-edge') ? getComputedStyle(el.querySelector('.film-edge'), '::before').content : null,
+    edgeText: el.querySelector('.film-edge')?.textContent.trim(),
     edgeHidden: el.querySelector('.film-edge')?.getAttribute('aria-hidden'),
     fit: getComputedStyle(el.querySelector('img')).objectFit,
   })));
@@ -441,9 +442,23 @@ check('film-frame-folder', async (page) => {
   frames.forEach((f, i) => {
     assert(f.holes.length === 2 && f.holes.every((value) => value === 'true'), `frame ${i + 1} has ${f.holes.length} hole rows (aria-hidden: ${f.holes})`);
     assert(f.marker.includes('▸'), `frame ${i + 1} number has no ▸ marker, content is ${f.marker}`);
-    assert(f.edge === `${f.number}A` && f.edgeHidden === 'true', `frame ${i + 1} edge code is "${f.edge}" (aria-hidden ${f.edgeHidden}), expected "${f.number}A" hidden`);
+    assert(f.edge === `"${f.number}A"` && f.edgeText === '' && f.edgeHidden === 'true', `frame ${i + 1} edge code is ${f.edge} with text "${f.edgeText}" (aria-hidden ${f.edgeHidden}), expected "${f.number}A" drawn by CSS and hidden`);
     assert(f.fit === 'contain', `frame ${i + 1} photograph is object-fit ${f.fit}, expected contain`);
   });
+});
+
+check('film-frame-name', async (page) => {
+  // A frame's visible text must be part of its accessible name (WCAG 2.5.3), on the folder page and on the index: the edge code is drawn with CSS, so it adds no text.
+  await page.setViewportSize({ width: 1360, height: 900 });
+  for (const path of ['/gallery/bird-photography/', '/gallery/']) {
+    await open(page, path);
+    const frames = await page.locator('[data-frame]:visible').evaluateAll((els) => els.map((el) => ({
+      visible: el.innerText.replace(/\s+/g, ' ').trim().toLowerCase(),
+      name: (el.getAttribute('aria-label') ?? '').replace(/\s+/g, ' ').trim().toLowerCase(),
+    })));
+    assert(frames.length > 3, `${path}: found ${frames.length} frames`);
+    frames.forEach((f, i) => assert(f.name.includes(f.visible), `${path}: frame ${i + 1} shows "${f.visible}" but is named "${f.name}"`));
+  }
 });
 
 check('film-frame-index', async (page) => {
@@ -454,10 +469,10 @@ check('film-frame-index', async (page) => {
   const visible = page.locator('[data-folder-panel]:not([hidden]) [data-frame]');
   const rows = await visible.evaluateAll((els) => els.map((el) => {
     const box = el.getBoundingClientRect();
-    return { top: Math.round(box.top), left: box.left, right: box.right, holes: el.querySelectorAll('.film-holes').length, edge: el.querySelector('.film-edge')?.textContent.trim(), number: el.querySelector('[data-frame-number]')?.textContent.trim() };
+    return { top: Math.round(box.top), left: box.left, right: box.right, holes: el.querySelectorAll('.film-holes').length, edge: el.querySelector('.film-edge') ? getComputedStyle(el.querySelector('.film-edge'), '::before').content : null, number: el.querySelector('[data-frame-number]')?.textContent.trim() };
   }));
   assert(rows.length > 3, `expected the open folder's frames, found ${rows.length}`);
-  rows.forEach((f, i) => assert(f.holes === 2 && f.edge === `${f.number}A`, `index frame ${i + 1} has ${f.holes} hole rows and edge "${f.edge}" for number "${f.number}"`));
+  rows.forEach((f, i) => assert(f.holes === 2 && f.edge === `"${f.number}A"`, `index frame ${i + 1} has ${f.holes} hole rows and edge "${f.edge}" for number "${f.number}"`));
   const byTop = new Map();
   rows.forEach((f) => byTop.set(f.top, [...(byTop.get(f.top) ?? []), f]));
   for (const row of byTop.values()) {
