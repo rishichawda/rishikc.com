@@ -954,7 +954,7 @@ check('essay-marginalia', async (page) => {
   await open(page, '/articles/threejs-offscreencanvas-web-worker-pagespeed/');
   // Give the page two footnotes the way markdown renders them and run its own script. The essay already has real
   // ones now, so they go first: the check pins the placement of exactly these two.
-  const result = await page.evaluate(() => {
+  const result = await page.evaluate(async () => {
     const body = document.getElementById('article-body');
     body.querySelectorAll('.marginalia, section[data-footnotes]').forEach((el) => el.remove());
     body.querySelectorAll('a[data-footnote-ref]').forEach((ref) => (ref.closest('sup') ?? ref).remove());
@@ -970,6 +970,8 @@ check('essay-marginalia', async (page) => {
     section.innerHTML = '<ol><li id="user-content-fn-1"><p>First note. <a href="#user-content-fnref-1" data-footnote-backref>back</a></p></li><li id="user-content-fn-2"><p>Second note. <a href="#user-content-fnref-2" data-footnote-backref>back</a></p></li></ol>';
     body.querySelector('.prose-content').append(section);
     document.dispatchEvent(new Event('astro:page-load'));
+    // The notes are placed by a ResizeObserver, which runs after the next layout: until then they all sit at the top of the column.
+    await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
     const notes = [...body.querySelectorAll('.marginalia .margin-note')].map((note) => note.getBoundingClientRect().top + scrollY);
     const refs = [...body.querySelectorAll('a[data-footnote-ref]')].map((ref) => ref.getBoundingClientRect().top + scrollY);
     return { notes, refs, columns: body.classList.contains('has-marginalia'), listHidden: section.classList.contains('moved-to-margin') };
