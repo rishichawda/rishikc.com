@@ -114,7 +114,10 @@
         frame.setAttribute("data-roll-frame", "");
         frame.setAttribute("aria-label", "Frame " + (i + 1) + " of " + triggers.length);
         var thumb = document.createElement("img");
-        thumb.src = source ? source.src : "";
+        // The thumbnail the page already loaded, not the full-size file, and loaded only when the sheet scrolls to it.
+        thumb.src = source ? (source.currentSrc || source.src) : "";
+        thumb.loading = "lazy";
+        thumb.decoding = "async";
         thumb.alt = "";
         var number = document.createElement("span");
         number.setAttribute("aria-hidden", "true");
@@ -216,7 +219,8 @@
 
     function openLightbox(index) {
       collectTriggers();
-      buildRoll();
+      // The Roll is built when it is asked for, so opening the viewer fetches nothing for it.
+      if (rollSheet) rollSheet.innerHTML = "";
       showImage(index);
       lightbox.classList.add("active");
       document.body.style.overflow = "hidden";
@@ -301,6 +305,7 @@
       rollSheet.hidden = !opening;
       rollBtn.setAttribute("aria-expanded", String(opening));
       if (opening) {
+        if (!rollSheet.firstChild) buildRoll();
         markRoll();
         const current = rollSheet.querySelector('[aria-current="true"]');
         if (current) current.focus();
@@ -374,6 +379,11 @@
 
     lightbox.addEventListener("touchstart", function(e) {
       if (!lightbox.classList.contains("active")) return;
+      // A finger inside the Roll scrolls the Roll; the swipe gestures belong to the photograph.
+      if (e.target.closest && e.target.closest("[data-roll-sheet]")) {
+        isSwiping = false;
+        return;
+      }
       var touch = e.touches[0];
       touchStartX = touch.clientX;
       touchStartY = touch.clientY;

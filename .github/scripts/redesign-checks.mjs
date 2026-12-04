@@ -701,6 +701,41 @@ check('viewer-phone-reduced-motion', async (page) => {
   assert(isInstant(after), `the photograph's transition-duration is ${after} after Negative (before: ${negative})`);
 }, { reducedMotion: 'reduce' });
 
+check('viewer-roll-touch', async (page) => {
+  // A finger moving inside the Roll scrolls the Roll: it must not drag the photograph or dismiss the viewer.
+  await page.setViewportSize({ width: 390, height: 844 });
+  await open(page, '/gallery/bird-photography/');
+  await page.locator('[data-contact-sheet] [data-frame]').first().click();
+  await page.locator('#lightbox-roll').click();
+  const result = await page.locator('[data-roll-frame]').first().evaluate((frame) => {
+    const touch = (type, y) => new TouchEvent(type, { bubbles: true, cancelable: true, touches: type === 'touchend' ? [] : [new Touch({ identifier: 1, target: frame, clientX: 100, clientY: y })], changedTouches: [new Touch({ identifier: 1, target: frame, clientX: 100, clientY: y })] });
+    frame.dispatchEvent(touch('touchstart', 300));
+    const move = touch('touchmove', 340);
+    frame.dispatchEvent(move);
+    const dragged = document.getElementById('lightbox-image').style.transform;
+    frame.dispatchEvent(touch('touchend', 340));
+    return { prevented: move.defaultPrevented, dragged };
+  });
+  assert(!result.prevented && result.dragged === '', `a finger moving down inside the Roll was taken by the viewer's swipe (defaultPrevented ${result.prevented}, photograph transform "${result.dragged}")`);
+}, { hasTouch: true });
+
+check('viewer-roll-lazy', async (page) => {
+  // The Roll is built when it is asked for, from the small thumbnails the page already loaded, and its images load lazily: opening the viewer must not fetch every full-size file.
+  await page.setViewportSize({ width: 1360, height: 860 });
+  await open(page, '/gallery/bird-photography/');
+  await page.locator('[data-contact-sheet] [data-frame]').first().click();
+  assert((await page.locator('[data-roll-frame]').count()) === 0, 'opening the viewer on a wide screen built the Roll, which is never shown there');
+  await page.locator('.gallery-lightbox-close').click();
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.locator('[data-contact-sheet] [data-frame]').first().click();
+  assert((await page.locator('[data-roll-frame]').count()) === 0, 'opening the viewer built the Roll before it was asked for');
+  await page.locator('#lightbox-roll').click();
+  const thumbs = await page.locator('[data-roll-frame] img').evaluateAll((els) => els.map((el) => ({ loading: el.loading, src: el.currentSrc || el.src })));
+  const grid = await page.locator('[data-contact-sheet] [data-frame] img').evaluateAll((els) => els.map((el) => el.currentSrc || el.src));
+  assert(thumbs.length === grid.length && thumbs.length > 3, `the Roll has ${thumbs.length} images for ${grid.length} frames`);
+  assert(thumbs.every((t) => t.loading === 'lazy'), 'the Roll images are not lazy');
+  assert(thumbs.every((t, i) => t.src === grid[i]), 'the Roll does not reuse the page thumbnails');
+});
 check('darkroom-viewer-back', async (page) => {
   // On a phone the Back gesture must close the open viewer, not leave the Darkroom; and closing the viewer any other way must not leave a stray history entry behind.
   await open(page, '/');
