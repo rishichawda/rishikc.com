@@ -8,6 +8,7 @@ import { chromium, webkit } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 import sharp from 'sharp';
 import { formatSettings } from '../../src/utils/cursorSettings.ts';
+import { readGalleryData } from '../../src/utils/galleryRecords.ts';
 
 const baseUrl = process.env.BASE_URL ?? 'http://localhost:4321';
 const checks = [];
@@ -16,6 +17,8 @@ const checks = [];
 const check = (name, fn, contextOptions = {}) => checks.push({ name, fn, contextOptions });
 
 /** Parse a JSON file from the content folder (a path relative to the repository root). */
+// The categories and stories as the collections serve them, composed from the photograph records.
+const galleryData = () => readGalleryData(new URL('../../content/gallery', import.meta.url).pathname);
 const readContent = async (path) => JSON.parse(await readFile(new URL(`../../${path}`, import.meta.url), 'utf8'));
 
 const url = (path) => new URL(path, baseUrl).href;
@@ -486,29 +489,15 @@ check('film-frame-index', async (page) => {
     assert(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), `the page scrolls sideways at ${width}px`);
   }
   await page.setViewportSize({ width: 1360, height: 900 });
-  const dirs = (await readdir(new URL('../../content/gallery/', import.meta.url), { withFileTypes: true })).filter((entry) => entry.isDirectory() && entry.name !== 'stories');
-  let odd = null;
-  for (const dir of dirs) {
-    const gallery = await readContent(`content/gallery/${dir.name}/gallery.json`).catch(() => null);
-    if (gallery && gallery.images.length % 3 !== 0) { odd = gallery; break; }
-  }
+  const odd = galleryData().galleries.map(({ data }) => data).find((data) => data.images.length % 3 !== 0);
   assert(odd, 'no folder has a frame count that leaves a short last row');
   await page.locator(`button.folder[data-folder="${odd.directory}"]`).click();
   const shown = await page.locator(`[data-folder-panel="${odd.directory}"]:not([hidden]) [data-frame]`).count();
-  assert(shown === odd.images.length, `${odd.directory} shows ${shown} frames, gallery.json has ${odd.images.length}`);
+  assert(shown === odd.images.length, `${odd.directory} shows ${shown} frames, the category has ${odd.images.length}`);
 });
 
 /** The first story in content/gallery/stories, read from disk (the dev server has no sitemap). Null when there is none. */
-const allStories = async () => {
-  const { readdir } = await import('node:fs/promises');
-  const dirs = (await readdir(new URL('../../content/gallery/stories/', import.meta.url), { withFileTypes: true }).catch(() => [])).filter((entry) => entry.isDirectory());
-  const stories = [];
-  for (const dir of dirs) {
-    const data = await readContent(`content/gallery/stories/${dir.name}/story.json`).catch(() => null);
-    if (data) stories.push({ slug: data.path.replace('/gallery/stories/', '').replace(/\/$/, ''), data });
-  }
-  return stories;
-};
+const allStories = async () => galleryData().stories.map(({ data }) => ({ slug: data.path.replace('/gallery/stories/', '').replace(/\/$/, ''), data }));
 const firstStory = async () => (await allStories())[0] ?? null;
 
 check('story-page-opens', async (page) => {
@@ -1296,25 +1285,17 @@ check('darkroom-two-rows', async (page) => {
 });
 
 check('darkroom-folder', async (page) => {
-  const { readdir } = await import('node:fs/promises');
-  const dirs = (await readdir(new URL('../../content/gallery/', import.meta.url), { withFileTypes: true })).filter((entry) => entry.isDirectory() && entry.name !== 'stories');
   await open(page, '/gallery/');
   let checked = 0;
-  for (const dir of dirs) {
-    let gallery;
-    try {
-      gallery = await readContent(`content/gallery/${dir.name}/gallery.json`);
-    } catch {
-      continue;
-    }
+  for (const { data: gallery } of galleryData().galleries) {
     // Frames carry data-folder too (the viewer reads it), so name the folder buttons by their class.
     const folder = page.locator(`button.folder[data-folder="${gallery.directory}"]`);
     assert((await folder.count()) === 1, `no folder button for ${gallery.directory}`);
     await folder.click();
     const frames = await page.locator(`[data-folder-panel="${gallery.directory}"]:not([hidden]) [data-frame]`).count();
-    assert(frames === gallery.images.length, `${gallery.directory} lists ${frames} frames, gallery.json has ${gallery.images.length}`);
+    assert(frames === gallery.images.length, `${gallery.directory} lists ${frames} frames, the category has ${gallery.images.length}`);
     const count = Number((await folder.locator('[data-folder-count]').textContent()).trim());
-    assert(count === gallery.images.length, `${gallery.directory} folder count is ${count}, gallery.json has ${gallery.images.length}`);
+    assert(count === gallery.images.length, `${gallery.directory} folder count is ${count}, the category has ${gallery.images.length}`);
     checked++;
   }
   assert(checked > 0, 'no gallery folders were checked');

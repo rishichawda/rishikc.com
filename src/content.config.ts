@@ -1,5 +1,6 @@
 import { defineCollection, reference, z } from 'astro:content';
 import { glob, file } from 'astro/loaders';
+import { galleryLoader, storyLoader } from './loaders/gallery.ts';
 import { MATURITIES } from './utils/maturity';
 import { TOOL_IDS, EXTRA_IDS } from './cursor/ids.ts';
 
@@ -94,13 +95,13 @@ const quotes = defineCollection({
 })
 
 const gallery = defineCollection({
-    loader: glob({ pattern: "**/gallery.json", base: "./content/gallery" }),
+    loader: galleryLoader(),
     schema: ({ image }) =>
         z.object({
             title: z.string(),
-            description: z.string().optional(),
+            description: z.string(),
             date: z.coerce.date().optional(),
-            // Last time the photographs or text of this gallery changed; read for the sitemap lastmod (src/utils/lastmod.mjs).
+            // Last time the photographs or text of this gallery changed; read for the sitemap lastmod (src/utils/lastmod.ts).
             dateModified: z.coerce.date().optional(),
             tags: z.array(z.string()).optional(),
             location: z.string().optional(),
@@ -123,13 +124,14 @@ const gallery = defineCollection({
                 date: z.coerce.date().optional(),
                 location: z.string().optional(),
                 camera: z.string().optional(),
+                lens: z.string().optional(),
                 settings: z.string().optional(),
             })),
         }),
 });
 
 const photo_stories = defineCollection({
-    loader: glob({ pattern: "**/story.json", base: "./content/gallery/stories" }),
+    loader: storyLoader(),
     schema: ({ image }) => {
         const sectionImage = z.object({
             src: image(),
@@ -182,7 +184,7 @@ const photo_stories = defineCollection({
                 location: z.string().optional(),
             })),
 
-            // The contact sheet behind the story: every frame shot. The ones the story shows are marked kept, by their picture. A story without it shows no sheet.
+            // The contact sheet behind the story: every frame shot. The ones the story shows are marked kept, by their picture. Written in story.json it is used as is; left out, it is every photograph in the story's folder (src/utils/galleryRecords.ts), and a story that owns no photographs has none.
             sheet: z.array(z.object({
                 src: image(),
                 alt: z.string().optional(),
@@ -294,10 +296,10 @@ const notFound = defineCollection({
     schema: z.object({ heading: z.string(), text: z.string(), prompt: z.string().optional(), promptNote: z.string().optional() }),
 })
 
-// The opening line (and an optional note) under a page's title, as the canvas boards word them.
+// The opening line (and an optional note) under a page's title, as the canvas boards word them. A page that shows a photograph on its stage names the file here (stagePhoto, and stagePhotoDark for the dark theme).
 const pageCopy = defineCollection({
     loader: file("content/about/page-copy.json", { parser: (text) => JSON.parse(text) }),
-    schema: z.object({ intro: z.string().optional(), note: z.string().optional(), notice: z.string().optional(), heading: z.string().optional(), body: z.array(z.string()).optional(), success: z.string().optional(), metaTitle: z.string().optional(), metaDescription: z.string().optional(), cta: z.string().optional(), updatedLabel: z.string().optional(), labels: z.record(z.string(), z.string()).optional() }),
+    schema: ({ image }) => z.object({ intro: z.string().optional(), note: z.string().optional(), notice: z.string().optional(), heading: z.string().optional(), body: z.array(z.string()).optional(), success: z.string().optional(), metaTitle: z.string().optional(), metaDescription: z.string().optional(), cta: z.string().optional(), updatedLabel: z.string().optional(), labels: z.record(z.string(), z.string()).optional(), stagePhoto: image().optional(), stagePhotoDark: image().optional() }),
 })
 
 // The four threads of the author's one practice, each pointing at the room it lives in. `line` is the author's own sentence.

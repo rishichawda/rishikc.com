@@ -8,6 +8,7 @@
     "preview": "yarn build && astro preview",
     "astro": "astro",
     "check": "astro check",
+    "gallery": "node content/scripts/gallery.mjs",
     "audit:a11y": "node .github/scripts/a11y-audit.mjs",
     "audit:seo": "node .github/scripts/seo-audit.mjs",
     "audit:lighthouse": "node .github/scripts/lighthouse-audit.mjs",

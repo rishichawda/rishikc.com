@@ -1,20 +1,21 @@
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { getSeriesSlug } from './seriesUtils.ts';
+import { readGalleryData } from './galleryRecords.ts';
 
 // Last-modified dates for the sitemap, read from the frontmatter of the content files. The sitemap
 // integration runs from the config file, before the content collections exist, so it cannot ask them.
-const field = (text, key) => text.match(new RegExp(`^${key}:\\s*["']?([^"'\\n]+?)["']?\\s*$`, 'm'))?.[1];
-const seriesTitle = (text) => {
+const field = (text: string, key: string): string | undefined => text.match(new RegExp(`^${key}:\\s*["']?([^"'\\n]+?)["']?\\s*$`, 'm'))?.[1];
+const seriesTitle = (text: string): string | undefined => {
   const raw = text.match(/^series:\s*\n\s+title:\s*(.+?)\s*$/m)?.[1];
   return raw?.replace(/^(["'])(.*)\1$/, '$2');
 };
-const frontmatter = (file) => readFileSync(file, 'utf8').split(/^---$/m)[1] ?? '';
+const frontmatter = (file: string): string => readFileSync(file, 'utf8').split(/^---$/m)[1] ?? '';
 
 /** Map of URL path to ISO date for every article, bit and pattern, plus the lists and series pages that hold them. */
-export function lastModified(contentDir = 'content') {
-  const dates = new Map();
-  const files = [];
+export function lastModified(contentDir = 'content'): Map<string, string> {
+  const dates = new Map<string, string>();
+  const files: string[] = [];
   const articles = join(contentDir, 'articles');
   const bits = join(contentDir, 'bits');
   const patterns = join(contentDir, 'patterns');
@@ -32,7 +33,7 @@ export function lastModified(contentDir = 'content') {
   if (existsSync(patterns)) {
     for (const name of readdirSync(patterns)) if (/\.mdx?$/.test(name)) files.push(join(patterns, name));
   }
-  const newest = { '/articles/': 0, '/bits/': 0, '/patterns/': 0, '/articles/series/': 0 };
+  const newest: Record<string, number> = { '/articles/': 0, '/bits/': 0, '/patterns/': 0, '/articles/series/': 0 };
   for (const file of files) {
     const meta = frontmatter(file);
     const path = field(meta, 'path');
@@ -55,13 +56,10 @@ export function lastModified(contentDir = 'content') {
   const gallery = join(contentDir, 'gallery');
   if (existsSync(gallery)) {
     newest['/gallery/'] = 0;
-    for (const entry of readdirSync(gallery, { withFileTypes: true })) {
-      const file = join(gallery, entry.name, 'gallery.json');
-      if (!entry.isDirectory() || !existsSync(file)) continue;
-      const { path, dateModified } = JSON.parse(readFileSync(file, 'utf8'));
-      const time = new Date(dateModified ?? NaN).getTime();
-      if (!path || Number.isNaN(time)) continue;
-      newest[path] = time;
+    for (const { data } of readGalleryData(gallery).galleries) {
+      const time = new Date(data.dateModified ?? NaN).getTime();
+      if (!data.path || Number.isNaN(time)) continue;
+      newest[data.path] = time;
       newest['/gallery/'] = Math.max(newest['/gallery/'], time);
     }
   }

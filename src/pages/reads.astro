@@ -3,14 +3,13 @@ import ThemeToggle from "../components/common/theme_toggle.astro";
 import BaseLayout from "../layouts/base_layout.astro";
 import { getCollection, getEntry } from "astro:content";
 import { Font, getImage } from "astro:assets";
-import backgroundPhoto from "../../content/gallery/landscape-photography/himalayas.jpg";
-import backgroundPhotoDark from "../../content/gallery/landscape-photography/moon-rise-in-himalayas.jpg";
 import { AUTHOR_NAME, buildWebPageEntity } from "../utils/jsonLd";
 
-// The stage photographs go through the image service like every photograph: capped, never the original file.
-const [stagePhoto, stagePhotoDark] = await Promise.all([backgroundPhoto, backgroundPhotoDark].map((src) => getImage({ src })));
 const quotesData = await getCollection("quotes");
 const copy = (await getEntry("pageCopy", "reads"))?.data;
+// The stage photographs (named in page-copy.json) go through the image service like every photograph: capped, never the original file.
+if (!copy?.stagePhoto || !copy?.stagePhotoDark) throw new Error('page-copy.json: the "reads" entry needs stagePhoto and stagePhotoDark');
+const [stagePhoto, stagePhotoDark] = await Promise.all([copy.stagePhoto, copy.stagePhotoDark].map((src) => getImage({ src })));
 const allQuotes = quotesData[1].data;
 
 const page_info = {

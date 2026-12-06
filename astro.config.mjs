@@ -7,7 +7,7 @@ import expressiveCode from 'astro-expressive-code';
 import { h, s } from 'hastscript'
 
 import siteMetadata from './metadata';
-import { lastModified } from './src/utils/lastmod.mjs';
+import { lastModified } from './src/utils/lastmod.ts';
 import { photoHashes, sha256 } from './src/utils/photoHashes.ts';
 import remarkToc from 'remark-toc';
 import rehypePresetMinify from 'rehype-preset-minify';
