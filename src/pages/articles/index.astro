@@ -809,7 +809,7 @@ const pageSchemaEntities = [
                 apply();
             });
         input.addEventListener('focus', () => void startRanking(), { once: true });
-        if ('requestIdleCallback' in window) window.requestIdleCallback(() => void startRanking());
+        if (typeof window.requestIdleCallback === 'function') window.requestIdleCallback(() => void startRanking());
         else window.setTimeout(() => void startRanking(), 1500);
     });
 </script>

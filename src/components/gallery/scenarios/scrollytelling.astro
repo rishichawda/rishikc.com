@@ -167,7 +167,7 @@ if (currentChapter.sections.length > 0 || currentChapter.backgroundImage) {
             {/* Non-text sections displayed normally */}
             {(section.type === "diptych" || section.type === "triptych" || section.type === "horizontal-scroll") && (
               <div class="w-full">
-                <StorySection section={section} index={sectionIdx} />
+                <StorySection section={section} />
               </div>
             )}
           </div>

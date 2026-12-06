@@ -13,12 +13,6 @@ import {
   type ProfileData,
 } from "../utils/jsonLd";
 
-interface Social { platform: string; url: string; }
-interface Position { title: string; }
-interface Experience { company: string; positions: Position[]; website?: string[]; }
-interface Certification { institution: string; title: string; }
-interface Education { university: string; institution: string; degree: string; }
-interface LangEntry { name: string; level: string; }
 
 let {
   page_info: { title, description, image, keywords, type, datePublished, dateModified, tags, noindex, robots: extraRobots, brandSuffix, section, tdmReservation },
@@ -46,17 +40,17 @@ const robotsDirectives = [
 ];
 
 const profileEntry = await getCollection("profile");
-const raw = profileEntry[0].data as any;
+const { data: profileData } = profileEntry[0];
 const profile: ProfileData = {
-  name: raw.name,
-  title: raw.title,
-  summary: raw.summary,
-  location: raw.location,
-  socials: raw.socials as Social[],
-  certifications: raw.certifications as Certification[],
-  education: raw.education as Education[],
-  experience: raw.experience as Experience[],
-  languages: raw.languages as LangEntry[],
+  name: profileData.name,
+  title: profileData.title,
+  summary: profileData.summary,
+  location: profileData.location,
+  socials: profileData.socials,
+  certifications: profileData.certifications,
+  education: profileData.education,
+  experience: profileData.experience,
+  languages: profileData.languages,
 };
 
 const siteDescription = `Personal portfolio, technical articles, photography, and open source projects by ${profile.name}.`;
@@ -76,7 +70,7 @@ const graphJson = JSON.stringify(fullGraph).replace(/</g, '\\u003c').replace(/>/
 
 // OG type: 'article' for articles and bits, 'profile' for the about page, 'website' for the rest
 const ogType = type === "article" || type === "profile" ? type : "website";
-const githubUser = profile.socials.find((s: Social) => s.platform === "GitHub")?.url.split("/").pop();
+const githubUser = profile.socials.find((s) => s.platform === "GitHub")?.url.split("/").pop();
 
 // Google ignores meta keywords; Bing may read a long list as stuffing. Keep the first 8 distinct terms.
 const keywordList = [...new Set((keywords ?? "").split(",").map((k: string) => k.trim()).filter(Boolean))].slice(0, 8).join(", ");
@@ -110,8 +104,8 @@ const keywordList = [...new Set((keywords ?? "").split(",").map((k: string) => k
 <meta property="og:description" content={description} />
 <meta property="og:image" content={resolvedImage} />
 <meta property="og:image:alt" content={imageAlt} />
-<meta property="og:image:width" content={shareImage.width} />
-<meta property="og:image:height" content={shareImage.height} />
+<meta property="og:image:width" content={String(shareImage.width)} />
+<meta property="og:image:height" content={String(shareImage.height)} />
 {shareImage.type ? <meta property="og:image:type" content={shareImage.type} /> : null}
 <meta property="og:url" content={canonicalURL.toString()} />
 <meta property="og:type" content={ogType} />
@@ -136,7 +130,7 @@ const keywordList = [...new Set((keywords ?? "").split(",").map((k: string) => k
 <meta name="twitter:creator" content="@rishiikc" />
 
 <!-- Identity verification -->
-{profile.socials.map((social: Social) => (
+{profile.socials.map((social) => (
   <link rel="me" href={social.url} />
 ))}
 

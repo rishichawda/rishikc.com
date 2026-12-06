@@ -16,7 +16,8 @@ export async function GET(context: APIContext) {
   };
   const projects = listOf('data');
   const stats = projectEntries.find((e) => e.id === 'open_source_contributions_stats')?.data as { total_pull_requests?: number } | undefined;
-  if (typeof stats?.total_pull_requests !== 'number') throw new Error('projects.json has no open_source_contributions_stats.total_pull_requests');
+  const pullRequests = stats?.total_pull_requests;
+  if (typeof pullRequests !== 'number') throw new Error('projects.json has no open_source_contributions_stats.total_pull_requests');
 
   // The text in content/about/llms.json uses these placeholders.
   const fill = (text: string) =>
@@ -27,7 +28,7 @@ export async function GET(context: APIContext) {
       .replaceAll('{exclusions}', CONTENT_LICENSE.exclusions)
       .replaceAll('{code}', `${CONTENT_LICENSE.code.name} (${site}${CONTENT_LICENSE.termsPath}#code)`)
       .replaceAll('{projects}', String(projects.length))
-      .replaceAll('{pullRequests}', stats.total_pull_requests.toLocaleString('en-US'));
+      .replaceAll('{pullRequests}', pullRequests.toLocaleString('en-US'));
   const link = ({ title, path, description }: Section) =>
     `- [${title}](${site}${path})${description ? `: ${fill(description)}` : ''}`;
 

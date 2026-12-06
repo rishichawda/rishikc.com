@@ -448,6 +448,11 @@ function formatDate(date: Date): string {
 
         if (!prompt || !area || !player || !dot || !scoreEl || !dismissBtn || !winEl) return;
 
+        playGame(prompt, area, player, dot, scoreEl, dismissBtn, winEl);
+    });
+
+    /** The catch-the-dot game on the 404 page. Every element it needs is already known to exist. */
+    function playGame(prompt: HTMLElement, area: HTMLElement, player: HTMLElement, dot: HTMLElement, scoreEl: HTMLElement, dismissBtn: HTMLElement, winEl: HTMLElement) {
         let gameActive = false;
         let score = 0;
         let playerX = 120;
@@ -549,5 +554,5 @@ function formatDate(date: Date): string {
             controller.abort();
             clearInterval(dotDriftTimer);
         }, { once: true });
-    });
+    }
 </script>

@@ -170,7 +170,7 @@ if (post.data.faq && post.data.faq.length > 0) {
 		tags: post.data.tags,
 		copyrightYear: post.data.date.getUTCFullYear(),
 		// An image credited to the author is the author's own; any other credit means it came from someone or something else.
-		heroCredited: Boolean(post.data.hero_image_credit_text) && post.data.hero_image_credit_text.trim().toLowerCase() !== AUTHOR_NAME.toLowerCase(),
+		heroCredited: !!post.data.hero_image_credit_text && post.data.hero_image_credit_text.trim().toLowerCase() !== AUTHOR_NAME.toLowerCase(),
 	}}
 	activeRoute="/articles/"
 	pageSchemaEntities={pageSchemaEntities}

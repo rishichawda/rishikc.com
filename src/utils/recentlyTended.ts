@@ -10,6 +10,7 @@ export type TendedItem = {
 };
 
 export type Tendable = {
+  id: string;
   data: {
     title: string;
     path: string;
