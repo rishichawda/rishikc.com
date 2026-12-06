@@ -1,6 +1,9 @@
 ---
+import { paragraphs } from "../../utils/storyMap.ts";
+
 interface Props {
   title: string;
+  /** The opening words; each line is a paragraph. */
   prologue: string;
   /** How many photographs the story shows. */
   frames: number;
@@ -14,7 +17,7 @@ const meta = [`${frames} ${frames === 1 ? "frame" : "frames"}`, when].filter(Boo
 
 <header class="story-head" aria-label="Story introduction">
   <h1 class="story-title">{title}</h1>
-  <p class="story-prologue">{prologue}</p>
+  <div class="story-prologue">{paragraphs(prologue).map((text) => <p>{text}</p>)}</div>
   <p class="story-meta">{meta}</p>
   <div class="story-ticks" aria-hidden="true"></div>
 </header>

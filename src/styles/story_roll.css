@@ -29,10 +29,15 @@
   overflow-wrap: anywhere;
 }
 .story-prologue {
-  margin: 0;
   font-size: 18px;
   line-height: 1.5;
   color: var(--color-text-secondary);
+}
+.story-prologue p {
+  margin: 0;
+}
+.story-prologue p + p {
+  margin-top: 1em;
 }
 .story-meta {
   margin: 0;
