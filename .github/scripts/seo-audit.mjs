@@ -3,6 +3,7 @@ import { join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import sharp from 'sharp';
 import { exifAscii, extractExif } from '../../src/utils/imageMetadata.ts';
+import { readGalleryData } from '../../src/utils/galleryRecords.ts';
 
 // Audits the built site's head tags and JSON-LD. Hard failures exit 1; metrics are printed.
 //   node .github/scripts/seo-audit.mjs [--dist dist] [--expected content/about/wikidata.json] [--offline]
@@ -240,10 +241,13 @@ const PHOTO_PATH = '/_astro/photos/';
 const repoRoot = fileURLToPath(new URL('../../', import.meta.url));
 const galleryDir = join(repoRoot, 'content/gallery');
 // The build compresses images, so dist files cannot be matched to the originals by content. The
-// original's file name survives as the start of the built name: purple_sunbird.<hash>.jpg.
+// original's file name survives as the start of the built name: purple-sunbird-perched-on-a-branch.<hash>.jpg.
 const stem = (file) => file.split('/').at(-1).replace(/\.[^.]+\.[^.]+$/, '');
 if (await exists(galleryDir)) {
   const galleryStems = new Set();
+  // A photograph listed in no category is a draft and has no gallery page.
+  const stemOf = (file) => file.split('/').at(-1).replace(/\.[^.]+$/, '');
+  const listedStems = new Set(readGalleryData(galleryDir).galleries.flatMap(({ data }) => data.images.map((image) => stemOf(image.src))));
   for await (const file of walk(galleryDir)) if (/\.jpe?g$/i.test(file)) galleryStems.add(file.split('/').at(-1).replace(/\.[^.]+$/, ''));
   const IMAGE = /\.(jpe?g|webp|png|avif)$/i;
   const published = new Set();
@@ -253,17 +257,11 @@ if (await exists(galleryDir)) {
     const underPhotos = file.includes(PHOTO_PATH);
     if (photo && !underPhotos) fail('photos', `gallery photo published outside ${PHOTO_PATH}: ${relative(dist, file)}`);
     if (!photo && underPhotos) fail('photos', `non-gallery file under ${PHOTO_PATH}: ${relative(dist, file)}`);
-    if (photo && /\.jpe?g$/i.test(file)) published.add(stem(file));
+    if (photo) published.add(stem(file));
   }
-  // Photographs the author has not chosen to publish yet are named in seo-known-issues.json.
-  const known = JSON.parse(await readFile(new URL('./seo-known-issues.json', import.meta.url), 'utf8'));
-  for (const name of galleryStems) {
-    if (published.has(name)) {
-      if (name in known.unpublishedPhotos) console.log(`notice: ${name} is published now; remove it from seo-known-issues.json`);
-      continue;
-    }
-    if (!(name in known.unpublishedPhotos)) fail('photos', `gallery photo ${name} has no original in dist`);
-  }
+  // The build publishes a photograph only as capped copies (webp for the gallery pages, jpeg for story frames), never the original.
+  // A draft photograph is absent from dist unless an article, pattern or page shows it, so only the listed ones are required.
+  for (const name of listedStems) if (!published.has(name)) fail('photos', `gallery photo ${name} has no published file in dist`);
 } else {
   fail('photos', 'content/gallery not found, so the photo placement checks cannot run');
 }
