@@ -1733,7 +1733,7 @@ check('og-cards-icons', async () => {
 
 check('og-cards-photos', async () => {
   // Photograph pages share a small, lossy crop from /previews/, never the photograph itself.
-  for (const path of ['/gallery/monochrome/', '/articles/grays-and-whites/']) {
+  for (const path of ['/gallery/monochrome-photography/', '/articles/grays-and-whites/']) {
     const image = await ogImage(path);
     assert(image.src.startsWith('/previews/'), `${path}: share image is ${image.src}, expected under /previews/`);
     assert(image.type === 'image/jpeg', `${path}: preview is ${image.type}, expected image/jpeg`);

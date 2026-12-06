@@ -208,6 +208,13 @@ export default defineConfig({
   ],
   site: siteMetadata.siteUrl,
   trailingSlash: 'always',
+  // Gallery categories were published at /gallery/<name>/; every category now lives at /gallery/<name>-photography/.
+  redirects: {
+    '/gallery/culture/': '/gallery/culture-photography/',
+    '/gallery/monochrome/': '/gallery/monochrome-photography/',
+    '/gallery/nature/': '/gallery/nature-photography/',
+    '/gallery/portraits/': '/gallery/portraits-photography/',
+  },
   compressHTML: true,
 
   // Vite

@@ -9,6 +9,7 @@ import FilmFrame from "../../components/gallery/film_frame.astro";
 import { getCollection, getEntry } from "astro:content";
 import { buildWebPageEntity, photoRights } from "../../utils/jsonLd";
 import { ROBOTS } from "../../utils/topics";
+import { categorySlug } from "../../utils/galleryPath.ts";
 import Breadcrumbs from "../../components/common/breadcrumbs.astro";
 
 
@@ -70,11 +71,11 @@ const galleryItems = galleries.map((gallery) => {
     name: gallery.data.title,
     description: gallery.data.description,
     url: new URL(
-      `/gallery/${gallery.data.directory}/`,
+      gallery.data.path,
       Astro.site || "https://rishikc.com",
     ).toString(),
     image: new URL(
-      `/previews/${gallery.data.directory}.jpg`,
+      `/previews/${categorySlug(gallery.data.path)}.jpg`,
       Astro.site || "https://rishikc.com",
     ).toString(),
     ...photoRights(gallery.data.date?.getUTCFullYear()),
@@ -165,6 +166,7 @@ const pageSchemaEntities = [
           <div class="frames">
             {folders.map((folder, index) => (
               <div class="panel" id={`panel-${folder.directory}`} data-folder-panel={folder.directory} hidden={index !== 0}>
+                <p class="open-folder"><a href={folder.path}>Open {folder.title} with captions and full-size view</a></p>
                 <div class="frame-viewport" data-frame-viewport>
                 <div class="frame-scroll" data-frame-scroll tabindex="0" role="region" aria-label={`Frames in ${folder.title}, scrolls`}>
                 <ul class="frame-grid">
@@ -197,7 +199,6 @@ const pageSchemaEntities = [
                 </div>
                 <p class="scroll-hint" data-scroll-hint aria-hidden="true">&darr; scroll for more frames</p>
                 </div>
-                <p class="open-folder"><a href={folder.path}>Open {folder.title} with captions and full-size view</a></p>
               </div>
             ))}
           </div>
@@ -352,7 +353,7 @@ const pageSchemaEntities = [
     min-height: 28px;
   }
   .open-folder {
-    margin: 20px 0 0;
+    margin: 0 0 8px;
     font-family: var(--font-mono);
     font-size: 13px;
   }

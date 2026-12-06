@@ -119,7 +119,14 @@ for await (const file of walk(dist)) {
   if (!file.endsWith('.html') || file.includes('~partytown')) continue;
   const rel = relative(dist, file);
   const path = `/${rel.replace(/index\.html$/, '').replace(/\.html$/, '')}`;
-  pages.push(readPage(path, await readFile(file, 'utf8')));
+  const html = await readFile(file, 'utf8');
+  // Astro writes a stub for each entry in `redirects`. It has no head tags of its own, so it is checked for its target only.
+  const redirect = html.match(/<meta[^>]*content="0;url=([^"]+)"[^>]*http-equiv="refresh"/)?.[1];
+  if (redirect) {
+    if (!(await exists(join(dist, redirect, 'index.html')))) fail('redirects', `${path} redirects to ${redirect}, which is not in the build`);
+    continue;
+  }
+  pages.push(readPage(path, html));
 }
 if (pages.length === 0) throw new Error(`No pages found in ${dist}. Run yarn build first.`);
 

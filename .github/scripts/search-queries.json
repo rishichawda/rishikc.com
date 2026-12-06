@@ -167,7 +167,7 @@
    "query": "street",
    "relevant": [
     "/gallery/street-photography/",
-    "/gallery/monochrome/"
+    "/gallery/monochrome-photography/"
    ],
    "legacyPass": true
   },
@@ -175,7 +175,7 @@
    "group": "concept",
    "query": "black and white",
    "relevant": [
-    "/gallery/monochrome/"
+    "/gallery/monochrome-photography/"
    ],
    "legacyPass": true
   },
@@ -506,7 +506,7 @@
    "group": "nonessay",
    "query": "monochrome",
    "relevant": [
-    "/gallery/monochrome/"
+    "/gallery/monochrome-photography/"
    ],
    "legacyPass": true
   },
@@ -530,7 +530,7 @@
    "group": "nonessay",
    "query": "portrait",
    "relevant": [
-    "/gallery/portraits/"
+    "/gallery/portraits-photography/"
    ],
    "legacyPass": true
   },
@@ -538,7 +538,7 @@
    "group": "nonessay",
    "query": "heritage",
    "relevant": [
-    "/gallery/culture/"
+    "/gallery/culture-photography/"
    ],
    "legacyPass": true
   },
