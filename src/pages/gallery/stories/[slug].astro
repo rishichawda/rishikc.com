@@ -70,6 +70,8 @@ const plan = planSections(sections);
 // source file: reading an image's `src` would publish the original at its full size.
 const shown = new Set(sections.flatMap((section) => [section.image, ...(section.images ?? []).map((item) => item.src)]).filter(Boolean).map((image) => sourcePath(image)));
 const sheet = story.data.sheet?.map((cell) => ({ ...cell, kept: shown.has(sourcePath(cell.src)) }));
+// A sheet is only worth showing when some frame was cut: if the story shows every frame, the sheet would repeat the story.
+const shownSheet = sheet?.some((cell) => !cell.kept) ? sheet : undefined;
 // With no block sections there is no map to draw; the story is one plain column.
 const hasMap = storyBlocks.length > 0;
 
@@ -160,13 +162,12 @@ const pageSchemaEntities = [
         />
       ) : (
         <div class={`story-layout${hasMap ? " has-map" : ""}`}>
-          {hasMap && <StoryMap sections={sections} reading_time={story.data.reading_time} indexHref={story.data.sheet ? "#story-sheet" : "#frame-01"} copy={copy} />}
+          {hasMap && <StoryMap sections={sections} indexHref={shownSheet ? "#story-sheet" : undefined} copy={copy} />}
           <div class="story-main">
             <StoryHero
               title={title}
               prologue={prologue}
               frames={frameCount}
-              reading_time={story.data.reading_time}
               date={date}
             />
 
@@ -175,7 +176,7 @@ const pageSchemaEntities = [
                 <StorySection section={section} frameStart={plan[index].frameStart} blockSpan={plan[index].block} />
               ))}
             </div>
-            {story.data.sheet && <StorySheet sheet={sheet} copy={copy} />}
+            {shownSheet && <StorySheet sheet={shownSheet} copy={copy} />}
           </div>
         </div>
       )

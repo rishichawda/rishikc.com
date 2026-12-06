@@ -4,13 +4,12 @@ interface Props {
   prologue: string;
   /** How many photographs the story shows. */
   frames: number;
-  reading_time?: string;
   date: Date;
 }
 
-const { title, prologue, frames, reading_time, date } = Astro.props;
+const { title, prologue, frames, date } = Astro.props;
 const when = date.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
-const meta = [`${frames} ${frames === 1 ? "frame" : "frames"}`, reading_time, when].filter(Boolean).join(" · ");
+const meta = [`${frames} ${frames === 1 ? "frame" : "frames"}`, when].filter(Boolean).join(" · ");
 ---
 
 <header class="story-head" aria-label="Story introduction">

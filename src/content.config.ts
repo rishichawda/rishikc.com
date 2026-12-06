@@ -151,7 +151,6 @@ const photo_stories = defineCollection({
             date: z.coerce.date(),
             tags: z.array(z.string()).optional(),
             path: z.string(),
-            reading_time: z.string().optional(),
 
             // Scenario template (1-8) for visual storytelling
             scenario: z.enum([

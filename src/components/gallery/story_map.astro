@@ -8,21 +8,20 @@ import { blockImages, storyMap } from "../../utils/storyMap.ts";
 
 interface Props {
   sections: { type: string; title?: string; image?: ImageMetadata; images?: { src: ImageMetadata }[] }[];
-  reading_time?: string;
-  /** Where the index link goes. */
-  indexHref: string;
+  /** Where the index link goes: the story's contact sheet. A story without a sheet has no link. */
+  indexHref?: string;
   /** The page's own words, keyed by id (content/about/story-copy.json). */
   copy: Record<string, string>;
 }
 
-const { sections, reading_time, indexHref, copy } = Astro.props;
+const { sections, indexHref, copy } = Astro.props;
 const { frames, blocks } = storyMap(sections);
 // Each tile is a miniature of its photograph, drawn about 40px tall in the photograph's own proportions. The file is
 // 120px wide, enough to stay sharp at that size and a few kilobytes at most.
 const tiles = await Promise.all(
   blockImages(sections).map((list) => Promise.all(list.map((src: ImageMetadata) => getImage({ src, width: 120, format: "jpeg", quality: 60 })))),
 );
-const cue = [`${frames} ${frames === 1 ? "frame" : "frames"} · ${blocks.length} ${blocks.length === 1 ? "block" : "blocks"}`, reading_time].filter(Boolean).join(" · ");
+const cue = `${frames} ${frames === 1 ? "frame" : "frames"} · ${blocks.length} ${blocks.length === 1 ? "block" : "blocks"}`;
 ---
 
 <nav class="story-map" data-story-map aria-label="Layout of this story">
@@ -39,7 +38,7 @@ const cue = [`${frames} ${frames === 1 ? "frame" : "frames"} · ${blocks.length}
       </li>
     ))}
   </ol>
-  <a href={indexHref} class="story-map-index">{copy["map-index-link"]}</a>
+  {indexHref && <a href={indexHref} class="story-map-index">{copy["map-index-link"]}</a>}
 </nav>
 
 <script>

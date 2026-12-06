@@ -9,7 +9,7 @@ interface Props {
 }
 
 const { story, wide = false } = Astro.props;
-const { title, description, cover_image, cover_image_alt, tags, reading_time } = story.data;
+const { title, description, cover_image, cover_image_alt, tags } = story.data;
 ---
 
 <a
@@ -32,11 +32,6 @@ const { title, description, cover_image, cover_image_alt, tags, reading_time } =
     transition:name={`story-cover-${story.id}`}
   />
   <div class="story-card-content">
-    <div class="flex items-center gap-3 mb-3">
-      {reading_time && (
-        <span class="meta-label text-gallery-text/70">{reading_time}</span>
-      )}
-    </div>
     <h3 transition:name={`${story.id}-title`} class:list={[
       "font-display font-bold text-gallery-text leading-tight mb-2",
       wide ? "text-2xl sm:text-3xl" : "text-lg sm:text-xl"
