@@ -8,11 +8,11 @@ import { h, s } from 'hastscript'
 
 import siteMetadata from './metadata';
 import { lastModified } from './src/utils/lastmod.mjs';
-import { photoHashes, sha256 } from './src/utils/photoHashes.mjs';
+import { photoHashes, sha256 } from './src/utils/photoHashes.ts';
 import remarkToc from 'remark-toc';
 import rehypePresetMinify from 'rehype-preset-minify';
 
-import { remarkReadingTime } from './src/plugins/remark-reading-time.mjs';
+import { remarkReadingTime } from './src/plugins/remark-reading-time.ts';
 import remarkNotes from 'remark-notes-plugin';
 import rehypeAutolinkHeadings from 'rehype-autolink-headings';
 import rehypeSlug from 'rehype-slug';
@@ -21,7 +21,7 @@ import sitemap from '@astrojs/sitemap';
 import partytown from '@astrojs/partytown';
 
 import playformCompress from '@playform/compress';
-import photoRights from './src/integrations/photo-rights.mjs';
+import photoRights from './src/integrations/photo-rights.ts';
 import tailwindcss from '@tailwindcss/vite';
 
 const AnchorLinkIcon = h(
@@ -60,6 +60,14 @@ const AnchorLinkIcon = h(
 const contentDates = lastModified();
 
 const photos = photoHashes();
+
+// rehype-preset-minify lists its plugins as tuples of any length, and the rehype plugin list takes [plugin, options] pairs.
+/** @type {import('@astrojs/markdown-remark').RehypePlugins} */
+const minifyPlugins = [];
+for (const plugin of rehypePresetMinify.plugins ?? []) {
+  if (typeof plugin === 'function') minifyPlugins.push(plugin);
+  else if (Array.isArray(plugin)) minifyPlugins.push([plugin[0], plugin[1]]);
+}
 
 export default defineConfig({
   // Output
@@ -138,7 +146,7 @@ export default defineConfig({
       remarkRehype: { footnoteLabel: 'Footnotes' },
       // Spread the preset's plugins: the rehype plugin list rejects preset objects.
       rehypePlugins: [
-        ...rehypePresetMinify.plugins,
+        ...minifyPlugins,
         rehypeSlug,
         [rehypeAutolinkHeadings, {
           behavior: 'append',
@@ -152,8 +160,8 @@ export default defineConfig({
   // Images
   image: {
     service: {
-      // The sharp service with a size cap on gallery photographs (src/utils/photoImageService.mjs).
-      entrypoint: './src/utils/photoImageService.mjs',
+      // The sharp service with a size cap on gallery photographs (src/utils/photoImageService.ts).
+      entrypoint: './src/utils/photoImageService.ts',
       config: { limitInputPixels: false, photoMaxEdge: 1024 },
     },
   },

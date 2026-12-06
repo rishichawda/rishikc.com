@@ -1,7 +1,7 @@
 // Unit tests for the story layout helpers: node --test .github/scripts/story-map.test.mjs
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { storyMap, rowGrow, framesIn, planSections, blockImages, paragraphs } from '../../src/utils/storyMap.mjs';
+import { storyMap, rowGrow, framesIn, planSections, blockImages, paragraphs } from '../../src/utils/storyMap.ts';
 
 test('blockImages lists each block\'s photographs in order', () => {
   const [a, b, c, d] = [{ src: 'a' }, { src: 'b' }, { src: 'c' }, { src: 'd' }];

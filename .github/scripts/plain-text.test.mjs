@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { plainText } from '../../src/utils/plainText.mjs';
+import { plainText } from '../../src/utils/plainText.ts';
 
 test('removes fenced code blocks', () => {
   const source = 'Before the code.\n\n```js\nconst secret = 1;\n```\n\nAfter the code.';

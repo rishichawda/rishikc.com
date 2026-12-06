@@ -3,17 +3,27 @@
  * The compressed image data is never decoded or re-encoded, so the pixels and the file's quality are
  * exactly what the build produced. Plain Node, so the build integration can use it.
  */
-const escapeXml = (text) =>
+/** The rights text written into a photograph. */
+export interface Rights {
+  creator: string;
+  notice: string;
+  usageTerms: string;
+  webStatement: string;
+  contactUrl: string;
+  credit: string;
+  source: string;
+  dataMining: string;
+  digitalSourceType: string;
+}
+
+const escapeXml = (text: string): string =>
   String(text).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
-/**
- * The XMP packet for a photograph's rights. `rights` holds: creator, notice, usageTerms, webStatement,
- * contactUrl, credit, source, dataMining, digitalSourceType.
- */
-export function buildXmp(rights) {
-  const seq = (value) => `<rdf:Seq><rdf:li>${escapeXml(value)}</rdf:li></rdf:Seq>`;
-  const alt = (value) => `<rdf:Alt><rdf:li xml:lang="x-default">${escapeXml(value)}</rdf:li></rdf:Alt>`;
-  const struct = (fields) =>
+/** The XMP packet for a photograph's rights. */
+export function buildXmp(rights: Rights): string {
+  const seq = (value: string) => `<rdf:Seq><rdf:li>${escapeXml(value)}</rdf:li></rdf:Seq>`;
+  const alt = (value: string) => `<rdf:Alt><rdf:li xml:lang="x-default">${escapeXml(value)}</rdf:li></rdf:Alt>`;
+  const struct = (fields: [tag: string, value: string][]) =>
     `<rdf:Seq><rdf:li rdf:parseType="Resource">${fields.map(([tag, value]) => `<${tag}>${escapeXml(value)}</${tag}>`).join('')}</rdf:li></rdf:Seq>`;
   return `<?xpacket begin="﻿" id="W5M0MpCehiHzreSzNTczkc9d"?>
 <x:xmpmeta xmlns:x="adobe:ns:meta/">
@@ -45,11 +55,11 @@ export function buildXmp(rights) {
 }
 
 /** A little-endian TIFF block with the Artist and Copyright tags, as EXIF stores them. */
-export function buildExif(rights) {
+export function buildExif(rights: Rights): Buffer {
   // Cameras and phones write the copyright sign in UTF-8 (two bytes), and exiftool shows a lone latin1 byte as a
   // broken character, so the text is UTF-8.
-  const ascii = (text) => Buffer.from(`${text}\0`, 'utf8');
-  const values = [
+  const ascii = (text: string) => Buffer.from(`${text}\0`, 'utf8');
+  const values: [tag: number, data: Buffer][] = [
     [0x013b, ascii(rights.creator)], // Artist
     [0x8298, ascii(rights.notice)], // Copyright
   ];
@@ -62,7 +72,7 @@ export function buildExif(rights) {
   head.writeUInt32LE(headerSize, 4);
   head.writeUInt16LE(values.length, headerSize);
   let dataOffset = head.length;
-  const chunks = [];
+  const chunks: Buffer[] = [];
   values.forEach(([tag, data], index) => {
     const entry = headerSize + 2 + index * 12;
     head.writeUInt16LE(tag, entry);
@@ -78,19 +88,27 @@ export function buildExif(rights) {
   return Buffer.concat([head, ...chunks]);
 }
 
-const TIFF_TYPE_SIZE = { 1: 1, 2: 1, 3: 2, 4: 4, 5: 8, 6: 1, 7: 1, 8: 2, 9: 4, 10: 8, 11: 4, 12: 8 };
+const TIFF_TYPE_SIZE: Record<number, number> = { 1: 1, 2: 1, 3: 2, 4: 4, 5: 8, 6: 1, 7: 1, 8: 2, 9: 4, 10: 8, 11: 4, 12: 8 };
+
+interface IfdEntry {
+  tag: number;
+  type: number;
+  count: number;
+  value: Buffer;
+  raw: Buffer;
+}
 
 /** The entries of IFD0 in a TIFF block (the main tag directory of EXIF), and the offset of the next directory. */
-function readIfd0(tiff) {
+function readIfd0(tiff: Buffer): { little: boolean; entries: IfdEntry[]; next: number } {
   const order = tiff.toString('latin1', 0, 2);
   if (order !== 'II' && order !== 'MM') throw new Error('not a TIFF block');
   const little = order === 'II';
-  const u16 = (at) => (little ? tiff.readUInt16LE(at) : tiff.readUInt16BE(at));
-  const u32 = (at) => (little ? tiff.readUInt32LE(at) : tiff.readUInt32BE(at));
+  const u16 = (at: number) => (little ? tiff.readUInt16LE(at) : tiff.readUInt16BE(at));
+  const u32 = (at: number) => (little ? tiff.readUInt32LE(at) : tiff.readUInt32BE(at));
   if (u16(2) !== 42) throw new Error('bad TIFF header');
   const ifd = u32(4);
   const count = u16(ifd);
-  const entries = [];
+  const entries: IfdEntry[] = [];
   for (let index = 0; index < count; index += 1) {
     const at = ifd + 2 + index * 12;
     const type = u16(at + 2);
@@ -103,7 +121,7 @@ function readIfd0(tiff) {
 }
 
 /** The TIFF block of a JPEG's Exif segment or a WebP's EXIF chunk, or undefined when the file has none. */
-export function extractExif(file) {
+export function extractExif(file: Buffer): Buffer | undefined {
   if (file[0] === 0xff && file[1] === 0xd8) {
     for (let at = 2; at + 4 <= file.length && file[at] === 0xff && file[at + 1] !== 0xda; ) {
       const length = file.readUInt16BE(at + 2);
@@ -124,7 +142,7 @@ export function extractExif(file) {
 }
 
 /** The text of an ASCII tag in IFD0 of a TIFF block, without its terminating NUL, or undefined. */
-export function exifAscii(tiff, tag) {
+export function exifAscii(tiff: Buffer, tag: number): string | undefined {
   const entry = readIfd0(tiff).entries.find((e) => e.tag === tag && e.type === 2);
   return entry?.value.toString('utf8').replace(/\0+$/, '');
 }
@@ -134,16 +152,16 @@ export function exifAscii(tiff, tag) {
  * tag it already had. Nothing already in the block moves: a new IFD0 and the new values are added at the end
  * and the header points to them, so every offset in the other entries stays right.
  */
-export function mergeExif(existing, ours) {
+export function mergeExif(existing: Buffer, ours: Buffer): Buffer {
   const { little, entries, next } = readIfd0(existing);
   const added = readIfd0(ours).entries;
   if (added.some((e) => e.type !== 2)) throw new Error('only ASCII tags can be merged');
-  const w16 = (buffer, value, at) => (little ? buffer.writeUInt16LE(value, at) : buffer.writeUInt16BE(value, at));
-  const w32 = (buffer, value, at) => (little ? buffer.writeUInt32LE(value, at) : buffer.writeUInt32BE(value, at));
+  const w16 = (buffer: Buffer, value: number, at: number) => (little ? buffer.writeUInt16LE(value, at) : buffer.writeUInt16BE(value, at));
+  const w32 = (buffer: Buffer, value: number, at: number) => (little ? buffer.writeUInt32LE(value, at) : buffer.writeUInt32BE(value, at));
   const base = existing.length + (existing.length % 2);
   const rows = [...entries.filter((e) => !added.some((a) => a.tag === e.tag)), ...added];
   const ifd = Buffer.alloc(2 + rows.length * 12 + 4);
-  const values = [];
+  const values: Buffer[] = [];
   let valueAt = base + ifd.length;
   w16(ifd, rows.length, 0);
   rows
@@ -166,8 +184,8 @@ export function mergeExif(existing, ours) {
   return merged;
 }
 
-const pad = (buffer) => (buffer.length % 2 ? Buffer.concat([buffer, Buffer.alloc(1)]) : buffer);
-const riffChunk = (fourcc, data) => {
+const pad = (buffer: Buffer): Buffer => (buffer.length % 2 ? Buffer.concat([buffer, Buffer.alloc(1)]) : buffer);
+const riffChunk = (fourcc: string, data: Buffer): Buffer => {
   const header = Buffer.alloc(8);
   header.write(fourcc, 0, 'latin1');
   header.writeUInt32LE(data.length, 4);
@@ -178,11 +196,11 @@ const riffChunk = (fourcc, data) => {
  * Adds EXIF and XMP chunks to a WebP file. `size` is the image's pixel size and `hasAlpha` whether it
  * has transparency; both are needed only when the file is not yet in the extended (VP8X) form.
  */
-export function injectWebp(file, exif, xmp, { width, height, hasAlpha }) {
+export function injectWebp(file: Buffer, exif: Buffer, xmp: string, { width, height, hasAlpha }: { width: number; height: number; hasAlpha: boolean }): Buffer {
   if (file.toString('latin1', 0, 4) !== 'RIFF' || file.toString('latin1', 8, 12) !== 'WEBP') {
     throw new Error('not a WebP file');
   }
-  const chunks = [];
+  const chunks: { fourcc: string; data: Buffer }[] = [];
   for (let at = 12; at + 8 <= file.length; ) {
     const fourcc = file.toString('latin1', at, at + 4);
     const size = file.readUInt32LE(at + 4);
@@ -193,7 +211,7 @@ export function injectWebp(file, exif, xmp, { width, height, hasAlpha }) {
   const kept = chunks.filter((chunk) => chunk.fourcc !== 'EXIF' && chunk.fourcc !== 'XMP ');
   const first = kept[0];
   let flags = 0;
-  let vp8x;
+  let vp8x: Buffer;
   if (first.fourcc === 'VP8X') {
     flags = first.data[0];
     vp8x = first.data;
@@ -217,6 +235,12 @@ export function injectWebp(file, exif, xmp, { width, height, hasAlpha }) {
   return Buffer.concat([header, body]);
 }
 
+interface JpegSegment {
+  marker: number;
+  payload: Buffer;
+  raw: Buffer;
+}
+
 const XMP_NAMESPACE = 'http://ns.adobe.com/xap/1.0/\0';
 const XMP_EXTENSION_NAMESPACE = 'http://ns.adobe.com/xmp/extension/\0';
 
@@ -225,16 +249,16 @@ const XMP_EXTENSION_NAMESPACE = 'http://ns.adobe.com/xmp/extension/\0';
  * already had is dropped and any Artist and Copyright in its EXIF are replaced, so there is one statement of
  * the rights; the rest of its EXIF (camera, lens and the like) stays.
  */
-export function injectJpeg(file, exif, xmp) {
+export function injectJpeg(file: Buffer, exif: Buffer, xmp: string): Buffer {
   if (file[0] !== 0xff || file[1] !== 0xd8) throw new Error('not a JPEG file');
-  const segment = (marker, payload) => {
+  const segment = (marker: number, payload: Buffer): Buffer => {
     const head = Buffer.alloc(4);
     head[0] = 0xff;
     head[1] = marker;
     head.writeUInt16BE(payload.length + 2, 2);
     return Buffer.concat([head, payload]);
   };
-  const segments = [];
+  const segments: JpegSegment[] = [];
   let at = 2;
   let scan = file.length;
   while (at < file.length) {
@@ -245,16 +269,16 @@ export function injectJpeg(file, exif, xmp) {
     segments.push({ marker, payload: file.subarray(at + 4, at + 2 + length), raw: file.subarray(at, at + 2 + length) });
     at += 2 + length;
   }
-  const isXmp = (s) =>
+  const isXmp = (s: JpegSegment) =>
     s.marker === 0xe1 &&
     (s.payload.toString('latin1', 0, XMP_NAMESPACE.length) === XMP_NAMESPACE ||
       s.payload.toString('latin1', 0, XMP_EXTENSION_NAMESPACE.length) === XMP_EXTENSION_NAMESPACE);
-  const isExif = (s) => s.marker === 0xe1 && s.payload.toString('latin1', 0, 6) === 'Exif\0\0';
+  const isExif = (s: JpegSegment) => s.marker === 0xe1 && s.payload.toString('latin1', 0, 6) === 'Exif\0\0';
   const rest = segments.filter((s) => !isXmp(s));
   const existingExif = rest.find(isExif);
   if (existingExif) {
     // An Exif segment that cannot be read or would not fit is replaced by ours: the rights come first.
-    let tiff;
+    let tiff: Buffer | undefined;
     try {
       tiff = mergeExif(existingExif.payload.subarray(6), exif);
     } catch {
@@ -266,9 +290,10 @@ export function injectJpeg(file, exif, xmp) {
   // New segments go after the leading APP0 and Exif segments, ahead of everything else.
   let insertAt = 0;
   while (insertAt < rest.length && (rest[insertAt].marker === 0xe0 || isExif(rest[insertAt]))) insertAt += 1;
-  const added = [];
-  if (!existingExif) added.push({ raw: segment(0xe1, Buffer.concat([Buffer.from('Exif\0\0', 'latin1'), exif])) });
-  added.push({ raw: segment(0xe1, Buffer.concat([Buffer.from(XMP_NAMESPACE, 'latin1'), Buffer.from(xmp, 'utf8')])) });
+  const added: JpegSegment[] = [];
+  const addApp1 = (payload: Buffer) => added.push({ marker: 0xe1, payload, raw: segment(0xe1, payload) });
+  if (!existingExif) addApp1(Buffer.concat([Buffer.from('Exif\0\0', 'latin1'), exif]));
+  addApp1(Buffer.concat([Buffer.from(XMP_NAMESPACE, 'latin1'), Buffer.from(xmp, 'utf8')]));
   rest.splice(insertAt, 0, ...added);
   return Buffer.concat([file.subarray(0, 2), ...rest.map((s) => s.raw), file.subarray(scan)]);
 }

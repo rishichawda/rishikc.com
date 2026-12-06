@@ -7,7 +7,7 @@ import { join } from 'node:path';
 import { chromium, webkit } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 import sharp from 'sharp';
-import { formatSettings } from '../../src/utils/cursorSettings.mjs';
+import { formatSettings } from '../../src/utils/cursorSettings.ts';
 
 const baseUrl = process.env.BASE_URL ?? 'http://localhost:4321';
 const checks = [];
@@ -518,7 +518,7 @@ check('story-page-opens', async (page) => {
   assert((await page.locator(H1).count()) === 1, 'expected one <h1> on the story page');
 });
 
-/** How many photographs a story shows, counted from its JSON the way src/utils/storyMap.mjs counts them. */
+/** How many photographs a story shows, counted from its JSON the way src/utils/storyMap.ts counts them. */
 const storyFrameCount = (data) => data.sections.reduce((sum, s) => sum + (s.type === 'full-bleed' ? (s.image ? 1 : 0) : ['diptych', 'triptych', 'horizontal-scroll'].includes(s.type) ? (s.images?.length ?? 0) : 0), 0);
 
 /** How many frames of a story's contact sheet are kept: a frame is kept when the story shows it, as a section's image or one of its images. */

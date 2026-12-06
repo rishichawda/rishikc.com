@@ -4,7 +4,7 @@ import { getCollection, getEntry } from "astro:content";
 import NotebookSheet from "../notebook/sheet.astro";
 import { getNotebookItems } from "../../utils/notebook";
 import { getTypeLabels } from "../../utils/labels";
-import { fillTemplate } from "../../utils/cardText.mjs";
+import { fillTemplate } from "../../utils/cardText.ts";
 
 const items = (await getNotebookItems()).filter((item) => item.kind === "pattern");
 const domainOf = new Map((await getCollection("patterns")).map((pattern) => [pattern.data.path, pattern.data.domain.id]));

@@ -1,5 +1,5 @@
 import { getCollection } from "astro:content";
-import { plainText } from "./plainText.mjs";
+import { plainText } from "./plainText.ts";
 import type { SearchItem } from "./searchEngine";
 
 const searchable = (...parts: (string | undefined)[]) => parts.filter(Boolean).join(" ").toLowerCase();

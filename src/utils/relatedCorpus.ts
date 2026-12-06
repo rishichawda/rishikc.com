@@ -1,5 +1,5 @@
 import { getCollection } from 'astro:content';
-import { plainText } from './plainText.mjs';
+import { plainText } from './plainText.ts';
 import { createRelated, type RelatedItem } from './related';
 import { getStopWords } from './searchEntries';
 

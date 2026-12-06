@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { hasContents } from '../../src/utils/patternContents.mjs';
+import { hasContents } from '../../src/utils/patternContents.ts';
 
 const h2 = (n) => Array.from({ length: n }, () => ({ depth: 2 }));
 

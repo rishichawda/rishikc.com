@@ -7,13 +7,14 @@
 import { readFile, readdir, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import type { AstroIntegration } from 'astro';
 import sharp from 'sharp';
-import { buildExif, buildXmp, injectJpeg, injectWebp } from '../utils/imageMetadata.mjs';
+import { buildExif, buildXmp, injectJpeg, injectWebp } from '../utils/imageMetadata.ts';
 
-const readData = async (name) =>
+const readData = async (name: string) =>
   JSON.parse(await readFile(fileURLToPath(new URL(`../../content/about/${name}`, import.meta.url)), 'utf8')).data;
 
-export default function photoRights() {
+export default function photoRights(): AstroIntegration {
   let site = '';
   return {
     name: 'photo-rights',
@@ -50,7 +51,8 @@ export default function photoRights() {
           const path = join(photos, name);
           const file = await readFile(path);
           if (extension === 'webp') {
-            const { width, height, hasAlpha } = await sharp(file).metadata();
+            const { width, height, hasAlpha = false } = await sharp(file).metadata();
+            if (!width || !height) throw new Error(`${name} has no readable size`);
             await writeFile(path, injectWebp(file, exif, xmp, { width, height, hasAlpha }));
           } else {
             await writeFile(path, injectJpeg(file, exif, xmp));

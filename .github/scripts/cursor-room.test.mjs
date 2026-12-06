@@ -1,7 +1,7 @@
 // Route to cursor-tool lookup. Run: node --test .github/scripts/cursor-room.test.mjs
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { toolForPath, extrasForPath } from '../../src/utils/cursorRoom.mjs';
+import { toolForPath, extrasForPath } from '../../src/utils/cursorRoom.ts';
 
 // Mirrors content/about/rooms.json: routes and cursor fields per room.
 const rooms = [

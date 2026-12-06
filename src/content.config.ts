@@ -1,7 +1,7 @@
 import { defineCollection, reference, z } from 'astro:content';
 import { glob, file } from 'astro/loaders';
 import { MATURITIES } from './utils/maturity';
-import { TOOL_IDS, EXTRA_IDS } from './cursor/ids.mjs';
+import { TOOL_IDS, EXTRA_IDS } from './cursor/ids.ts';
 
 const articles = defineCollection({
     loader: glob({ pattern: "**/*.{md,mdx}", base: "./content/articles" }),

@@ -1,4 +1,4 @@
-import type { TOOL_IDS, EXTRA_IDS } from './ids.mjs';
+import type { TOOL_IDS, EXTRA_IDS } from './ids.ts';
 
 export type ToolId = (typeof TOOL_IDS)[number];
 export type ExtraId = (typeof EXTRA_IDS)[number];

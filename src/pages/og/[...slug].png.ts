@@ -1,7 +1,7 @@
 import type { APIRoute, GetStaticPaths } from "astro";
 import { getCollection, render } from "astro:content";
 import { DEFAULT_CARD, HUB_CARDS, bannerTile, cardKey, cardLabels, hubInput, renderCard, type CardInput } from "../../utils/cards";
-import { fillTemplate } from "../../utils/cardText.mjs";
+import { fillTemplate } from "../../utils/cardText.ts";
 import { getAllSeries, getSeriesData, getSeriesSlug } from "../../utils/seriesUtils";
 import { isPhotograph } from "../../utils/shareImage";
 import { AUTHOR_NAME } from "../../utils/jsonLd";

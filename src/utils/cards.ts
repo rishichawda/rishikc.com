@@ -13,7 +13,7 @@ import { getCollection } from "astro:content";
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { shareCards as source, type Card } from "./siteData";
-import { fillTemplate } from "./cardText.mjs";
+import { fillTemplate } from "./cardText.ts";
 import { AUTHOR_NAME } from "./jsonLd";
 import type { ShareImage } from "./shareImage";
 import { cardTree, photoOverlayTree, type CardContext, type CardIcon, type CardInput, type HubCardInput, type PhotoOverlayInput, type SatoriNode } from "./cardLayouts";

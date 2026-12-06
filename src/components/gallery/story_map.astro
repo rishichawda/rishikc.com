@@ -4,7 +4,7 @@
  * tiles. The block you are reading is marked. Hidden on phones, where the strip itself is the map.
  */
 import { getImage } from "astro:assets";
-import { blockImages, storyMap } from "../../utils/storyMap.mjs";
+import { blockImages, storyMap } from "../../utils/storyMap.ts";
 
 interface Props {
   sections: { type: string; title?: string; image?: ImageMetadata; images?: { src: ImageMetadata }[] }[];

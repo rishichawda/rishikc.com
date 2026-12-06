@@ -3,7 +3,7 @@
  * assets, so they hold no I/O; src/utils/cards.ts loads the fonts and assets and renders a tree to PNG.
  * The looks follow the design canvas for the redesign: ink on a light ground, one orange accent, 2px ink rules.
  */
-import { countLabel, fillTemplate, formatCardDate, titleSize } from "./cardText.mjs";
+import { countLabel, fillTemplate, formatCardDate, titleSize } from "./cardText.ts";
 import type { ShareCardLabels } from "./siteData";
 
 export type SatoriNode = { type: string; props: { style?: Record<string, string | number>; children?: unknown; [key: string]: unknown } };

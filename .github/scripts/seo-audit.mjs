@@ -2,7 +2,7 @@ import { readdir, readFile, stat } from 'node:fs/promises';
 import { join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import sharp from 'sharp';
-import { exifAscii, extractExif } from '../../src/utils/imageMetadata.mjs';
+import { exifAscii, extractExif } from '../../src/utils/imageMetadata.ts';
 
 // Audits the built site's head tags and JSON-LD. Hard failures exit 1; metrics are printed.
 //   node .github/scripts/seo-audit.mjs [--dist dist] [--expected content/about/wikidata.json] [--offline]

@@ -1,7 +1,7 @@
 // The cursor shell: keeps the gates, follows the pointer, swaps in the room's tool and extras, and decides where the baseline stands aside.
 // Spec: docs/superpowers/specs/2026-12-01-cursor-redesign-design.md
 import gsap from 'gsap';
-import { extrasForPath, toolForPath } from '../utils/cursorRoom.mjs';
+import { extrasForPath, toolForPath } from '../utils/cursorRoom.ts';
 import { loadExtra, loadTool } from './loaders';
 import type { CursorConfig, CursorContext, CursorModule } from './types';
 

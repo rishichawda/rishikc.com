@@ -1,7 +1,7 @@
 // The settings text the Darkroom loupe shows. Run: node --test .github/scripts/cursor-settings.test.mjs
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { formatSettings } from '../../src/utils/cursorSettings.mjs';
+import { formatSettings } from '../../src/utils/cursorSettings.ts';
 
 test('aperture, shutter and ISO are joined, and the focal length is dropped', () => {
   assert.equal(formatSettings('f/2.8,1/500s,ISO 32,9mm'), 'f/2.8 · 1/500s · ISO 32');

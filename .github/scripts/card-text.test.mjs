@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { countLabel, fillTemplate, formatCardDate, titleSize } from '../../src/utils/cardText.mjs';
+import { countLabel, fillTemplate, formatCardDate, titleSize } from '../../src/utils/cardText.ts';
 
 const chars = (n) => 'x'.repeat(n);
 

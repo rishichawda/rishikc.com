@@ -1,4 +1,4 @@
-import { formatSettings } from '../../utils/cursorSettings.mjs';
+import { formatSettings } from '../../utils/cursorSettings.ts';
 import type { CursorModule } from '../types';
 
 const IDLE_RADIUS = 10;

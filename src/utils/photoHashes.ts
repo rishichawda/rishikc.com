@@ -7,9 +7,9 @@ import { join } from 'node:path';
 // source folder, so a photo is recognised by the SHA-256 of its file content.
 const IMAGE_FILE = /\.(jpe?g|png|webp|gif|avif)$/i;
 
-export const sha256 = (bytes) => createHash('sha256').update(bytes).digest('hex');
+export const sha256 = (bytes: Uint8Array): string => createHash('sha256').update(bytes).digest('hex');
 
-function imageFiles(dir) {
+function imageFiles(dir: string): string[] {
   if (!existsSync(dir)) return [];
   return readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
     const path = join(dir, entry.name);
@@ -24,7 +24,7 @@ function imageFiles(dir) {
  * and break it, and it could not be protected by path. A checkout without the content directory
  * (a fork has no access to the private submodule) gets an empty map.
  */
-export function photoHashes(contentDir = 'content') {
+export function photoHashes(contentDir = 'content'): Map<string, string> {
   const gallery = join(contentDir, 'gallery');
   const photos = new Map(imageFiles(gallery).map((file) => [sha256(readFileSync(file)), file]));
   // Only a file the same size as a photograph can be a copy, so only those are read.

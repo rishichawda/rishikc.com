@@ -10,7 +10,7 @@ import { getNotebookItems } from "../../utils/notebook";
 import NotebookSheet from "../../components/notebook/sheet.astro";
 import MaturityIcon from "../../components/notebook/maturity_icon.astro";
 import { isMaturity, type Maturity } from "../../utils/maturity";
-import { fillTemplate } from "../../utils/cardText.mjs";
+import { fillTemplate } from "../../utils/cardText.ts";
 
 const metaCopy = (await getEntry("pageCopy", "notebook"))?.data;
 const page_info = {

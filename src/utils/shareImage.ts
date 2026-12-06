@@ -54,7 +54,7 @@ const WIDTH = 600;
 const HEIGHT = 315;
 
 // True for an image from the gallery folder (the image service shares the test).
-export { isPhotograph } from "./photograph.mjs";
+export { isPhotograph } from "./photograph.ts";
 
 /** The SEO image value for a preview file served at `path`. */
 export const previewImage = (path: string, alt?: string): ShareImage => ({
