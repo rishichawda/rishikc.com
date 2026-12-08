@@ -50,3 +50,22 @@ test('the real page data: every page has software facts that agree with its Vers
     if (fact('Version')) assert.ok(fact('Version').startsWith(page.software.version), `${file}: Version row does not start with software.version`);
   }
 });
+
+test('the real page data: dateModified is a real date that the Version row names, and the sitemap uses it', async () => {
+  const { lastModified } = await import('../../src/utils/lastmod.ts');
+  const dates = lastModified();
+  const dir = 'content/projects/pages';
+  const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  let newest = 0;
+  for (const file of readdirSync(dir).filter((name) => name.endsWith('.json'))) {
+    const page = JSON.parse(readFileSync(`${dir}/${file}`, 'utf8'));
+    const day = new Date(`${page.dateModified}T00:00:00Z`);
+    assert.ok(!Number.isNaN(day.getTime()) && day.toISOString().startsWith(page.dateModified), `${file}: dateModified is not a real date`);
+    const written = `${day.getUTCDate()} ${months[day.getUTCMonth()]} ${day.getUTCFullYear()}`;
+    const version = page.facts.find((entry) => entry.label === 'Version')?.value ?? '';
+    assert.ok(version.includes(written), `${file}: the Version row "${version}" does not name ${written}`);
+    assert.equal(dates.get(`/projects/${file.slice(0, -5)}/`), day.toISOString(), `${file}: the sitemap date is not dateModified`);
+    newest = Math.max(newest, day.getTime());
+  }
+  assert.equal(dates.get('/projects/'), new Date(newest).toISOString(), '/projects/ is not as fresh as its newest page');
+});

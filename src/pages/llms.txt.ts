@@ -15,6 +15,7 @@ export async function GET(context: APIContext) {
     return entry.data as unknown[];
   };
   const projects = listOf('data');
+  const projectPages = (await getCollection('projectPages')).sort((a, b) => a.id.localeCompare(b.id));
   const stats = projectEntries.find((e) => e.id === 'open_source_contributions_stats')?.data as { total_pull_requests?: number } | undefined;
   const pullRequests = stats?.total_pull_requests;
   if (typeof pullRequests !== 'number') throw new Error('projects.json has no open_source_contributions_stats.total_pull_requests');
@@ -53,6 +54,10 @@ ${profile.summary} Based in ${profile.location}.
 ## Content Sections
 
 ${llms.sections.map(link).join('\n')}
+
+## Projects
+
+${projectPages.map((page) => link({ title: page.data.metaTitle, path: `/projects/${page.id}/`, description: page.data.description })).join('\n')}
 
 ## Key Topics
 

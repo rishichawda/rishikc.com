@@ -12,7 +12,7 @@ const seriesTitle = (text: string): string | undefined => {
 };
 const frontmatter = (file: string): string => readFileSync(file, 'utf8').split(/^---$/m)[1] ?? '';
 
-/** Map of URL path to ISO date for every article, bit and pattern, plus the lists and series pages that hold them. */
+/** Map of URL path to ISO date for every article, bit, pattern, gallery and project page, plus the lists and series pages that hold them. */
 export function lastModified(contentDir = 'content'): Map<string, string> {
   const dates = new Map<string, string>();
   const files: string[] = [];
@@ -61,6 +61,17 @@ export function lastModified(contentDir = 'content'): Map<string, string> {
       if (!data.path || Number.isNaN(time)) continue;
       newest[data.path] = time;
       newest['/gallery/'] = Math.max(newest['/gallery/'], time);
+    }
+  }
+  // A project page is as fresh as its latest release; /projects/ is as fresh as the newest of them.
+  const projects = join(contentDir, 'projects', 'pages');
+  if (existsSync(projects)) {
+    newest['/projects/'] = 0;
+    for (const name of readdirSync(projects).filter((file) => file.endsWith('.json'))) {
+      const time = new Date(JSON.parse(readFileSync(join(projects, name), 'utf8')).dateModified ?? NaN).getTime();
+      if (Number.isNaN(time)) continue;
+      newest[`/projects/${name.slice(0, -5)}/`] = time;
+      newest['/projects/'] = Math.max(newest['/projects/'], time);
     }
   }
   const library = join(contentDir, 'library', 'updated.json');

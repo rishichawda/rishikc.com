@@ -3,7 +3,7 @@
 import MiniSearch from 'minisearch';
 import { stemmer } from 'stemmer';
 
-export type SearchType = 'essay' | 'note' | 'link' | 'pattern' | 'book' | 'photo' | 'quote';
+export type SearchType = 'essay' | 'note' | 'link' | 'pattern' | 'book' | 'photo' | 'quote' | 'project';
 
 export interface SearchItem {
   /** The page path; `book:<title>` for a book; `quote:<first 60 characters>` for a quote. */

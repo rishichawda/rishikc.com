@@ -431,6 +431,8 @@ const projectPages = defineCollection({
         metaTitle: z.string(),
         eyebrow: z.string(),
         description: z.string(),
+        // The date of the project's latest release (YYYY-MM-DD): the sitemap's lastmod and the search date.
+        dateModified: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
         standfirst: z.string(),
         facts: z.array(z.object({ label: z.string(), value: z.string() })),
         links: z.array(z.object({ label: z.string(), href: z.string().url() })),

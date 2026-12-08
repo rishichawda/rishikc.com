@@ -13,13 +13,14 @@ export interface Entry {
 
 /** Every searchable item of the site, with the text the index is built from. */
 export async function getSearchEntries(): Promise<Entry[]> {
-    const [articles, bits, patterns, books, galleries, quoteEntry] = await Promise.all([
+    const [articles, bits, patterns, books, galleries, quoteEntry, projectPages] = await Promise.all([
         getCollection("articles"),
         getCollection("bits"),
         getCollection("patterns"),
         getCollection("library"),
         getCollection("gallery"),
         getCollection("quotes"),
+        getCollection("projectPages"),
     ]);
     const quotes = (quoteEntry.find((entry) => entry.id === "quotes")?.data ?? []) as unknown as { quote: string; info?: string }[];
 
@@ -94,6 +95,19 @@ export async function getSearchEntries(): Promise<Entry[]> {
             },
             rest: searchable(gallery.data.title, gallery.data.description, gallery.data.location, gallery.data.tags?.join(" "), gallery.data.directory),
             body: "",
+        })),
+        ...projectPages.map((page): Entry => ({
+            item: {
+                id: `/projects/${page.id}/`,
+                type: "project",
+                title: page.data.title,
+                description: page.data.description,
+                href: `/projects/${page.id}/`,
+                date: new Date(page.data.dateModified).toISOString(),
+                tags: [],
+            },
+            rest: searchable(page.data.title, page.data.metaTitle, page.data.description, page.data.standfirst, page.data.eyebrow),
+            body: plainText([...page.data.problem.paragraphs, ...page.data.decisions.flatMap((d) => [d.title, d.choice, d.why])].join("\n\n")),
         })),
         ...(Array.isArray(quotes) ? quotes : []).map((quote): Entry => ({
             item: {
