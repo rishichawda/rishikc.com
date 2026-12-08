@@ -157,7 +157,6 @@
 
       var caption = trigger.getAttribute("data-caption") || "";
       var camera = trigger.getAttribute("data-camera") || "";
-      var lens = trigger.getAttribute("data-lens") || "";
       var settings = trigger.getAttribute("data-settings") || "";
       var place = trigger.getAttribute("data-location") || "";
       var date = trigger.getAttribute("data-date") || "";
@@ -178,7 +177,7 @@
       if (metaEl) {
         metaEl.innerHTML = "";
         var shownDate = date ? new Date(date + "T00:00:00Z").toLocaleDateString("en-US", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" }) : "";
-        [["Camera", camera], ["Lens", lens], ["Exposure", settings], ["Place", place], ["Date", shownDate]].forEach(function(row) {
+        [["Camera", camera], ["Exposure", settings], ["Place", place], ["Date", shownDate]].forEach(function(row) {
           if (!row[1]) return;
           var wrap = document.createElement("div");
           wrap.className = "rail-row";
@@ -192,7 +191,7 @@
         });
       }
 
-      var hasContent = caption || camera || lens || settings || place || date;
+      var hasContent = caption || camera || settings || place || date;
       if (rail) rail.style.display = hasContent ? "" : "none";
 
       updateCounter();

@@ -133,14 +133,13 @@ const gallery = defineCollection({
 const photo_stories = defineCollection({
     loader: storyLoader(),
     schema: ({ image }) => {
+        // Camera and settings are the photograph record's, copied in when the story is composed (src/utils/galleryRecords.ts).
         const sectionImage = z.object({
             src: image(),
             alt: z.string().optional(),
             caption: z.string().optional(),
             camera: z.string().optional(),
-            lens: z.string().optional(),
             settings: z.string().optional(),
-            location: z.string().optional(),
         });
 
         return z.object({
@@ -152,25 +151,19 @@ const photo_stories = defineCollection({
             tags: z.array(z.string()).optional(),
             path: z.string(),
 
-            // Scenario template (1-8) for visual storytelling
-            scenario: z.enum([
-                'singular-iconic-focus',
-                'thematic-essay',
-                'kinetic-archive',
-                'scrollytelling',
-                'brand-story',
-                'masonry-mosaic',
-                'day-in-the-life-timeline',
-                'interactive-map'
-            ]).optional().default('scrollytelling'),
+            // The one alternate layout: a photograph held beside the text. Left out, a story is the film strip.
+            scenario: z.enum(['focus']).optional(),
 
             prologue: z.string(),
 
             sections: z.array(z.object({
-                // "block" opens a block of the essay: it carries a title (place) and a date, and no photograph.
+                // "block" opens a block of the essay: it carries a title, optionally a date, a time and a place, and no photograph.
+                // "horizontal-scroll" is the roll row: a row of frames the reader moves sideways.
                 type: z.enum(["block", "full-bleed", "text", "diptych", "triptych", "horizontal-scroll", "quote"]),
                 title: z.string().optional(),
                 date: z.coerce.date().optional(),
+                time: z.string().optional(),
+                place: z.string().optional(),
                 image: image().optional(),
                 images: z.array(sectionImage).optional(),
                 content: z.string().optional(),
@@ -178,9 +171,7 @@ const photo_stories = defineCollection({
                 caption: z.string().optional(),
                 attribution: z.string().optional(),
                 camera: z.string().optional(),
-                lens: z.string().optional(),
                 settings: z.string().optional(),
-                location: z.string().optional(),
             })),
 
             // The contact sheet behind the story: every frame shot. The ones the story shows are marked kept, by their picture. Written in story.json it is used as is; left out, it is every photograph in the story's folder (src/utils/galleryRecords.ts), and a story that owns no photographs has none.

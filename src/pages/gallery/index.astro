@@ -1,5 +1,7 @@
 ---
 import { sourceName } from "../../utils/photograph.ts";
+import { formatCamera } from "../../utils/photoFacts.ts";
+import { formatSettings } from "../../utils/cursorSettings.ts";
 import BaseLayout from "../../layouts/base_layout.astro";
 import "../../styles/global.css";
 import "../../styles/gallery.css";
@@ -107,7 +109,6 @@ const folders = [...galleries]
       // What the viewer's side panel shows, resolved the same way as on the folder pages.
       note: image.caption || "",
       camera: image.camera || gallery.data.camera || "",
-      lens: image.lens || "",
       settings: image.settings || gallery.data.settings || "",
       location: image.location || gallery.data.location || "",
       date: image.date ? image.date.toISOString().slice(0, 10) : "",
@@ -183,9 +184,8 @@ const pageSchemaEntities = [
                         attrs={{
                           "data-name": frame.name,
                           "data-caption": frame.note,
-                          "data-camera": frame.camera,
-                          "data-lens": frame.lens,
-                          "data-settings": frame.settings,
+                          "data-camera": formatCamera(frame.camera),
+                          "data-settings": formatSettings(frame.settings),
                           "data-location": frame.location,
                           "data-date": frame.date,
                           "data-folder": folder.directory,

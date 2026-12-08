@@ -14,7 +14,7 @@ import { LOCALE, ROBOTS } from "../../../utils/topics";
 import StoryHero from "../../../components/gallery/story_hero.astro";
 import StorySection from "../../../components/gallery/story_section.astro";
 import StoryEpilogue from "../../../components/gallery/story_epilogue.astro";
-import ScenarioRenderer from "../../../components/gallery/scenario_renderer.astro";
+import StoryFocus from "../../../components/gallery/story_focus.astro";
 import Lightbox from "../../../components/gallery/lightbox.astro";
 import ScrollProgress from "../../../components/gallery/scroll_progress.astro";
 // Gallery CustomCursor is now handled by site-wide cursor in base_layout
@@ -48,8 +48,6 @@ const { story } = Astro.props;
 const {
   title,
   description,
-  cover_image,
-  cover_image_alt,
   prologue,
   sections,
   epilogue,
@@ -58,8 +56,8 @@ const {
   scenario,
 } = story.data;
 
-// Use scenario renderer for non-default scenarios
-const useScenarioRenderer = scenario && scenario !== "scrollytelling";
+// The focus layout holds one photograph beside the text; every other story is the film strip.
+const isFocus = scenario === "focus";
 
 // How many photographs come before each section, so every frame carries its place in the whole story.
 // The page's own words (headings and labels) come from data, not from the components.
@@ -148,18 +146,10 @@ const pageSchemaEntities = [
       </a>
     </nav>
 
-    <!-- Scenario-aware rendering -->
+    <!-- Layout: focus or film strip -->
     {
-      useScenarioRenderer ? (
-        <ScenarioRenderer
-          scenario={scenario}
-          title={title}
-          prologue={prologue}
-          cover_image={cover_image}
-          cover_image_alt={cover_image_alt}
-          sections={sections}
-          storyId={story.id}
-        />
+      isFocus ? (
+        <StoryFocus title={title} prologue={prologue} sections={sections} />
       ) : (
         <div class={`story-layout${hasMap ? " has-map" : ""}`}>
           {hasMap && <StoryMap sections={sections} indexHref={shownSheet ? "#story-sheet" : undefined} copy={copy} />}
@@ -168,12 +158,12 @@ const pageSchemaEntities = [
               title={title}
               prologue={prologue}
               frames={frameCount}
-              date={date}
+              blocks={storyBlocks.length}
             />
 
             <div class="story-strip" data-story-strip>
               {sections.map((section, index) => (
-                <StorySection section={section} frameStart={plan[index].frameStart} blockSpan={plan[index].block} />
+                <StorySection section={section} frameStart={plan[index].frameStart} blockSpan={plan[index].block} sheetHref={shownSheet ? "#story-sheet" : undefined} />
               ))}
             </div>
             {shownSheet && <StorySheet sheet={shownSheet} copy={copy} />}
@@ -381,37 +371,3 @@ const pageSchemaEntities = [
     margin: 0 auto;
   }
 </style>
-
-<script is:inline>
-  document.addEventListener("astro:page-load", () => {
-    const reveals = document.querySelectorAll(".gallery-reveal");
-    if (reveals.length === 0) return;
-
-    const observer = new IntersectionObserver(
-      (entries) => {
-        entries.forEach((entry) => {
-          if (entry.isIntersecting) {
-            entry.target.classList.add("revealed");
-            observer.unobserve(entry.target);
-          }
-        });
-      },
-      { threshold: 0.1, rootMargin: "0px 0px -50px 0px" },
-    );
-
-    reveals.forEach((el) => observer.observe(el));
-
-    // Immediately reveal elements to prevent invisible content on page load
-    requestAnimationFrame(() => {
-      const vh = window.innerHeight || 800;
-      reveals.forEach((el) => {
-        const rect = el.getBoundingClientRect();
-        const delay =
-          rect.top > vh ? Math.min(800, ((rect.top - vh) / vh) * 100) : 0;
-        el.style.transitionDelay = Math.round(delay) + "ms";
-        el.classList.add("revealed");
-        observer.unobserve(el);
-      });
-    });
-  });
-</script>

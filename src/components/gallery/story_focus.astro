@@ -1,0 +1,227 @@
+---
+/**
+ * The focus layout, for a story of one to six frames: on a wide screen the photograph is held on the left, drawn as a
+ * frame of film, and changes to the frame each paragraph belongs to as the text scrolls past; the text runs on the
+ * right. On a phone there is no held photograph: each frame sits above its own paragraph, as on the film strip.
+ * The held photograph is plain CSS `position: sticky`; the script only swaps which frame shows. The frames that open
+ * the viewer are the in-flow ones, so the viewer counts each photograph once.
+ */
+import { Image } from "astro:assets";
+import StoryFrame from "./story_frame.astro";
+import { paragraphs } from "../../utils/storyMap.ts";
+import { formatCamera } from "../../utils/photoFacts.ts";
+import { formatSettings } from "../../utils/cursorSettings.ts";
+
+interface ImageRef {
+  src: ImageMetadata;
+  alt?: string;
+  caption?: string;
+  camera?: string;
+  settings?: string;
+}
+
+interface Section {
+  type: string;
+  image?: ImageMetadata;
+  images?: ImageRef[];
+  content?: string;
+  alt?: string;
+  caption?: string;
+  attribution?: string;
+  camera?: string;
+  settings?: string;
+}
+
+interface Props {
+  title: string;
+  prologue: string;
+  sections: Section[];
+}
+
+const { title, prologue, sections } = Astro.props;
+
+// Walk the sections once: every photograph becomes a frame, and every paragraph or quote remembers the frame before it.
+type Frame = ImageRef & { number: string };
+type Item =
+  | { kind: "frames"; frames: Frame[]; start: number }
+  | { kind: "text" | "quote"; content: string; attribution?: string; frame: number };
+const frames: Frame[] = [];
+const items = sections.flatMap((section): Item[] => {
+  if (section.type === "full-bleed" && section.image) {
+    const start = frames.length;
+    const frame = { src: section.image, alt: section.alt, caption: section.caption, camera: section.camera, settings: section.settings, number: String(start + 1).padStart(2, "0") };
+    frames.push(frame);
+    return [{ kind: "frames", frames: [frame], start }];
+  }
+  if (["diptych", "triptych", "horizontal-scroll"].includes(section.type) && section.images) {
+    const start = frames.length;
+    const row = section.images.map((image) => {
+      const frame = { ...image, number: String(frames.length + 1).padStart(2, "0") };
+      frames.push(frame);
+      return frame;
+    });
+    return [{ kind: "frames", frames: row, start }];
+  }
+  if ((section.type === "text" || section.type === "quote") && section.content) {
+    return [{ kind: section.type, content: section.content, attribution: section.attribution, frame: Math.max(0, frames.length - 1) }];
+  }
+  return [];
+});
+const total = frames.length;
+const first = frames[0];
+---
+
+<article class="story-focus" data-story-focus aria-label={title}>
+  {first && (
+    <div class="focus-panel" data-focus-panel aria-hidden="false">
+      <div class="story-sp l" aria-hidden="true"></div>
+      <div class="focus-stage">
+        <div class="focus-frames">
+          {frames.map((frame, i) => (
+            <button
+              type="button"
+              class="focus-frame"
+              data-focus-frame={i}
+              data-active={i === 0 ? "true" : undefined}
+              tabindex={i === 0 ? 0 : -1}
+              aria-label={`Open frame ${frame.number} in the viewer: ${frame.alt || `Photo ${frame.number}`}`}
+            >
+              <Image
+                src={frame.src}
+                alt=""
+                role="presentation"
+                widths={[640, 1024, 1600]}
+                sizes="(min-width: 900px) 50vw, 100vw"
+                loading={i === 0 ? "eager" : "lazy"}
+              />
+            </button>
+          ))}
+        </div>
+        <div class="focus-foot">
+          <span data-focus-label>▸ {first.number} &nbsp; Frame 1 of {total}</span>
+          <span data-focus-code>{first.number}A</span>
+        </div>
+      </div>
+    </div>
+  )}
+
+  <div class="focus-text">
+    <header class="focus-head">
+      <span class="focus-kicker"><a href="/gallery/">← Gallery</a> &nbsp;·&nbsp; Focus · {total} {total === 1 ? "frame" : "frames"}</span>
+      <h1 class="story-title">{title}</h1>
+      <div class="story-prologue">{paragraphs(prologue).map((text) => <p>{text}</p>)}</div>
+    </header>
+
+    {items.map((item, index) => {
+      // The first paragraph or quote is set apart from the introduction by a rule.
+      const firstStep = index === items.findIndex((other) => other.kind !== "frames");
+      // A frame followed by a paragraph is shown while that paragraph passes; one that is not still needs screen time of its own.
+      const needsAnchor = item.kind === "frames" && (items[index + 1]?.kind === "frames" || index === items.length - 1 || item.frames.length > 1);
+      if (item.kind === "frames") {
+        return (
+          <>
+            <div class="focus-inflow" data-focus-inflow data-focus-first={item.start === 0 ? "" : undefined}>
+              {item.frames.map((frame) => (
+                <StoryFrame
+                  image={frame.src}
+                  alt={frame.alt}
+                  caption={frame.caption}
+                  camera={frame.camera}
+                  settings={frame.settings}
+                  number={frame.number}
+                  loading={frame.number === "01" ? "eager" : "lazy"}
+                />
+              ))}
+            </div>
+            {needsAnchor && <div class:list={["focus-step", "focus-step-anchor", { "focus-step-end": index === items.length - 1 }]} data-focus-step={item.start} aria-hidden="true"></div>}
+          </>
+        );
+      }
+      if (item.kind === "text") {
+        return (
+          <div class:list={["focus-step", { "focus-step-first": firstStep }]} data-focus-step={item.frame}>
+            <span class="focus-step-tag">▸ {frames[item.frame]?.number ?? "01"}</span>
+            <p class="story-words">{item.content}</p>
+          </div>
+        );
+      }
+      return (
+        <div class:list={["focus-step", { "focus-step-first": firstStep }]} data-focus-step={item.frame}>
+          <blockquote class="story-quote">
+            <p>{item.content}</p>
+            {item.attribution && <footer>{item.attribution}</footer>}
+          </blockquote>
+        </div>
+      );
+    })}
+
+    {total > 1 && (
+      <div class="focus-thumbs" data-focus-thumbs>
+        <span class="focus-thumbs-label">Frames</span>
+        <div class="focus-thumbs-row">
+          {frames.map((frame, i) => (
+            <button type="button" class="focus-thumb" data-focus-thumb={i} aria-label={`Show frame ${frame.number}`}>
+              <Image src={frame.src} alt="" role="presentation" widths={[120, 240]} sizes="84px" loading="lazy" />
+            </button>
+          ))}
+        </div>
+      </div>
+    )}
+  </div>
+</article>
+
+<script>
+  // Swaps which frame the held photograph shows. Astro page loads run this again after every navigation.
+  function setUp(root: HTMLElement) {
+    if (root.dataset.ready) return;
+    root.dataset.ready = "1";
+    const panel = root.querySelector<HTMLElement>("[data-focus-panel]");
+    if (!panel) return;
+    const frames = [...panel.querySelectorAll<HTMLElement>("[data-focus-frame]")];
+    const thumbs = [...root.querySelectorAll<HTMLElement>("[data-focus-thumb]")];
+    const label = panel.querySelector<HTMLElement>("[data-focus-label]")!;
+    const code = panel.querySelector<HTMLElement>("[data-focus-code]")!;
+    const inflow = () => [...root.querySelectorAll<HTMLElement>("[data-focus-inflow] .lightbox-trigger")];
+
+    const show = (index: number) => {
+      frames.forEach((frame, i) => {
+        if (i === index) frame.setAttribute("data-active", "true");
+        else frame.removeAttribute("data-active");
+        frame.tabIndex = i === index ? 0 : -1;
+      });
+      thumbs.forEach((thumb, i) => (i === index ? thumb.setAttribute("aria-current", "true") : thumb.removeAttribute("aria-current")));
+      const number = String(index + 1).padStart(2, "0");
+      label.innerHTML = `▸ ${number} &nbsp; Frame ${index + 1} of ${frames.length}`;
+      code.textContent = `${number}A`;
+    };
+
+    // The held photograph opens the viewer through its in-flow twin, so the viewer lists each photograph once.
+    frames.forEach((frame, i) => frame.addEventListener("click", () => inflow()[i]?.click()));
+    thumbs.forEach((thumb, i) => thumb.addEventListener("click", () => show(i)));
+
+    // The frame follows the last paragraph whose top has passed the middle of the screen, as the story map marks the block being read.
+    const steps = [...root.querySelectorAll<HTMLElement>("[data-focus-step]")];
+    const wide = window.matchMedia("(min-width: 900px)");
+    let shown = -1;
+    const follow = () => {
+      if (!wide.matches) return;
+      const passed = steps.filter((step) => step.getBoundingClientRect().top <= window.innerHeight * 0.5);
+      const index = Number((passed.at(-1) ?? steps[0]).dataset.focusStep);
+      if (index !== shown) {
+        shown = index;
+        show(index);
+      }
+    };
+    let pending = 0;
+    window.addEventListener("scroll", () => {
+      cancelAnimationFrame(pending);
+      pending = requestAnimationFrame(follow);
+    }, { passive: true });
+    follow();
+    show(0);
+  }
+
+  document.addEventListener("astro:page-load", () => {
+    document.querySelectorAll<HTMLElement>("[data-story-focus]").forEach(setUp);
+  });
+</script>

@@ -517,7 +517,7 @@ const keptFrames = (data) => {
 };
 
 check('story-roll-phone', async (page) => {
-  // On a phone a story is one column of film: every frame whole and inside the screen, block bands with a title and a date, ornaments hidden from assistive technology.
+  // On a phone a story is one column of film: every frame whole and inside the screen, block bands with a title and, when the block has them, a date, a time and a place, ornaments hidden from assistive technology.
   const story = await firstStory();
   if (!story) throw new Skip('no story in content/gallery/stories');
   const blocks = story.data.sections.filter((s) => s.type === 'block');
@@ -538,8 +538,10 @@ check('story-roll-phone', async (page) => {
     const bands = await page.locator('[data-story-block]').allTextContents();
     assert(bands.length === blocks.length, `at ${width}px the story shows ${bands.length} block bands, its JSON has ${blocks.length}`);
     blocks.forEach((block, i) => {
-      const when = new Date(block.date).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
-      assert(bands[i].includes(block.title) && bands[i].includes(when), `block ${i + 1} reads "${bands[i].replace(/\s+/g, ' ').trim()}", expected "${block.title}" and "${when}"`);
+      // A band carries the title, and the date, time and place when the block has them.
+      const when = block.date ? new Date(block.date).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' }) : null;
+      const expected = [block.title, when, block.time, block.place].filter(Boolean);
+      assert(expected.every((part) => bands[i].includes(part)), `block ${i + 1} reads "${bands[i].replace(/\s+/g, ' ').trim()}", expected ${expected.map((part) => `"${part}"`).join(', ')}`);
     });
     const ornaments = await page.locator('[data-story-strip] .story-sp').evaluateAll((els) => els.map((el) => ({ hidden: el.getAttribute('aria-hidden'), focusable: el.querySelectorAll('a, button, input, [tabindex]').length })));
     assert(ornaments.length > 0 && ornaments.every((o) => o.hidden === 'true' && o.focusable === 0), 'the sprocket columns are not all aria-hidden and free of controls');
@@ -836,6 +838,94 @@ check('story-map-tiles', async (page) => {
   }
 });
 
+/** The frames of a story's roll rows: a horizontal-scroll section is a roll row. */
+const rollFrames = (data) => data.sections.filter((s) => s.type === 'horizontal-scroll').reduce((sum, s) => sum + (s.images?.length ?? 0), 0);
+
+check('story-roll-row', async (page) => {
+  // A roll row is moved by the reader: arrow buttons and the arrow keys, with a count that follows it. The viewer lists each frame once.
+  const stories = (await allStories()).filter(({ data }) => rollFrames(data) > 0);
+  if (stories.length === 0) throw new Skip('no story with a roll row');
+  await page.setViewportSize({ width: 1360, height: 850 });
+  for (const story of stories) {
+    await open(page, `/gallery/stories/${story.slug}/`);
+    const roll = page.locator('[data-story-roll]').first();
+    const total = story.data.sections.find((s) => s.type === 'horizontal-scroll').images.length;
+    assert((await roll.locator('[data-roll-item]').count()) === total, `${story.slug}: the roll does not hold its ${total} frames`);
+    const track = roll.locator('[data-roll-track]');
+    assert((await track.getAttribute('role')) === 'region' && (await track.getAttribute('tabindex')) === '0', `${story.slug}: the roll is not one keyboard stop with a region role`);
+    const count = roll.locator('[data-roll-count]');
+    assert((await count.textContent()) === `1 of ${total}`, `${story.slug}: the count starts at "${await count.textContent()}"`);
+    assert(await roll.locator('[data-roll-prev]').isDisabled(), `${story.slug}: previous is enabled on the first frame`);
+    await roll.locator('[data-roll-next]').click();
+    await page.waitForFunction((expected) => document.querySelector('[data-roll-count]')?.textContent === expected, `2 of ${total}`, { timeout: 4000 });
+    await track.focus();
+    await page.keyboard.press('ArrowRight');
+    // Short rolls reach the end of their scroll early, and the count then reads the last frame; so the check wants any later count.
+    await page.waitForFunction((earlier) => !earlier.includes(document.querySelector('[data-roll-count]')?.textContent), [`1 of ${total}`, `2 of ${total}`], { timeout: 4000 });
+    assert((await page.locator('.lightbox-trigger').count()) === storyFrameCount(story.data), `${story.slug}: the viewer lists ${await page.locator('.lightbox-trigger').count()} frames, the story shows ${storyFrameCount(story.data)}`);
+  }
+});
+
+check('story-focus', async (page) => {
+  // The focus layout holds one photograph beside the text on a wide screen and swaps it as the text passes; on a phone the first frame is held at the top and each later frame sits in the text. The viewer lists each frame once.
+  const stories = (await allStories()).filter(({ data }) => data.scenario === 'focus');
+  if (stories.length === 0) throw new Skip('no story set to the focus layout');
+  for (const story of stories) {
+    const frames = storyFrameCount(story.data);
+    await page.setViewportSize({ width: 1360, height: 850 });
+    await open(page, `/gallery/stories/${story.slug}/`);
+    const panel = page.locator('[data-focus-panel]');
+    assert((await panel.evaluate((el) => getComputedStyle(el).position)) === 'sticky', `${story.slug}: the held photograph is not sticky`);
+    assert((await page.locator('[data-focus-frame]').count()) === frames, `${story.slug}: the held photograph lists ${await page.locator('[data-focus-frame]').count()} frames, expected ${frames}`);
+    assert((await page.locator('.lightbox-trigger').count()) === frames, `${story.slug}: the viewer lists ${await page.locator('.lightbox-trigger').count()} frames, expected ${frames}`);
+    if (frames > 1) {
+      await page.locator('[data-focus-step]').last().scrollIntoViewIfNeeded();
+      await page.waitForFunction((last) => document.querySelector(`[data-focus-frame="${last}"]`)?.hasAttribute('data-active'), frames - 1, { timeout: 4000 });
+    }
+    await page.setViewportSize({ width: 390, height: 844 });
+    await open(page, `/gallery/stories/${story.slug}/`);
+    // On a phone the photograph is held at the top, still, and every frame after the first sits in the text.
+    assert(await panel.isVisible() && (await panel.evaluate((el) => getComputedStyle(el).position)) !== 'sticky', `${story.slug}: on a phone the photograph is not shown at the top, or it is sticky`);
+    const inText = await page.locator('[data-focus-inflow]:visible').count();
+    assert(inText >= 1 ? inText > 0 : frames === 1, `${story.slug}: no frame sits in the text on a phone`);
+    assert(!(await page.locator('[data-focus-first]').isVisible()), `${story.slug}: the first frame is shown twice on a phone`);
+    assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `${story.slug}: the page scrolls sideways on a phone`);
+  }
+});
+
+check('story-reduced-motion', async (page) => {
+  // With reduced motion asked for, no story page runs an animation, the roll row jumps instead of gliding, and the focus layout swaps its frame without a fade.
+  const stories = await allStories();
+  if (stories.length === 0) throw new Skip('no story in content/gallery/stories');
+  await page.setViewportSize({ width: 1360, height: 850 });
+  for (const story of stories) {
+    await open(page, `/gallery/stories/${story.slug}/`);
+    await page.evaluate(async () => {
+      for (let y = 0; y < document.documentElement.scrollHeight; y += 700) { window.scrollTo(0, y); await new Promise((resolve) => setTimeout(resolve, 60)); }
+      window.scrollTo(0, 0);
+    });
+    const running = await page.evaluate(() => (document.querySelector('.story-page')?.getAnimations({ subtree: true }) ?? []).filter((a) => a.playState === 'running' && Number(a.effect?.getComputedTiming().duration) > 1).map((a) => `${a.animationName ?? a.transitionProperty} on ${a.effect?.target?.tagName?.toLowerCase()}.${a.effect?.target?.className}`));
+    assert(running.length === 0, `${story.slug}: ${running.length} animation(s) run under reduced motion, such as ${[...new Set(running)].slice(0, 3).join('; ')}`);
+    const track = page.locator('[data-roll-track]').first();
+    if ((await track.count()) > 0) {
+      await page.locator('[data-roll-next]').first().click();
+      await page.waitForTimeout(80);
+      // A jump has arrived at the next frame; a glide is still on its way.
+      const gap = await track.evaluate((el) => {
+        const second = el.querySelector('[data-roll-item]:nth-child(2)');
+        const target = Math.min(second.offsetLeft - (parseFloat(getComputedStyle(el).paddingLeft) || 0), el.scrollWidth - el.clientWidth);
+        return Math.abs(el.scrollLeft - target);
+      });
+      assert(gap <= 1, `${story.slug}: the roll row is ${gap.toFixed(0)}px short of the next frame 80ms after Next under reduced motion (it glides)`);
+    }
+    const frame = page.locator('[data-focus-frame]').first();
+    if ((await frame.count()) > 0) {
+      const fade = await frame.evaluate((el) => getComputedStyle(el).transitionDuration);
+      assert(isInstant(fade), `${story.slug}: the held photograph fades (transition-duration ${fade}) under reduced motion`);
+    }
+  }
+}, { reducedMotion: 'reduce' });
+
 check('story-copy-data', async (page) => {
   // The words a story page adds around the author's own (headings, labels, legends) live in content/about/story-copy.json, not in the components.
   const story = await firstStory();
@@ -846,7 +936,8 @@ check('story-copy-data', async (page) => {
   const text = async (selector) => (await page.locator(selector).first().textContent()).replace(/\s+/g, ' ').trim();
   assert((await text('.story-epilogue-body .story-block-when')) === copy['epilogue-heading'], `the epilogue heading is "${await text('.story-epilogue-body .story-block-when')}", story-copy.json says "${copy['epilogue-heading']}"`);
   assert((await text('.story-end')).toLowerCase() === copy['end-of-roll'].toLowerCase(), `the end band reads "${await text('.story-end')}", story-copy.json says "${copy['end-of-roll']}"`);
-  if (await page.locator('[data-story-map]').count()) assert((await text('.story-map-index')) === copy['map-index-link'], `the map's index link reads "${await text('.story-map-index')}", story-copy.json says "${copy['map-index-link']}"`);
+  // The map's index link exists only when the story has a contact sheet to lead to.
+  if (await page.locator('[data-story-map] .story-map-index').count()) assert((await text('.story-map-index')) === copy['map-index-link'], `the map's index link reads "${await text('.story-map-index')}", story-copy.json says "${copy['map-index-link']}"`);
   if (story.data.sheet) {
     assert((await text('[data-story-sheet] h2')) === copy['sheet-heading'], 'the sheet heading is not the one in story-copy.json');
     const kept = keptFrames(story.data);

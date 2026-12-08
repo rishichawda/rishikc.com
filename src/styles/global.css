@@ -248,25 +248,6 @@
       transition-duration: 0.01ms !important;
       scroll-behavior: auto !important;
     }
-
-    .gallery-reveal {
-      opacity: 1;
-      transform: none;
-    }
-
-    .horizontal-scroll-wrapper {
-      height: auto !important;
-    }
-
-    .horizontal-scroll-sticky {
-      position: relative;
-      height: auto;
-    }
-
-    .horizontal-scroll-track {
-      flex-direction: column;
-      transform: none !important;
-    }
   }
 }
 
@@ -301,50 +282,6 @@
     50% {
       transform: translateY(-10px);
     }
-  }
-
-  /* ─── Narrative Motion Utilities (from Roadmap tokens) ─── */
-  
-  /* Narrative Slide: subtle upward reveal for storytelling */
-  .narrative-slide {
-    opacity: 0;
-    transform: translateY(20px);
-    transition: opacity var(--duration-narrative) var(--ease-narrative),
-                transform var(--duration-narrative) var(--ease-narrative);
-  }
-  .narrative-slide.visible {
-    opacity: 1;
-    transform: translateY(0);
-  }
-
-  /* Ken Burns: slow cinematic zoom */
-  .ken-burns {
-    animation: ken-burns 10s ease-in-out forwards;
-  }
-  @keyframes ken-burns {
-    0% { transform: scale(1); }
-    100% { transform: scale(1.1); }
-  }
-
-  /* SVG line drawing animation */
-  .svg-draw {
-    stroke-dasharray: var(--path-length, 1000);
-    stroke-dashoffset: var(--path-length, 1000);
-    animation: svg-draw 2s ease-in-out forwards;
-  }
-  @keyframes svg-draw {
-    to { stroke-dashoffset: 0; }
-  }
-
-  /* Image blur-up placeholder */
-  .blur-up {
-    filter: blur(20px);
-    transform: scale(1.1);
-    transition: filter 0.6s ease-out, transform 0.6s ease-out;
-  }
-  .blur-up.loaded {
-    filter: blur(0);
-    transform: scale(1);
   }
 
   /* Scroll progress bar (global) */

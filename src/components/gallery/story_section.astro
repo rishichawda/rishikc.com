@@ -1,5 +1,6 @@
 ---
 import StoryFrame from "./story_frame.astro";
+import StoryRoll from "./story_roll.astro";
 import { rowGrow } from "../../utils/storyMap.ts";
 
 interface ImageRef {
@@ -7,15 +8,15 @@ interface ImageRef {
   alt?: string;
   caption?: string;
   camera?: string;
-  lens?: string;
   settings?: string;
-  location?: string;
 }
 
 interface Section {
   type: string;
   title?: string;
   date?: Date;
+  time?: string;
+  place?: string;
   image?: ImageMetadata;
   images?: ImageRef[];
   content?: string;
@@ -23,9 +24,7 @@ interface Section {
   caption?: string;
   attribution?: string;
   camera?: string;
-  lens?: string;
   settings?: string;
-  location?: string;
 }
 
 interface Props {
@@ -34,32 +33,38 @@ interface Props {
   frameStart?: number;
   /** For a block section: its place in the story (see planSections). */
   blockSpan?: { index: number; from: number; to: number; total: number } | null;
+  /** Where a roll row's "see all" link goes: the story's contact sheet. A story without a sheet has no link. */
+  sheetHref?: string;
 }
 
-const { section, frameStart = 0, blockSpan = null } = Astro.props;
+const { section, frameStart = 0, blockSpan = null, sheetHref } = Astro.props;
 const grows = section.images ? rowGrow(section.images.map((img) => img.src)) : [];
 const span = blockSpan && blockSpan.to >= blockSpan.from
   ? `frames ${blockSpan.from === blockSpan.to ? blockSpan.from : `${blockSpan.from} to ${blockSpan.to}`} of ${blockSpan.total}`
   : "";
 const number = (position: number) => String(frameStart + position + 1).padStart(2, "0");
 const loading = (position: number) => (frameStart + position === 0 ? "eager" : "lazy");
-// A diptych, a triptych and a horizontal scroll are all rows of photographs; on a phone they run down the strip.
-const rowTypes = ["diptych", "triptych", "horizontal-scroll"];
+// A diptych and a triptych are rows of photographs; on a phone they run down the strip. A horizontal scroll is the roll row.
+const rowTypes = ["diptych", "triptych"];
 const when = section.date?.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
 ---
 
 {section.type === "block" && (
   <div class="story-seg" data-story-block id={blockSpan ? `block-${blockSpan.index}` : undefined}>
-    <div class="story-sp l" aria-hidden="true"></div>
     <div class="story-block-band">
-      <h2 class="story-block-title">{section.title}</h2>
-      {when && <span class="story-block-when">{when}</span>}
-      {span && <span class="story-block-span">{span}</span>}
+      <div class="story-block-head">
+        {section.time && <span class="story-block-time">{section.time}</span>}
+        <h2 class="story-block-title">{section.title}</h2>
+        {when && <span class="story-block-when">{when}</span>}
+        {section.place && <span class="story-block-place"><span class="story-block-label">Place ·</span> {section.place}</span>}
+      </div>
       {span && (
-        <span class="story-block-progress" aria-hidden="true"><i style={`width:${(blockSpan!.to / blockSpan!.total) * 100}%`}></i></span>
+        <div class="story-block-meta">
+          <span class="story-block-span">{span}</span>
+          <span class="story-block-progress" aria-hidden="true"><i style={`width:${(blockSpan!.to / blockSpan!.total) * 100}%`}></i></span>
+        </div>
       )}
     </div>
-    <div class="story-sp r" aria-hidden="true"></div>
   </div>
 )}
 
@@ -69,9 +74,7 @@ const when = section.date?.toLocaleDateString("en-GB", { day: "numeric", month: 
     alt={section.alt}
     caption={section.caption}
     camera={section.camera}
-    lens={section.lens}
     settings={section.settings}
-    location={section.location}
     number={number(0)}
     loading={loading(0)}
   />
@@ -85,9 +88,7 @@ const when = section.date?.toLocaleDateString("en-GB", { day: "numeric", month: 
         alt={img.alt}
         caption={img.caption}
         camera={img.camera}
-        lens={img.lens}
         settings={img.settings}
-        location={img.location}
         number={number(i)}
         loading={loading(i)}
         grow={grows[i]}
@@ -96,21 +97,21 @@ const when = section.date?.toLocaleDateString("en-GB", { day: "numeric", month: 
   </div>
 )}
 
+{section.type === "horizontal-scroll" && section.images && (
+  <StoryRoll images={section.images} frameStart={frameStart} sheetHref={sheetHref} />
+)}
+
 {section.type === "text" && section.content && (
   <div class="story-seg">
-    <div class="story-sp l" aria-hidden="true"></div>
     <p class="story-words">{section.content}</p>
-    <div class="story-sp r" aria-hidden="true"></div>
   </div>
 )}
 
 {section.type === "quote" && section.content && (
   <div class="story-seg">
-    <div class="story-sp l" aria-hidden="true"></div>
     <blockquote class="story-quote">
       <p>{section.content}</p>
       {section.attribution && <footer>{section.attribution}</footer>}
     </blockquote>
-    <div class="story-sp r" aria-hidden="true"></div>
   </div>
 )}

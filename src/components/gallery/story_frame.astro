@@ -1,20 +1,21 @@
 ---
 /**
- * One photograph of a story as a segment of the film strip: sprocket columns with the frame's edge codes on both
- * sides, the photograph whole, and its caption under it. It is a button that opens the viewer, so the story's
- * frames page through the same viewer as a folder's. On wide screens the strip look is dropped and a row of
- * frames is justified: `grow` (width over height) lets each frame in a row take the width its shape needs.
+ * One photograph of a story as a frame of the film strip: it sits in a dark panel with sprocket holes down both
+ * sides, the photograph whole, and under it the frame's number and caption. It is a button that opens the viewer, so the
+ * story's frames page through the same viewer as a folder's. In a row (a diptych or triptych) the frames share one panel
+ * on a wide screen: `grow` (width over height) lets each frame in a row take the width its shape needs.
  */
 import { Image } from "astro:assets";
+import { formatCamera } from "../../utils/photoFacts.ts";
+import { formatSettings } from "../../utils/cursorSettings.ts";
 
 interface Props {
   image: ImageMetadata;
   alt?: string;
   caption?: string;
+  /** Shown in the viewer only, never in the caption. */
   camera?: string;
-  lens?: string;
   settings?: string;
-  location?: string;
   /** Two-digit position of this frame in the whole story. */
   number: string;
   loading: "eager" | "lazy";
@@ -22,23 +23,20 @@ interface Props {
   grow?: number;
 }
 
-const { image, alt, caption, camera, lens, settings, location, number, loading, grow } = Astro.props;
+const { image, alt, caption, camera, settings, number, loading, grow } = Astro.props;
 const text = alt || `Photo ${number}`;
-const meta = [location, settings].filter(Boolean).join(" · ");
 ---
 
 <div class="story-seg story-frame" data-story-frame id={`frame-${number}`} style={grow ? `--grow:${grow}` : undefined}>
-  <div class="story-sp l" aria-hidden="true"><span class="story-edge">▸ {number}</span></div>
+  <div class="story-sp l" aria-hidden="true"></div>
   <figure class="story-figure">
     <button
       type="button"
       data-cursor="image"
       class="lightbox-trigger story-trigger"
       data-caption={caption || ""}
-      data-camera={camera || ""}
-      data-lens={lens || ""}
-      data-settings={settings || ""}
-      data-location={location || ""}
+      data-camera={formatCamera(camera)}
+      data-settings={formatSettings(settings)}
       aria-label={`View full image: ${text}`}
     >
       <Image
@@ -50,12 +48,10 @@ const meta = [location, settings].filter(Boolean).join(" · ");
         loading={loading}
       />
     </button>
-    {(meta || caption) && (
-      <figcaption class="story-caption">
-        {meta && <span class="story-caption-meta">{meta}</span>}
-        {caption && <span>{caption}</span>}
-      </figcaption>
-    )}
+    <figcaption class="story-caption">
+      <span class="story-caption-no">▸ {number}</span>
+      {caption && <span class="story-caption-text">{caption}</span>}
+    </figcaption>
   </figure>
-  <div class="story-sp r" aria-hidden="true"><span class="story-edge">{number}A</span></div>
+  <div class="story-sp r" aria-hidden="true"></div>
 </div>

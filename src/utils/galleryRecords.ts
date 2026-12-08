@@ -47,32 +47,32 @@ export type GalleryData = Omit<CategoryFile, 'featured' | 'photos'> & {
   images: ({ src: string } & { [fact in Fact]?: string })[];
 };
 
-/** A photograph named by id inside a story, with the story's own words for it. */
+/** A photograph named by id inside a story, with the story's own words for it. Its camera and settings are the record's. */
 interface Framed {
   photo: string;
   alt?: string;
   caption?: string;
-  camera?: string;
-  lens?: string;
-  settings?: string;
-  location?: string;
 }
 
-/** A section of `story.json`: a block heading, text, a quote, or one or more photographs. */
+/** A section of `story.json`: a block heading (with an optional time and place), text, a quote, or one or more photographs. */
 interface SectionFile {
   type: string;
   title?: string;
   date?: string;
+  time?: string;
+  place?: string;
   content?: string;
   attribution?: string;
   photo?: string;
   alt?: string;
   caption?: string;
-  camera?: string;
-  lens?: string;
-  settings?: string;
-  location?: string;
   images?: Framed[];
+}
+
+/** The facts a composed frame carries from its photograph record. */
+interface FrameFacts {
+  camera?: string;
+  settings?: string;
 }
 
 /** A `stories/<slug>/story.json` file. */
@@ -86,14 +86,15 @@ export interface StoryFile {
   path: string;
   /** A draft is read and checked but never published. */
   draft?: boolean;
-  scenario?: string;
+  /** `focus` holds one photograph beside the text; left out, the story is the film strip. */
+  scenario?: 'focus';
   prologue: string;
   sections: SectionFile[];
   sheet?: { photo: string; alt?: string }[];
   epilogue: { reflection: string; gear_summary?: string; hobbyist_note?: string };
 }
 
-type ComposedSection = Omit<SectionFile, 'photo' | 'images'> & { image?: string; images?: (Omit<Framed, 'photo'> & { src: string })[] };
+type ComposedSection = Omit<SectionFile, 'photo' | 'images'> & FrameFacts & { image?: string; images?: (Omit<Framed, 'photo'> & FrameFacts & { src: string })[] };
 
 /** What the `photo_stories` collection receives. */
 export type StoryData = Omit<StoryFile, 'cover' | 'sections' | 'sheet'> & {
@@ -163,19 +164,26 @@ export function composeGallery(photos: Map<string, Photo>, filePath: string, cat
   };
 }
 
+/** Facts a story used to type by hand. The photograph record holds them now, so a story's own copy is dropped. */
+const TYPED_FACTS = ['camera', 'lens', 'settings', 'location'];
+const withoutTyped = <T extends object>(object: T): T => Object.fromEntries(Object.entries(object).filter(([key]) => !TYPED_FACTS.includes(key))) as T;
+
 export function composeStory(photos: Map<string, Photo>, filePath: string, story: StoryFile): StoryData {
   const { cover, sections, sheet, ...rest } = story;
-  /** A framed photograph with its path made relative to the story file; the story's own `alt` wins over the record's. */
+  /**
+   * A framed photograph with its path made relative to the story file; the story's own `alt` wins over the record's.
+   * The camera and settings are the record's: the viewer shows them, and a story does not type them again.
+   */
   const frame = <T extends { photo: string; alt?: string }>(item: T) => {
-    const { photo: id, ...own } = item;
+    const { photo: id, ...own } = withoutTyped(item);
     const photo = lookup(photos, id, filePath);
-    return { ...own, src: pathFrom(filePath, photo), ...defined({ alt: own.alt ?? photo.alt }) };
+    return { ...own, src: pathFrom(filePath, photo), ...defined({ alt: own.alt ?? photo.alt, camera: photo.camera, settings: photo.settings }) };
   };
   const data: StoryData = {
     ...rest,
     cover_image: pathFrom(filePath, lookup(photos, cover, filePath)),
     sections: sections.map((section): ComposedSection => {
-      const { photo, images, ...own } = section;
+      const { photo, images, ...own } = withoutTyped(section);
       if (photo) {
         const { src, ...framed } = frame({ ...own, photo });
         return { ...framed, image: src };

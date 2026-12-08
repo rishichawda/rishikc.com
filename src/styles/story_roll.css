@@ -1,13 +1,15 @@
-/* A photo story. On a phone it is one strip of film: one column, sprocket holes down both edges, edge codes in the
-   margins. From 900px it is a plain essay with a map of its blocks beside it, and its rows of photographs are
-   justified. The strip is always dark, so inside it the ink colours are fixed (the Darkroom can be switched to the
-   light theme); on a wide screen the strip drops its ground and the ink follows the theme. */
+/* A photo story, as drawn on the design board. Frames sit in film: a dark panel with sprocket holes down both sides, the
+   photograph whole, and under it the frame's number and caption. Text, quotes and block bands sit on the page. On a phone
+   the strip is one column; from 900px it has a map of its blocks beside it, and a row of frames shares one panel. The film
+   is always dark, so inside it the ink colours are fixed (the Darkroom can be switched to the light theme). */
 
 /* Defined on the page, not the layout: the strip's "END OF ROLL" band lies outside the layout. */
 .story-page {
   --ink: #edefec;
   --ink-2: #c9cec9;
   --ink-3: #a6aea9;
+  /* One sprocket hole, 12 by 8, every 24px down a column of film. */
+  --sprocket: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='24'%3E%3Crect y='8' width='12' height='8' rx='2' fill='%230e1311'/%3E%3C/svg%3E");
 }
 .story-head {
   max-width: 520px;
@@ -16,21 +18,21 @@
   padding: 72px 16px 18px;
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 12px;
   color: var(--color-text);
 }
 .story-title {
   margin: 0;
   font-family: var(--font-display);
-  font-size: clamp(34px, 9vw, 52px);
-  font-weight: 800;
-  line-height: 1.02;
-  letter-spacing: -0.03em;
+  font-size: 40px;
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: -0.02em;
   overflow-wrap: anywhere;
 }
 .story-prologue {
-  font-size: 18px;
-  line-height: 1.5;
+  font-size: 15px;
+  line-height: 1.55;
   color: var(--color-text-secondary);
 }
 .story-prologue p {
@@ -42,58 +44,37 @@
 .story-meta {
   margin: 0;
   font-family: var(--font-mono);
-  font-size: 12px;
+  font-size: 11px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
   color: var(--color-text-tertiary);
-}
-.story-ticks {
-  height: 10px;
-  margin-top: 6px;
-  background: repeating-linear-gradient(90deg, var(--color-text) 0 1px, transparent 1px 8px);
-  opacity: 0.5;
 }
 
 .story-strip {
   max-width: 520px;
   margin: 0 auto;
 }
+/* A segment of the strip. Text, quotes and bands sit on the page; a frame sits in film. */
 .story-seg {
+  padding: 0 16px;
+  color: var(--color-text);
+}
+.story-frame {
   display: grid;
-  grid-template-columns: 30px minmax(0, 1fr) 30px;
-  background: #161a18;
+  grid-template-columns: 22px minmax(0, 1fr) 22px;
+  padding: 0;
+  background: #080b0a;
   color: var(--ink);
 }
 .story-sp {
-  position: relative;
-  background-image: repeating-linear-gradient(180deg, #0f1311 0 12px, transparent 12px 26px);
-  background-size: 8px 100%;
-  background-repeat: no-repeat;
+  background-image: var(--sprocket);
+  background-repeat: repeat-y;
+  background-position: center top;
 }
-.story-sp.l {
-  background-position: 5px 6px;
-}
-.story-sp.r {
-  background-position: right 5px top 6px;
-}
-.story-edge {
-  position: absolute;
-  top: 12px;
-  writing-mode: vertical-rl;
-  font-family: var(--font-mono);
-  font-size: 10px;
-  letter-spacing: 0.1em;
-  color: #c98a3e;
-}
-.story-sp.l .story-edge {
-  left: 15px;
-  transform: rotate(180deg);
-}
-.story-sp.r .story-edge {
-  right: 15px;
-}
-
 .story-figure {
   margin: 0;
   min-width: 0;
+  padding: 12px 0 8px;
 }
 .story-trigger {
   display: block;
@@ -116,46 +97,86 @@
 }
 .story-caption {
   display: flex;
-  flex-direction: column;
-  gap: 3px;
-  padding: 10px 0 20px;
+  gap: 12px;
+  padding-top: 6px;
   font-family: var(--font-mono);
-  font-size: 12px;
+  font-size: 10px;
   line-height: 1.5;
-  color: var(--ink-2);
+  letter-spacing: 0.02em;
+  color: var(--ink-3);
 }
-.story-caption-meta {
-  color: var(--ink);
+.story-caption-no {
+  flex: none;
 }
 
+/* A block band: an optional time, the title, an optional date and place, then which frames it holds. */
 .story-block-band {
   display: flex;
   flex-direction: column;
-  gap: 4px;
-  margin: 8px 0;
-  padding: 26px 0;
-  border-top: 1px solid rgba(255, 90, 31, 0.5);
-  border-bottom: 1px solid rgba(255, 90, 31, 0.5);
+  gap: 8px;
+  margin: 20px 0 16px;
+  padding-top: 14px;
+  border-top: 1px solid var(--color-border);
+}
+.story-block-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 6px 16px;
+}
+.story-block-time {
+  font-family: var(--font-mono);
+  font-size: 20px;
+  font-weight: 500;
+  letter-spacing: 0.02em;
+  color: var(--color-accent);
 }
 .story-block-title {
   margin: 0;
   font-family: var(--font-display);
-  font-size: 24px;
-  font-weight: 800;
+  font-size: 26px;
+  font-weight: 700;
   line-height: 1.1;
   letter-spacing: -0.02em;
 }
 .story-block-when {
   font-family: var(--font-mono);
-  font-size: 12px;
-  letter-spacing: 0.08em;
+  font-size: 11px;
+  letter-spacing: 0.06em;
   text-transform: uppercase;
   color: var(--color-accent);
 }
-/* Which frames a block holds, and how far through the story it ends: for wide screens. */
-.story-block-span,
+.story-block-place {
+  padding: 2px 8px;
+  border: 1px solid var(--color-accent);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--color-text);
+}
+.story-block-label {
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+.story-block-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.story-block-span {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--color-text-tertiary);
+}
 .story-block-progress {
-  display: none;
+  display: block;
+  height: 4px;
+  max-width: 360px;
+  background: var(--color-border);
+}
+.story-block-progress i {
+  display: block;
+  height: 100%;
+  background: var(--color-accent);
 }
 .story-words {
   margin: 0;
@@ -164,14 +185,25 @@
   line-height: 1.6;
   color: var(--ink-2);
 }
+/* A pull quote: an accent rule, a large opening mark above the text, and the attribution after a dash. */
 .story-quote {
-  margin: 0;
-  padding: 18px 0 24px;
+  margin: 25px 0px;
+  padding: 18px 0 24px 20px;
+  border-left: 2px solid var(--color-accent);
   font-family: var(--font-display);
   font-size: 22px;
   font-style: italic;
   line-height: 1.4;
   color: var(--ink);
+}
+.story-quote::before {
+  content: "\201C";
+  display: block;
+  height: 28px;
+  font-size: 64px;
+  font-style: normal;
+  line-height: 0.9;
+  color: var(--color-accent);
 }
 .story-quote footer {
   margin-top: 10px;
@@ -180,13 +212,18 @@
   font-style: normal;
   color: var(--ink-3);
 }
+.story-quote footer::before {
+  content: "\2014\00a0";
+}
 .story-end {
-  padding: 22px 0;
+  margin-bottom: 22px;
+  padding-top: 14px;
+  border-top: 1px solid var(--color-border);
   font-family: var(--font-mono);
-  font-size: 12px;
+  font-size: 11px;
   letter-spacing: 0.12em;
   text-transform: uppercase;
-  color: var(--ink-3);
+  color: var(--color-text-tertiary);
 }
 
 .story-epilogue-body {
@@ -255,18 +292,29 @@
     max-width: none;
   }
 
-  /* The film strip drops its ground and its sprocket columns. */
-  .story-seg {
-    display: block;
-    background: transparent;
+  .story-title {
+    font-size: 60px;
   }
-  .story-sp {
+  .story-prologue {
+    max-width: 620px;
+    font-size: 16px;
+  }
+  /* The map's own cue already counts the frames and blocks. */
+  .story-layout.has-map .story-meta {
     display: none;
   }
-  .story-figure {
-    margin: 0 0 36px;
+  .story-seg {
+    padding: 0;
   }
-  /* A single frame is as large as the screen height allows, in its own shape. */
+
+  /* A single frame is a panel of film as wide as the column; its photograph is as large as the screen height allows, in its own shape. */
+  .story-frame {
+    grid-template-columns: 28px minmax(0, 1fr) 28px;
+    margin-bottom: 22px;
+  }
+  .story-figure {
+    padding: 14px 0 10px;
+  }
   .story-img {
     width: auto;
     max-width: 100%;
@@ -274,50 +322,69 @@
     margin: 0 auto;
   }
   .story-caption {
-    padding: 10px 0 0;
     font-size: 11px;
   }
+  /* A row of frames shares one panel, with its sprocket holes down the two outer sides. */
   .story-row {
+    position: relative;
     display: flex;
-    gap: 14px;
+    gap: 6px;
     align-items: flex-start;
-    margin-bottom: 36px;
+    margin-bottom: 22px;
+    padding: 0 28px;
+    background: #080b0a;
   }
-  .story-row .story-seg {
+  .story-row::before,
+  .story-row::after {
+    content: "";
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    width: 28px;
+    background-image: var(--sprocket);
+    background-repeat: repeat-y;
+    background-position: center top;
+  }
+  .story-row::before {
+    left: 0;
+  }
+  .story-row::after {
+    right: 0;
+  }
+  .story-row .story-frame {
+    display: block;
     flex: var(--grow, 1) 1 0;
     min-width: 0;
-  }
-  .story-row .story-figure {
     margin: 0;
+    background: transparent;
+  }
+  .story-row .story-sp {
+    display: none;
   }
   .story-row .story-img {
     width: 100%;
     max-height: none;
   }
   .story-block-band {
-    margin: 24px 0 18px;
-    padding: 0;
-    border: 0;
-    gap: 8px;
+    margin: 26px 0 18px;
+    padding-top: 18px;
   }
   .story-block-title {
     font-size: 30px;
   }
-  .story-block-span {
-    display: block;
-    font-family: var(--font-mono);
+  .story-block-when {
     font-size: 12px;
-    color: var(--ink-3);
+  }
+  .story-block-meta {
+    flex-direction: row;
+    align-items: center;
+    gap: 14px;
+  }
+  .story-block-span {
+    font-size: 12px;
   }
   .story-block-progress {
-    display: block;
-    height: 4px;
-    background: var(--color-border);
-  }
-  .story-block-progress i {
-    display: block;
-    height: 100%;
-    background: var(--color-accent);
+    flex: 1;
   }
   .story-words {
     max-width: 640px;
@@ -533,5 +600,390 @@
     flex: 1;
     min-width: 0;
     padding: 12px 0;
+  }
+}
+
+/* ─── The roll row: a row of frames the reader moves sideways ─── */
+.story-roll-seg {
+  margin-top: 20px;
+}
+.story-roll {
+  --roll-h: 170px;
+  min-width: 0;
+  padding: 14px 0 18px;
+  border-top: 1px solid var(--color-border);
+  color: var(--color-text);
+}
+.story-roll-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding-bottom: 10px;
+}
+.story-roll-label,
+.story-roll-count,
+.story-roll-all,
+.story-roll-caption {
+  font-family: var(--font-mono);
+  letter-spacing: 0.06em;
+}
+.story-roll-label {
+  font-size: 11px;
+  text-transform: uppercase;
+  color: var(--color-text-tertiary);
+}
+.story-roll-controls {
+  display: flex;
+  gap: 8px;
+}
+.story-roll-btn {
+  width: 44px;
+  height: 44px;
+  border: 2px solid var(--color-text);
+  background: transparent;
+  color: var(--color-text);
+  font-size: 18px;
+  cursor: pointer;
+}
+.story-roll-btn:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+.story-roll-btn:focus-visible,
+.story-roll-track:focus-visible {
+  outline: 3px solid var(--color-accent);
+  outline-offset: 3px;
+}
+.story-roll-track {
+  /* The frames' offsets are measured from the row itself. */
+  position: relative;
+  display: flex;
+  gap: 12px;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x proximity;
+  /* Keeps a focused frame clear of the row's edge (focus not obscured). */
+  scroll-padding-inline: 6px;
+  padding: 0 0 8px;
+  scrollbar-width: thin;
+  scrollbar-color: var(--color-text-tertiary) transparent;
+}
+.story-roll-item {
+  flex: none;
+  margin: 0;
+  scroll-snap-align: start;
+}
+.story-roll-item .story-trigger {
+  width: auto;
+}
+.story-roll-item .story-img {
+  width: auto;
+  max-width: none;
+  max-height: none;
+  height: var(--roll-h);
+  margin: 0;
+}
+.story-roll-caption {
+  display: flex;
+  gap: 12px;
+  max-width: 260px;
+  padding-top: 6px;
+  font-size: 10px;
+  color: var(--color-text-tertiary);
+}
+.story-roll-number {
+  flex: none;
+}
+.story-roll-foot {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding-top: 10px;
+}
+.story-roll-count {
+  font-size: 12px;
+  color: var(--color-text);
+}
+.story-roll-bar {
+  flex: 1;
+  height: 4px;
+  background: var(--color-border);
+}
+.story-roll-bar i {
+  display: block;
+  height: 4px;
+  background: var(--color-accent);
+}
+.story-roll-all {
+  font-size: 12px;
+  color: var(--color-text-tertiary);
+  text-decoration: underline;
+  white-space: nowrap;
+}
+@media (min-width: 900px) {
+  .story-roll-seg {
+    margin-top: 8px;
+  }
+  .story-roll {
+    --roll-h: 220px;
+    padding: 0 0 18px;
+    border-top: 0;
+  }
+  /* On a wide screen the roll rides in a panel of film, like the strip's rows. */
+  .story-roll-track {
+    padding: 6px 6px 8px;
+    background: #080b0a;
+    scrollbar-color: var(--ink-3) #080b0a;
+  }
+  .story-roll-caption {
+    color: var(--ink-3);
+    font-size: 11px;
+  }
+}
+
+/* ─── The focus layout: one photograph held beside the text (a story of one to six frames) ─── */
+/* The layout carries its own link back to the gallery, so the page's floating breadcrumb steps aside. */
+.story-page:has(.story-focus) .story-breadcrumb {
+  display: none;
+}
+.story-focus {
+  max-width: 520px;
+  margin: 0 auto;
+  padding: 16px 0 0;
+  color: var(--ink);
+}
+/* On a phone the held photograph sits at the top, still, showing the frame the reader has reached. */
+.focus-panel {
+  display: flex;
+  background: #080b0a;
+}
+.focus-panel .story-sp {
+  flex: none;
+  width: 22px;
+}
+.focus-stage {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding: 10px 0 10px 2px;
+}
+.focus-frames {
+  position: relative;
+  height: 280px;
+}
+.focus-frame {
+  position: absolute;
+  inset: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: zoom-in;
+  opacity: 0;
+  pointer-events: none;
+}
+.focus-frame[data-active] {
+  opacity: 1;
+  pointer-events: auto;
+}
+.focus-frame:focus-visible {
+  outline: 3px solid var(--color-accent);
+  outline-offset: -3px;
+}
+.focus-frame img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  background: #070908;
+}
+.focus-foot {
+  display: flex;
+  justify-content: space-between;
+  padding-right: 8px;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: 0.02em;
+  color: var(--ink-3);
+}
+.focus-text {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 20px 16px 0;
+}
+.focus-head {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  color: var(--color-text);
+}
+.focus-kicker {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--color-text-tertiary);
+}
+.focus-kicker a {
+  color: inherit;
+  text-decoration: none;
+}
+.focus-kicker a:hover,
+.focus-kicker a:focus-visible {
+  text-decoration: underline;
+}
+.focus-step {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.focus-step-tag {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: 0.06em;
+  color: var(--color-accent);
+}
+.focus-step-anchor {
+  display: none;
+}
+/* On a phone each frame after the first sits in the text, in film; the first is the held photograph above. */
+.focus-inflow {
+  margin: 0 -16px;
+}
+.focus-inflow[data-focus-first] {
+  display: none;
+}
+.focus-thumbs {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.focus-thumbs-label {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--color-text-tertiary);
+}
+.focus-thumbs-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.focus-thumb {
+  width: 72px;
+  height: 72px;
+  padding: 0;
+  border: 2px solid var(--color-text);
+  background: transparent;
+  cursor: pointer;
+}
+.focus-thumb[aria-current] {
+  border-color: var(--color-accent);
+}
+.focus-thumb:focus-visible {
+  outline: 3px solid var(--color-accent);
+  outline-offset: 2px;
+}
+.focus-thumb img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+@media (min-width: 900px) {
+  .story-focus {
+    max-width: 1200px;
+    padding: 32px var(--page-gutter, 32px) 0;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 56px;
+    align-items: start;
+  }
+  /* The held photograph stays while the text scrolls. */
+  .focus-panel {
+    position: sticky;
+    top: 88px;
+    height: calc(100vh - 160px);
+    min-height: 360px;
+    min-width: 0;
+  }
+  .focus-panel .story-sp {
+    width: 28px;
+  }
+  .focus-stage {
+    gap: 8px;
+    padding: 14px 0 14px 4px;
+  }
+  .focus-frames {
+    flex: 1;
+    min-height: 0;
+    height: auto;
+  }
+  .focus-foot {
+    font-size: 11px;
+  }
+  .focus-text {
+    max-width: 520px;
+    padding: 0;
+    gap: 28px;
+  }
+  .focus-head {
+    gap: 20px;
+  }
+  .focus-head .story-title {
+    font-size: 58px;
+  }
+  .focus-head .story-prologue {
+    font-size: 16px;
+  }
+  .focus-kicker {
+    font-size: 12px;
+  }
+  .focus-inflow {
+    display: none;
+  }
+  .focus-step-first {
+    padding-top: 16px;
+    border-top: 1px solid var(--color-border);
+  }
+  .focus-step .story-words {
+    max-width: none;
+    padding: 0;
+    font-size: 15px;
+    line-height: 1.6;
+  }
+  .focus-step-tag {
+    font-size: 12px;
+  }
+  /* A frame with no paragraph after it gets a little scrolling of its own; the last one, enough to be seen before the page ends. */
+  .focus-step-anchor {
+    display: block;
+    height: 24vh;
+  }
+  .focus-step-anchor.focus-step-end {
+    height: 40vh;
+  }
+  .focus-thumbs {
+    margin-bottom: 40px;
+  }
+  .focus-thumbs-label {
+    font-size: 12px;
+  }
+  .focus-thumbs-row {
+    gap: 10px;
+  }
+  .focus-thumb {
+    width: 84px;
+    height: 84px;
+  }
+}
+/* The frame swap fades only when the reader has not asked for less motion. */
+@media (min-width: 900px) and (prefers-reduced-motion: no-preference) {
+  .focus-frame {
+    transition: opacity 0.35s ease;
   }
 }

@@ -17,14 +17,8 @@ const { epilogue, copy } = Astro.props;
 ---
 
 <section aria-label="Story details">
-  <div class="story-strip">
-    <div class="story-seg">
-      <div class="story-sp l" aria-hidden="true"></div>
-      <div class="story-end">{copy["end-of-roll"]}</div>
-      <div class="story-sp r" aria-hidden="true"></div>
-    </div>
-  </div>
   <div class="story-epilogue-body">
+    <div class="story-end">{copy["end-of-roll"]}</div>
     <h2 class="story-block-when">{copy["epilogue-heading"]}</h2>
     {paragraphs(epilogue.reflection).map((text) => <p>{text}</p>)}
 

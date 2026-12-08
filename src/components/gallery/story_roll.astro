@@ -1,0 +1,129 @@
+---
+/**
+ * The roll row: a row of frames the reader moves sideways, for a long run of photographs. The reader drives it with the
+ * arrow buttons, the arrow keys on the focused row, or touch; the page's own scrolling never turns sideways. It says where
+ * the reader is ("4 of 12" and a progress line) and leads to the contact sheet, so no frame is reachable only sideways.
+ * Frames open in the story's viewer like every other frame.
+ */
+import { Image } from "astro:assets";
+import { formatCamera } from "../../utils/photoFacts.ts";
+import { formatSettings } from "../../utils/cursorSettings.ts";
+
+interface Frame {
+  src: ImageMetadata;
+  alt?: string;
+  caption?: string;
+  camera?: string;
+  settings?: string;
+}
+
+interface Props {
+  images: Frame[];
+  /** How many photographs come before this row in the story. */
+  frameStart: number;
+  /** Where "see all as a grid" goes. A story without a contact sheet has no link. */
+  sheetHref?: string;
+}
+
+const { images, frameStart, sheetHref } = Astro.props;
+const total = images.length;
+const number = (position: number) => String(frameStart + position + 1).padStart(2, "0");
+---
+
+<div class="story-seg story-roll-seg">
+  <section class="story-roll" data-story-roll aria-label={`Roll of ${total} frames`}>
+    <div class="story-roll-head">
+      <span class="story-roll-label">Roll · {total} frames</span>
+      <span class="story-roll-controls">
+        <button type="button" class="story-roll-btn" data-roll-prev aria-label="Previous frame">←</button>
+        <button type="button" class="story-roll-btn" data-roll-next aria-label="Next frame">→</button>
+      </span>
+    </div>
+    <div class="story-roll-track" data-roll-track tabindex="0" role="region" aria-label={`Frames of the roll, ${total} in all. Scrolls sideways; use the arrow keys.`}>
+      {images.map((img, i) => (
+        <figure class="story-roll-item" data-roll-item id={`frame-${number(i)}`}>
+          <button
+            type="button"
+            data-cursor="image"
+            class="lightbox-trigger story-trigger"
+            data-caption={img.caption || ""}
+            data-camera={formatCamera(img.camera)}
+            data-settings={formatSettings(img.settings)}
+            aria-label={`View full image: ${img.alt || `Photo ${number(i)}`}`}
+          >
+            <Image
+              src={img.src}
+              alt={img.alt || `Photo ${number(i)}`}
+              class="story-img"
+              widths={[300, 600, 900]}
+              sizes="(max-width: 900px) 70vw, 420px"
+              loading={frameStart + i === 0 ? "eager" : "lazy"}
+            />
+          </button>
+          <figcaption class="story-roll-caption"><span class="story-roll-number">▸ {number(i)}</span>{img.caption && <span class="story-roll-text">{img.caption}</span>}</figcaption>
+        </figure>
+      ))}
+    </div>
+    <div class="story-roll-foot">
+      <span class="story-roll-count" data-roll-count aria-live="polite">1 of {total}</span>
+      <span class="story-roll-bar" aria-hidden="true"><i data-roll-bar style={`width:${100 / total}%`}></i></span>
+      {sheetHref && <a href={sheetHref} class="story-roll-all">See all {total} as a grid</a>}
+    </div>
+  </section>
+</div>
+
+<script>
+  // One setup per roll row; Astro page loads run this again after every navigation.
+  const reduced = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  function setUp(roll: HTMLElement) {
+    if (roll.dataset.ready) return;
+    roll.dataset.ready = "1";
+    const track = roll.querySelector<HTMLElement>("[data-roll-track]")!;
+    const items = [...track.querySelectorAll<HTMLElement>("[data-roll-item]")];
+    const prev = roll.querySelector<HTMLButtonElement>("[data-roll-prev]")!;
+    const next = roll.querySelector<HTMLButtonElement>("[data-roll-next]")!;
+    const count = roll.querySelector<HTMLElement>("[data-roll-count]")!;
+    const bar = roll.querySelector<HTMLElement>("[data-roll-bar]")!;
+    const inset = () => parseFloat(getComputedStyle(track).paddingLeft) || 0;
+
+    /** The frame at the left edge, or the last one once the row cannot scroll further. */
+    const current = () => {
+      if (track.scrollLeft + track.clientWidth >= track.scrollWidth - 2) return items.length - 1;
+      let best = 0;
+      items.forEach((item, i) => {
+        if (Math.abs(item.offsetLeft - inset() - track.scrollLeft) < Math.abs(items[best].offsetLeft - inset() - track.scrollLeft)) best = i;
+      });
+      return best;
+    };
+    const update = () => {
+      const index = current();
+      count.textContent = `${index + 1} of ${items.length}`;
+      bar.style.width = `${((index + 1) / items.length) * 100}%`;
+      prev.disabled = index === 0;
+      next.disabled = index === items.length - 1;
+    };
+    const go = (step: number) => {
+      const target = items[Math.min(items.length - 1, Math.max(0, current() + step))];
+      track.scrollTo({ left: target.offsetLeft - inset(), behavior: reduced() ? "auto" : "smooth" });
+    };
+
+    prev.addEventListener("click", () => go(-1));
+    next.addEventListener("click", () => go(1));
+    track.addEventListener("keydown", (event) => {
+      if (event.target !== track || event.altKey || event.ctrlKey || event.metaKey) return;
+      if (event.key === "ArrowRight") { event.preventDefault(); go(1); }
+      if (event.key === "ArrowLeft") { event.preventDefault(); go(-1); }
+    });
+    let frame = 0;
+    track.addEventListener("scroll", () => {
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(update);
+    }, { passive: true });
+    update();
+  }
+
+  document.addEventListener("astro:page-load", () => {
+    document.querySelectorAll<HTMLElement>("[data-story-roll]").forEach(setUp);
+  });
+</script>

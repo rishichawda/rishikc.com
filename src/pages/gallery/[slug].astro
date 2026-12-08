@@ -11,6 +11,8 @@ import FilmFrame from "../../components/gallery/film_frame.astro";
 import Breadcrumbs from "../../components/common/breadcrumbs.astro";
 import { getImage } from "astro:assets";
 import { sourceName, sourcePath } from "../../utils/photograph.ts";
+import { formatCamera } from "../../utils/photoFacts.ts";
+import { formatSettings } from "../../utils/cursorSettings.ts";
 import { categorySlug } from "../../utils/galleryPath.ts";
 
 interface Social {
@@ -152,9 +154,8 @@ const pageSchemaEntities = [
               attrs={{
                 "data-cursor": "image",
                 "data-caption": image.caption || "",
-                "data-camera": image.camera || gallery.data.camera || "",
-                "data-lens": image.lens || "",
-                "data-settings": image.settings || gallery.data.settings || "",
+                "data-camera": formatCamera(image.camera || gallery.data.camera),
+                "data-settings": formatSettings(image.settings || gallery.data.settings),
                 "data-location": image.location || gallery.data.location || "",
                 "data-date": image.date ? image.date.toISOString().slice(0, 10) : "",
                 "data-folder": gallery.data.directory,

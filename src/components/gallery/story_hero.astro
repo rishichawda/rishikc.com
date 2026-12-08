@@ -7,17 +7,17 @@ interface Props {
   prologue: string;
   /** How many photographs the story shows. */
   frames: number;
-  date: Date;
+  /** How many blocks the story has; none when it is one plain column. */
+  blocks: number;
 }
 
-const { title, prologue, frames, date } = Astro.props;
-const when = date.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
-const meta = [`${frames} ${frames === 1 ? "frame" : "frames"}`, when].filter(Boolean).join(" · ");
+const { title, prologue, frames, blocks } = Astro.props;
+const count = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
+const meta = [count(frames, "frame", "frames"), blocks > 0 ? count(blocks, "block", "blocks") : ""].filter(Boolean).join(" · ");
 ---
 
 <header class="story-head" aria-label="Story introduction">
   <h1 class="story-title">{title}</h1>
   <div class="story-prologue">{paragraphs(prologue).map((text) => <p>{text}</p>)}</div>
   <p class="story-meta">{meta}</p>
-  <div class="story-ticks" aria-hidden="true"></div>
 </header>
