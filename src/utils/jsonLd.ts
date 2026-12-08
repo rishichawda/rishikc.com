@@ -310,9 +310,10 @@ export function buildBreadcrumbList(
     reads: "Reads",
     search: "Search",
     privacy: "Privacy",
-    stories: "Stories",
     series: "Series",
   };
+  // Path segments with no page of their own. A crumb for one would link to a 404.
+  const segmentsWithoutPage = new Set(["stories"]);
 
   const items: { "@type": string; position: number; name: string; item?: string }[] = [
     { "@type": "ListItem", position: 1, name: "Home", item: `${SITE_URL}/` },
@@ -323,10 +324,11 @@ export function buildBreadcrumbList(
     const seg = segments[i];
     pathAccum += `/${seg}`;
     const isLast = i === segments.length - 1;
+    if (!isLast && segmentsWithoutPage.has(seg)) continue;
     const label = isLast ? pageTitle : (sectionLabels[seg] || seg);
     const entry: { "@type": string; position: number; name: string; item?: string } = {
       "@type": "ListItem",
-      position: i + 2,
+      position: items.length + 1,
       name: label,
     };
     // Last item omits "item" per Google spec

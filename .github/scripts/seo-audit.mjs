@@ -185,6 +185,14 @@ for (const page of pages) {
     if (raw.includes(`${SITE}/#organization`)) fail(page.path, 'uses the #organization id; the employer is #employer');
     page.nodes.push(...top);
   }
+  // A breadcrumb item links to a page that exists, and the trail counts up from 1 without a gap.
+  for (const crumbs of page.nodes.filter((node) => typesOf(node).includes('BreadcrumbList'))) {
+    for (const [index, crumb] of (crumbs.itemListElement ?? []).entries()) {
+      if (crumb.position !== index + 1) fail(page.path, `breadcrumb position ${crumb.position} at index ${index}`);
+      const file = crumb.item && distFile(crumb.item);
+      if (file && !(await exists(file))) fail(page.path, `breadcrumb item ${crumb.item} has no page in the build`);
+    }
+  }
 }
 
 // ── Images the head points to must exist in dist ──
