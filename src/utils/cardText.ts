@@ -4,7 +4,7 @@
  * content/about/share-cards.json.
  */
 
-export type CardKind = 'article' | 'hub' | 'series' | 'bit' | 'pattern' | 'photo';
+export type CardKind = 'article' | 'hub' | 'series' | 'bit' | 'pattern' | 'project' | 'photo';
 
 /** Title font sizes in px: the first row whose `max` is at least the title length wins; the last row has no limit. */
 const SIZES: Record<CardKind, [max: number, size: number][]> = {
@@ -13,6 +13,7 @@ const SIZES: Record<CardKind, [max: number, size: number][]> = {
   series: [[28, 88], [40, 72], [70, 60], [Infinity, 48]],
   bit: [[24, 120], [50, 96], [Infinity, 72]],
   pattern: [[32, 104], [60, 84], [Infinity, 64]],
+  project: [[8, 160], [14, 128], [20, 96], [Infinity, 72]],
   photo: [[14, 40], [50, 27], [Infinity, 22]],
 };
 

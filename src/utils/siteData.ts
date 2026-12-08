@@ -76,6 +76,9 @@ export interface ShareCardLabels {
   essay: string;
   essaySeries: string;
   pattern: string;
+  project: string;
+  /** A template using {date}: the footer of a project card. */
+  released: string;
   /** A template using {n}. */
   readTime: string;
   parts: { one: string; other: string };
@@ -83,7 +86,7 @@ export interface ShareCardLabels {
   /** A template using {name}: the line that credits the author in alt text. */
   byline: string;
   /** The path shown after the site name in each card kind's footer. */
-  sections: Record<"article" | "series" | "bit" | "pattern", string>;
+  sections: Record<"article" | "series" | "bit" | "pattern" | "project", string>;
 }
 
 export interface ShareCards {

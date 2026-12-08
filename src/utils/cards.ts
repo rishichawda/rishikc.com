@@ -84,6 +84,9 @@ export const seriesCardImage = (slug: string, alt?: string): ShareImage => cardS
 /** The share image for a pattern card, by pattern id. */
 export const patternCardImage = (id: string, alt?: string): ShareImage => cardShare(`/og/patterns/${id}.png`, alt);
 
+/** The share image for a project card, by project page id. */
+export const projectCardImage = (id: string, alt?: string): ShareImage => cardShare(`/og/projects/${id}.png`, alt);
+
 /**
  * An article banner cropped to a square, as a JPEG data URI for the article card's tile. It is cut at twice
  * the size it is drawn at so the tile stays sharp on high-density screens. A photograph never goes here:

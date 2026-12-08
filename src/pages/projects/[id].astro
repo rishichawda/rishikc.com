@@ -5,7 +5,7 @@ import BaseLayout from "../../layouts/base_layout.astro";
 import Breadcrumbs from "../../components/common/breadcrumbs.astro";
 import { Image } from "astro:assets";
 import { authorRef, buildWebPageEntity } from "../../utils/jsonLd";
-import { cardImage } from "../../utils/cards";
+import { projectCardImage } from "../../utils/cards";
 import { pageNeighbours, type ProjectStatus } from "../../utils/projectBench";
 import { buildSoftwareSourceCode, softwareId } from "../../utils/projectLd";
 
@@ -98,7 +98,7 @@ const pageSchemaEntities = [
         title: data.metaTitle,
         description: data.description,
         keywords: `${data.title}, ${project.language}, Projects`,
-        image: cardImage("/projects/", `${data.title}. ${data.description}`),
+        image: projectCardImage(page.id, `${data.title}. ${data.description}`),
     }}
     activeRoute="/projects/"
     pageSchemaEntities={pageSchemaEntities}

@@ -73,7 +73,11 @@ export const getStaticPaths = (async () => {
       } satisfies CardInput,
     },
   }));
-  return [...hubs, { params: { slug: "default" }, props: { input: hubInput(DEFAULT_CARD, true) } }, ...bits, ...articles, ...series, ...patterns];
+  const projects = (await getCollection("projectPages")).map((page) => ({
+    params: { slug: `projects/${page.id}` },
+    props: { input: { kind: "project", title: page.data.title, description: page.data.description, date: new Date(page.data.dateModified) } satisfies CardInput },
+  }));
+  return [...hubs, { params: { slug: "default" }, props: { input: hubInput(DEFAULT_CARD, true) } }, ...bits, ...articles, ...series, ...patterns, ...projects];
 }) satisfies GetStaticPaths;
 
 export const GET: APIRoute = async ({ props }) => {

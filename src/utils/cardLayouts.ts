@@ -66,7 +66,9 @@ export interface BitCardInput {
 
 export interface PatternCardInput { kind: "pattern"; title: string; description: string; domain: string; date: Date }
 
-export type CardInput = HubCardInput | ArticleCardInput | SeriesCardInput | BitCardInput | PatternCardInput;
+export interface ProjectCardInput { kind: "project"; title: string; description: string; /** The date of the latest release. */ date: Date }
+
+export type CardInput = HubCardInput | ArticleCardInput | SeriesCardInput | BitCardInput | PatternCardInput | ProjectCardInput;
 
 const SANS = "Bricolage Grotesque, IBM Plex Sans";
 const MONO = "IBM Plex Mono";
@@ -195,6 +197,15 @@ export function patternTree(input: PatternCardInput, ctx: CardContext): SatoriNo
   return page(ctx.labels.pattern, ctx.wordmark, [body, footer(formatCardDate(input.date), `${ctx.site}${ctx.labels.sections.pattern}`)]);
 }
 
+/** The card for a project: its name in large type, its description and the date of its latest release. */
+export function projectTree(input: ProjectCardInput, ctx: CardContext): SatoriNode {
+  const body = el({ flex: 1, flexDirection: "column", justifyContent: "center", gap: 26 }, [
+    el({ display: "block", fontSize: titleSize("project", input.title), fontWeight: 800, lineHeight: 0.98, letterSpacing: "-0.045em", maxWidth: 1040, lineClamp: 2 }, input.title),
+    el({ display: "block", fontSize: 28, fontWeight: 500, lineHeight: 1.3, color: COLORS.secondary, maxWidth: 1000, lineClamp: 3 }, input.description),
+  ]);
+  return page(ctx.labels.project, ctx.wordmark, [body, footer(fillTemplate(ctx.labels.released, { date: formatCardDate(input.date) }), `${ctx.site}${ctx.labels.sections.project}`)]);
+}
+
 /** What a photograph preview shows over the crop: a label, an optional title and the rights line. */
 export interface PhotoOverlayInput { label: string; title?: string; rights: string }
 
@@ -224,5 +235,6 @@ export function cardTree(input: CardInput, ctx: CardContext): SatoriNode {
     case "series": return seriesTree(input, ctx);
     case "bit": return bitTree(input, ctx);
     case "pattern": return patternTree(input, ctx);
+    case "project": return projectTree(input, ctx);
   }
 }
