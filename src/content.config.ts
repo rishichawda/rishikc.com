@@ -428,6 +428,39 @@ const projects = defineCollection({
     loader: file("content/projects/projects.json", { parser: (text) => JSON.parse(text) }),
 })
 
+// One page per project that has one, keyed by the file name and by `page` in projects.json. The page shows what
+// the project does, the choices behind it, what was checked and what is not known; see
+// docs/superpowers/specs/2026-12-07-project-pages-design.md.
+const labelled = z.object({ label: z.string(), text: z.string() });
+const projectPages = defineCollection({
+    loader: glob({ pattern: "*.json", base: "./content/projects/pages" }),
+    schema: ({ image }) => z.object({
+        title: z.string(),
+        // The page title in the tab and in search results; `title` is the project's name.
+        metaTitle: z.string(),
+        eyebrow: z.string(),
+        description: z.string(),
+        standfirst: z.string(),
+        facts: z.array(z.object({ label: z.string(), value: z.string() })),
+        links: z.array(z.object({ label: z.string(), href: z.string().url() })),
+        // The same facts as the Version and Licence rows above, in the form the structured data needs.
+        // Keep the two in step when one changes.
+        software: z.object({ license: z.string(), version: z.string(), runtimePlatform: z.string().optional() }),
+        problem: z.object({
+            quote: labelled.optional(),
+            paragraphs: z.array(z.string()),
+            // Screenshots of the project, as paths relative to the page's JSON file.
+            figures: z.array(z.object({ src: image(), alt: z.string(), caption: z.string() })).optional(),
+        }),
+        constraints: z.array(labelled),
+        decisions: z.array(z.object({ title: z.string(), choice: z.string(), insteadOf: z.string(), why: z.string(), cost: z.string() })),
+        checks: z.array(z.object({ check: z.string(), covers: z.string(), caveat: z.string() })).optional(),
+        limits: z.array(z.object({ title: z.string(), text: z.string() })),
+        use: z.object({ label: z.string(), code: z.string(), note: z.string() }),
+        related: z.array(z.object({ kind: z.enum(["articles", "bits"]), id: z.string() })),
+    }),
+});
+
 const series = defineCollection({
     loader: glob({ pattern: "*.json", base: "./content/series" }),
     schema: z.object({
@@ -441,4 +474,4 @@ const series = defineCollection({
     }),
 });
 
-export const collections = { articles, leadCluster, stopWords, bits, patterns, patternDomains, quotes, logo, gallery, photo_stories, rooms, cursorCopy, storyCopy, footerLines, footerLinks, library, libraryStatuses, changelog, colophonFacts, credentials, statTiles, contactIntents, searchTypes, pageCopy, threads, notFound, darkroomNotice, consent, privacy, shortcuts, eggMemes, notebookKinds, maturityKinds, homeActions, doors, profile, services, projects, highlights, series, wikidata, structuredData, shareCards, llms };
+export const collections = { articles, leadCluster, stopWords, bits, patterns, patternDomains, quotes, logo, gallery, photo_stories, rooms, cursorCopy, storyCopy, footerLines, footerLinks, library, libraryStatuses, changelog, colophonFacts, credentials, statTiles, contactIntents, searchTypes, pageCopy, threads, notFound, darkroomNotice, consent, privacy, shortcuts, eggMemes, notebookKinds, maturityKinds, homeActions, doors, profile, services, projects, projectPages, highlights, series, wikidata, structuredData, shareCards, llms };

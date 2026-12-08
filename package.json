@@ -18,6 +18,7 @@
     "test:patterns": "node --test .github/scripts/pattern-contents.test.mjs",
     "test:cursor": "node --test .github/scripts/cursor-room.test.mjs .github/scripts/cursor-settings.test.mjs",
     "test:stories": "node --test .github/scripts/story-map.test.mjs",
+    "test:projects": "node --test .github/scripts/project-bench.test.mjs .github/scripts/project-ld.test.mjs",
     "test:ranking": "node --test .github/scripts/plain-text.test.mjs .github/scripts/related.test.mjs .github/scripts/search-engine.test.mjs"
   },
   "dependencies": {

@@ -1,0 +1,611 @@
+---
+import { getCollection, getEntry } from "astro:content";
+import type { CollectionEntry } from "astro:content";
+import BaseLayout from "../../layouts/base_layout.astro";
+import Breadcrumbs from "../../components/common/breadcrumbs.astro";
+import { Image } from "astro:assets";
+import { authorRef, buildWebPageEntity } from "../../utils/jsonLd";
+import { cardImage } from "../../utils/cards";
+import { pageNeighbours, type ProjectStatus } from "../../utils/projectBench";
+import { buildSoftwareSourceCode, softwareId } from "../../utils/projectLd";
+
+export async function getStaticPaths() {
+    const pages = await getCollection("projectPages");
+    return pages.map((page) => ({ params: { id: page.id }, props: { page } }));
+}
+
+interface Props {
+    page: CollectionEntry<"projectPages">;
+}
+
+interface Project {
+    name: string;
+    description: string;
+    github: string;
+    language: string;
+    featured: boolean;
+    status: ProjectStatus;
+    page?: string;
+    year: string;
+    tags?: string[];
+    npm?: string;
+}
+
+const { page } = Astro.props as Props;
+const data = page.data;
+const figures = data.problem.figures ?? [];
+const projects = ((await getEntry("projects", "data"))?.data ?? []) as unknown as Project[];
+const project = projects.find((entry) => entry.page === page.id);
+if (!project) throw new Error(`Project page "${page.id}" is not linked from any project in projects.json.`);
+
+const benchCopy = (await getEntry("pageCopy", "bench"))?.data.labels ?? {};
+const labels: Record<string, string> = (await getEntry("pageCopy", "project-page"))?.data.labels ?? {};
+const workDoor = await getEntry("doors", "work");
+if (!workDoor) throw new Error('The "work" entry is missing from the doors collection.');
+
+// The essays and notes this project connects to, by id; a missing one stops the build.
+const related = await Promise.all(
+    data.related.map(async (item) => {
+        const entry = await getEntry(item.kind, item.id);
+        if (!entry) throw new Error(`Project page "${page.id}" relates to ${item.kind}/${item.id}, which does not exist.`);
+        return { kind: item.kind, title: entry.data.title, href: `/${item.kind}/${item.id}/` };
+    }),
+);
+
+const { previous, next } = pageNeighbours(projects, page.id);
+
+const sections = [
+    { id: "problem", label: labels.problem },
+    { id: "constraints", label: labels.constraints },
+    { id: "decisions", label: labels.decisions },
+    ...(data.checks?.length ? [{ id: "checked", label: labels.checked }] : []),
+    { id: "limits", label: labels.limits },
+    { id: "use", label: labels.use },
+    { id: "related", label: labels.related },
+];
+const sectionNumber = (id: string) => String(sections.findIndex((section) => section.id === id) + 1).padStart(2, "0");
+
+const pageUrl = new URL(`/projects/${page.id}/`, Astro.site || "https://rishikc.com").toString();
+const pageSchemaEntities = [
+    buildWebPageEntity({
+        url: pageUrl,
+        name: data.metaTitle,
+        description: data.description,
+        // The same entity, with the same @id, as the project's entry in the Bench list.
+        mainEntity: buildSoftwareSourceCode({
+            id: softwareId(pageUrl),
+            name: data.title,
+            description: data.standfirst,
+            url: pageUrl,
+            codeRepository: project.github,
+            programmingLanguage: project.language,
+            author: authorRef,
+            license: data.software.license,
+            version: data.software.version,
+            runtimePlatform: data.software.runtimePlatform,
+            year: project.year,
+            keywords: project.tags,
+            npm: project.npm,
+            isPartOf: new URL("/projects/", pageUrl).toString(),
+            mainEntityOfPage: pageUrl,
+        }),
+    }),
+];
+---
+
+<BaseLayout
+    page_info={{
+        title: data.metaTitle,
+        description: data.description,
+        keywords: `${data.title}, ${project.language}, Projects`,
+        image: cardImage("/projects/", `${data.title}. ${data.description}`),
+    }}
+    activeRoute="/projects/"
+    pageSchemaEntities={pageSchemaEntities}
+>
+    <div class="project-page">
+        <Breadcrumbs items={[{ label: labels.benchBack, href: "/projects/" }, { label: data.title }]} />
+
+        <header class="head">
+            <p class="label">{data.eyebrow}</p>
+            <h1 class="title">{data.title}</h1>
+            <p class="standfirst">{data.standfirst}</p>
+            <dl class="spec">
+                <div>
+                    <dt class="label">{labels.status}</dt>
+                    <dd><span class="status" data-status={project.status}>{benchCopy[project.status]}</span></dd>
+                </div>
+                {data.facts.map((fact) => (
+                    <div>
+                        <dt class="label">{fact.label}</dt>
+                        <dd>{fact.value}</dd>
+                    </div>
+                ))}
+                <div>
+                    <dt class="label">{labels.links}</dt>
+                    <dd class="spec-links">
+                        {data.links.map((link) => (
+                            <a href={link.href} target="_blank" rel="noopener noreferrer">{link.label}<span class="sr-only"> (opens in a new tab)</span></a>
+                        ))}
+                    </dd>
+                </div>
+            </dl>
+        </header>
+
+        <div class="layout">
+            <aside class="rail">
+                <nav aria-label={labels.onThisPage}>
+                    <p class="label">{labels.onThisPage}</p>
+                    <ol>
+                        {sections.map((section) => (
+                            <li><a href={`#${section.id}`}>{sectionNumber(section.id)} {section.label}</a></li>
+                        ))}
+                    </ol>
+                </nav>
+            </aside>
+
+            <div class="content">
+                <section id="problem" class="block">
+                    <h2>{labels.problem}</h2>
+                    {data.problem.quote && (
+                        <blockquote class="quote">
+                            <p class="label">{data.problem.quote.label}</p>
+                            <p>{data.problem.quote.text}</p>
+                        </blockquote>
+                    )}
+                    <div class="prose">
+                        {data.problem.paragraphs.map((paragraph) => <p>{paragraph}</p>)}
+                    </div>
+                    {figures.length > 0 ? (
+                        <div class="figures">
+                            {figures.map((figure) => (
+                                <figure>
+                                    <Image src={figure.src} alt={figure.alt} widths={[640, 1200, 2000]} sizes={figures.length > 1 ? "(max-width: 1023px) 100vw, 540px" : "(max-width: 1023px) 100vw, 680px"} />
+                                    <figcaption>{figure.caption}</figcaption>
+                                </figure>
+                            ))}
+                        </div>
+                    ) : null}
+                </section>
+
+                <section id="constraints" class="block">
+                    <h2>{labels.constraints}</h2>
+                    <dl class="constraints">
+                        {data.constraints.map((constraint) => (
+                            <div>
+                                <dt class="label">{constraint.label}</dt>
+                                <dd>{constraint.text}</dd>
+                            </div>
+                        ))}
+                    </dl>
+                </section>
+
+                <section id="decisions" class="block">
+                    <h2>{labels.decisions}</h2>
+                    {data.decisions.map((decision, index) => (
+                        <article class="decision">
+                            <p class="label">{labels.decision} {index + 1}</p>
+                            <h3>{decision.title}</h3>
+                            <dl class="parts">
+                                <div><dt class="label">{labels.choice}</dt><dd>{decision.choice}</dd></div>
+                                <div><dt class="label">{labels.insteadOf}</dt><dd>{decision.insteadOf}</dd></div>
+                                <div><dt class="label">{labels.why}</dt><dd>{decision.why}</dd></div>
+                                <div><dt class="label">{labels.cost}</dt><dd>{decision.cost}</dd></div>
+                            </dl>
+                        </article>
+                    ))}
+                </section>
+
+                {data.checks?.length ? (
+                    <section id="checked" class="block">
+                        <h2>{labels.checked}</h2>
+                        <div class="table-wrap">
+                            <table>
+                                <thead>
+                                    <tr>
+                                        <th scope="col">{labels.check}</th>
+                                        <th scope="col">{labels.covers}</th>
+                                        <th scope="col">{labels.caveat}</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {data.checks.map((row) => (
+                                        <tr>
+                                            <th scope="row">{row.check}</th>
+                                            <td>{row.covers}</td>
+                                            <td>{row.caveat}</td>
+                                        </tr>
+                                    ))}
+                                </tbody>
+                            </table>
+                        </div>
+                    </section>
+                ) : null}
+
+                <section id="limits" class="block">
+                    <h2>{labels.limits}</h2>
+                    <div class="prose">
+                        {data.limits.map((limit) => <p><strong>{limit.title}</strong> {limit.text}</p>)}
+                    </div>
+                </section>
+
+                <section id="use" class="block">
+                    <h2>{labels.use}</h2>
+                    <figure class="example">
+                        <figcaption class="label">{data.use.label}</figcaption>
+                        <pre><code>{data.use.code}</code></pre>
+                    </figure>
+                    <p class="use-note">{data.use.note}</p>
+                </section>
+
+                <section id="related" class="block">
+                    <h2>{labels.related}</h2>
+                    <ul class="related">
+                        {related.map((item) => (
+                            <li>
+                                <span class="label">{item.kind === "articles" ? labels.essay : labels.note}</span>
+                                <a href={item.href}>{item.title}</a>
+                            </li>
+                        ))}
+                    </ul>
+                </section>
+            </div>
+        </div>
+
+        <a href={workDoor.data.href} class="door-card">
+            <span class="label">{workDoor.data.audience}</span>
+            <span class="door-title">{workDoor.data.title}</span>
+            <span class="door-desc">{workDoor.data.description}</span>
+        </a>
+
+        <nav class="neighbours" aria-label="Projects">
+            <a href="/projects/">‹ {labels.benchBack}</a>
+            {previous?.page && <a href={`/projects/${previous.page}/`}>‹ {labels.previous}: {previous.name}</a>}
+            {next?.page && <a href={`/projects/${next.page}/`}>{labels.next}: {next.name} ›</a>}
+        </nav>
+    </div>
+</BaseLayout>
+
+<style>
+    .project-page {
+        max-width: var(--max-content);
+        margin: 0 auto;
+        padding: 0 var(--page-gutter) var(--space-16);
+    }
+    .label {
+        margin: 0 0 8px;
+        font-family: var(--font-mono);
+        font-size: 12px;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        color: var(--color-text-tertiary);
+    }
+    .head {
+        padding: var(--space-10) 0 var(--space-8);
+    }
+    .title {
+        margin: 0 0 20px;
+        font-size: clamp(48px, 8vw, 128px);
+        font-weight: 800;
+        line-height: 0.95;
+        letter-spacing: -0.05em;
+        overflow-wrap: anywhere;
+    }
+    .standfirst {
+        max-width: 760px;
+        margin: 0 0 28px;
+        font-size: clamp(20px, 2.2vw, 26px);
+        line-height: 1.4;
+        color: var(--color-text-secondary);
+    }
+    .status {
+        display: inline-block;
+        padding: 2px 8px;
+        font-family: var(--font-mono);
+        font-size: 11px;
+        letter-spacing: 0.06em;
+        text-transform: uppercase;
+        background: var(--color-accent);
+        color: #101412;
+    }
+    .status[data-status="inactive"] {
+        background: transparent;
+        border: 1px solid var(--color-text);
+        color: var(--color-text);
+        padding: 1px 7px;
+    }
+    .spec {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+        margin: 0;
+        border: 2px solid var(--color-text);
+        background: var(--color-surface);
+    }
+    .spec > div {
+        padding: 14px 16px;
+        border-right: 1px solid var(--color-border-strong);
+        border-bottom: 1px solid var(--color-border-strong);
+    }
+    .spec dd {
+        margin: 0;
+        font-size: 17px;
+        line-height: 1.35;
+    }
+    .spec-links {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 4px 16px;
+    }
+    .spec-links a,
+    .related a,
+    .neighbours a {
+        font-family: var(--font-mono);
+        font-size: 13px;
+        letter-spacing: 0.04em;
+        color: var(--color-text);
+        text-decoration: underline;
+        text-underline-offset: 4px;
+    }
+    .spec-links a {
+        display: inline-flex;
+        align-items: center;
+        min-height: 24px;
+    }
+
+    .layout {
+        display: grid;
+        grid-template-columns: 200px minmax(0, 1fr);
+        gap: 0 56px;
+        align-items: start;
+    }
+    .rail {
+        position: sticky;
+        top: 24px;
+        padding-top: 28px;
+    }
+    .rail ol {
+        margin: 0;
+        padding: 0;
+        list-style: none;
+    }
+    .rail a {
+        display: block;
+        padding: 7px 0;
+        font-family: var(--font-mono);
+        font-size: 13px;
+        color: var(--color-text);
+        text-decoration: underline;
+        text-decoration-color: var(--color-border-strong);
+        text-underline-offset: 4px;
+    }
+    .rail a:hover {
+        text-decoration-color: var(--color-accent);
+        text-decoration-thickness: 3px;
+    }
+    .content {
+        min-width: 0;
+    }
+    .block {
+        padding: 28px 0 56px;
+        border-top: 2px solid var(--color-text);
+    }
+    .block h2 {
+        margin: 0 0 24px;
+        font-size: clamp(30px, 3.6vw, 40px);
+        font-weight: 800;
+        letter-spacing: -0.03em;
+        line-height: 1.05;
+    }
+    .prose p {
+        max-width: 700px;
+        margin: 0 0 18px;
+        font-size: 19px;
+        line-height: 1.6;
+        color: var(--color-text-secondary);
+    }
+    .quote {
+        max-width: 700px;
+        margin: 0 0 24px;
+        padding: 22px 24px;
+        border: 2px solid var(--color-text);
+        background: var(--color-surface);
+    }
+    .quote p:last-child {
+        margin: 0;
+        font-size: 22px;
+        line-height: 1.4;
+        color: var(--color-text);
+    }
+    .figures {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr));
+        gap: 24px;
+        margin: 32px 0 0;
+    }
+    .figures figure {
+        margin: 0;
+    }
+    /* A lone figure stays narrow so it sits with the text above it. The images carry their own shadow. */
+    .figures figure:only-child {
+        max-width: 680px;
+    }
+    .figures img {
+        display: block;
+        width: 100%;
+        height: auto;
+    }
+    .figures figcaption {
+        margin-top: 8px;
+        font-family: var(--font-mono);
+        font-size: 12px;
+        color: var(--color-text-secondary);
+    }
+    .example {
+        max-width: 760px;
+        margin: 24px 0 0;
+        padding: 20px 24px;
+        border: 2px solid var(--color-text);
+        background: var(--color-surface);
+    }
+    .example pre {
+        margin: 0;
+        font-family: var(--font-mono);
+        font-size: 14px;
+        line-height: 1.7;
+        white-space: pre-wrap;
+        overflow-wrap: anywhere;
+    }
+    .use-note {
+        max-width: 700px;
+        margin: 14px 0 0;
+        font-family: var(--font-mono);
+        font-size: 12px;
+        color: var(--color-text-secondary);
+    }
+    .constraints {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+        gap: 20px 32px;
+        margin: 0;
+    }
+    .constraints dd,
+    .parts dd {
+        margin: 0;
+        font-size: 17px;
+        line-height: 1.55;
+        color: var(--color-text-secondary);
+    }
+    .decision {
+        padding: 22px 0 34px;
+        border-top: 2px solid var(--color-text);
+    }
+    .decision h3 {
+        margin: 0 0 18px;
+        font-size: clamp(22px, 2.4vw, 28px);
+        font-weight: 800;
+        letter-spacing: -0.02em;
+        line-height: 1.15;
+    }
+    /* A decision reads in pairs: choice and what it replaced, then why and the cost. */
+    .parts {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 20px 32px;
+        margin: 0;
+    }
+    @media (max-width: 640px) {
+        .parts {
+            grid-template-columns: minmax(0, 1fr);
+        }
+    }
+    .table-wrap {
+        overflow-x: auto;
+        border: 2px solid var(--color-text);
+        background: var(--color-surface);
+    }
+    table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 16px;
+        line-height: 1.45;
+        color: var(--color-text-secondary);
+    }
+    th,
+    td {
+        padding: 14px 16px;
+        text-align: left;
+        vertical-align: top;
+        border-bottom: 1px solid var(--color-border-strong);
+    }
+    tbody tr:last-child th,
+    tbody tr:last-child td {
+        border-bottom: 0;
+    }
+    thead th {
+        background: var(--color-text);
+        color: var(--color-bg);
+        font-family: var(--font-mono);
+        font-size: 12px;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        font-weight: 500;
+    }
+    tbody th {
+        font-family: var(--font-mono);
+        font-size: 13px;
+        font-weight: 500;
+        color: var(--color-text);
+    }
+    .related {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+        gap: 20px 32px;
+        margin: 0;
+        padding: 0;
+        list-style: none;
+    }
+    .related a {
+        font-family: inherit;
+        font-size: 17px;
+        font-weight: 600;
+    }
+    .door-card {
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+        margin-top: var(--space-4);
+        padding: 18px 22px 20px;
+        border: 2px solid var(--color-text);
+        background: var(--color-surface);
+        text-decoration: none;
+        color: inherit;
+    }
+    .door-card:hover {
+        background: var(--color-text);
+        color: var(--color-bg);
+    }
+    .door-card:hover .label {
+        color: var(--color-bg);
+    }
+    .door-title {
+        font-size: 22px;
+        font-weight: 800;
+    }
+    .door-desc {
+        max-width: 62ch;
+        line-height: 1.5;
+    }
+    .neighbours {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: space-between;
+        gap: 16px;
+        margin-top: var(--space-10);
+        padding-top: 20px;
+        border-top: 2px solid var(--color-text);
+    }
+    .neighbours a {
+        display: inline-flex;
+        align-items: center;
+        min-height: 44px;
+        font-size: 14px;
+    }
+
+    @media (max-width: 1023px) {
+        .layout {
+            grid-template-columns: minmax(0, 1fr);
+        }
+        .rail {
+            position: static;
+            padding: 0 0 20px;
+        }
+        .rail ol {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0 20px;
+        }
+        .rail a {
+            min-height: 24px;
+        }
+    }
+</style>

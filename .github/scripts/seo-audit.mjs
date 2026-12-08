@@ -706,6 +706,21 @@ if (!projectsList || projectsList.itemListElement.length !== projectCount) {
 for (const { item } of projectsList?.itemListElement ?? []) {
   if (!item.url || !item.author) fail('/projects/', `project ${item.name} lacks url or author`);
 }
+// A project's own page describes its software with the same @id the Bench list uses.
+const projectEntries = (await exists(projectsFile)) ? JSON.parse(await readFile(projectsFile, 'utf8')).data : [];
+for (const project of projectEntries.filter((entry) => entry.page)) {
+  const path = `/projects/${project.page}/`;
+  const entity = pageByPath.get(path)?.nodes.find((n) => typesOf(n).includes('WebPage'))?.mainEntity;
+  if (!entity || !typesOf(entity).includes('SoftwareSourceCode')) {
+    fail(path, 'the page has no SoftwareSourceCode main entity');
+    continue;
+  }
+  for (const key of ['@id', 'name', 'description', 'url', 'codeRepository', 'author', 'license', 'version']) {
+    if (!entity[key]) fail(path, `the software entity lacks ${key}`);
+  }
+  const listed = projectsList?.itemListElement.find((entry) => entry.item.name === project.name)?.item;
+  if (listed?.['@id'] !== entity['@id']) fail('/projects/', `${project.name} in the list does not share the @id of its page`);
+}
 if (!pageByPath.get('/')?.nodes.some((n) => typesOf(n).includes('Service'))) fail('/', 'no Service nodes for the services section');
 
 // ── Wikidata ──
