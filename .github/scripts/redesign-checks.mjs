@@ -824,7 +824,7 @@ check('story-map-tiles', async (page) => {
     if (perBlock.length === 0) continue;
     await open(page, `/gallery/stories/${story.slug}/`);
     await page.locator('[data-story-map] img').evaluateAll((imgs) => Promise.all(imgs.map((img) => { img.loading = 'eager'; return img.decode().catch(() => {}); })));
-    const blocks = await page.locator('[data-story-map-item]').evaluateAll((items) => items.map((item) => [...item.querySelectorAll('.story-map-tiles img')].map((img) => { const box = img.getBoundingClientRect(); return { alt: img.getAttribute('alt'), width: img.naturalWidth, natural: img.naturalWidth / img.naturalHeight, ratio: box.width / box.height, height: box.height, hidden: img.closest('.story-map-tiles').getAttribute('aria-hidden') }; })));
+    const blocks = await page.locator('[data-story-map-item]').evaluateAll((items) => items.map((item) => [...item.querySelectorAll('.story-map-tiles img')].map((img) => { const box = img.getBoundingClientRect(); return { alt: img.getAttribute('alt'), width: img.naturalWidth, natural: img.naturalWidth / img.naturalHeight, ratio: img.clientWidth / img.clientHeight, height: box.height, hidden: img.closest('.story-map-tiles').getAttribute('aria-hidden') }; })));
     assert(blocks.length === perBlock.length, `${story.slug}: the map lists ${blocks.length} blocks, the JSON has ${perBlock.length}`);
     blocks.forEach((tiles, i) => {
       assert(tiles.length === perBlock[i], `${story.slug}: block ${i + 1} draws ${tiles.length} tiles for ${perBlock[i]} frames`);
@@ -1909,7 +1909,7 @@ check('cursor-system-hand', async (page) => {
   assert((await cursorOf(card)) === 'pointer', `a Notebook card's cursor is ${await cursorOf(card)}, expected the system hand`);
   await hidden();
   // A photograph keeps the loupe: no system cursor there.
-  await open(page, '/gallery/monochrome/');
+  await open(page, '/gallery/monochrome-photography/');
   await wake(page);
   const photo = page.locator('[data-cursor="image"]').first();
   await moveTo(page, photo);
@@ -2040,7 +2040,7 @@ const copyText = async (id) => (await readContent('content/about/cursor-copy.jso
 const toolOf = (page) => page.locator(CURSOR).getAttribute('data-tool');
 
 cursorCheck('cursor-no-system-pointer', async (page) => {
-  for (const path of ['/', '/gallery/monochrome/']) {
+  for (const path of ['/', '/gallery/monochrome-photography/']) {
     await open(page, path);
     await wake(page);
     const shown = await page.evaluate(() =>
@@ -2087,10 +2087,10 @@ cursorCheck('cursor-bookmark', async (page) => {
 });
 
 cursorCheck('cursor-loupe', async (page) => {
-  await open(page, '/gallery/monochrome/');
+  await open(page, '/gallery/sky-photography/');
   await wake(page);
   const trigger = page.locator('[data-cursor="image"]:not([data-settings=""])').first();
-  assert((await trigger.count()) === 1, 'no photo with settings in /gallery/monochrome/');
+  assert((await trigger.count()) === 1, 'no photo with settings in /gallery/sky-photography/');
   await trigger.hover();
   await page.waitForSelector(`${CURSOR}[data-tool="loupe"] [data-loupe-lens][data-active]`, { state: 'attached' });
   const expected = formatSettings(await trigger.getAttribute('data-settings'));
@@ -2099,7 +2099,7 @@ cursorCheck('cursor-loupe', async (page) => {
 });
 
 cursorCheck('cursor-loupe-no-settings', async (page) => {
-  await open(page, '/gallery/monochrome/');
+  await open(page, '/gallery/monochrome-photography/');
   await wake(page);
   const trigger = page.locator('[data-cursor="image"]').first();
   await trigger.evaluate((el) => el.setAttribute('data-settings', ''));
@@ -2110,7 +2110,7 @@ cursorCheck('cursor-loupe-no-settings', async (page) => {
 });
 
 cursorCheck('cursor-safelight', async (page) => {
-  await open(page, '/gallery/monochrome/');
+  await open(page, '/gallery/monochrome-photography/');
   await wake(page);
   const frame = page.locator('[data-frame]').first();
   await frame.hover();
