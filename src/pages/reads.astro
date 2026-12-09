@@ -24,6 +24,16 @@ const pageUrl = new URL(
     Astro.site || "https://rishikc.com",
 ).toString();
 
+// `info` reads "Author", or "Author, the work it comes from". The author becomes a Person; the rest stays as the citation text.
+function quoteSource(info?: string): Record<string, unknown> {
+    if (!info) return {};
+    const [name, ...rest] = info.split(",").map((part) => part.trim());
+    return {
+        author: { "@type": "Person", name },
+        ...(rest.length ? { citation: rest.join(", ") } : {}),
+    };
+}
+
 const pageSchemaEntities = [
     buildWebPageEntity({
         type: "CollectionPage",
@@ -39,7 +49,7 @@ const pageSchemaEntities = [
                 item: {
                     "@type": "Quotation",
                     text: quote.quote,
-                    author: quote.info ? quote.info.split(",")[0] : undefined,
+                    ...quoteSource(quote.info),
                 },
             })),
         },
