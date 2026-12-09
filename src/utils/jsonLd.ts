@@ -311,6 +311,7 @@ export function buildBreadcrumbList(
     search: "Search",
     privacy: "Privacy",
     series: "Series",
+    patterns: "Patterns",
   };
   // Path segments with no page of their own. A crumb for one would link to a 404.
   const segmentsWithoutPage = new Set(["stories"]);

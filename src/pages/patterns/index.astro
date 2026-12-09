@@ -1,4 +1,5 @@
 ---
+import { getCollection } from "astro:content";
 import Catalogue from "../../components/patterns/catalogue.astro";
 import BaseLayout from "../../layouts/base_layout.astro";
 import { AUTHOR_NAME, buildWebPageEntity } from "../../utils/jsonLd";
@@ -11,12 +12,24 @@ const page_info = {
 };
 
 const pageUrl = new URL(Astro.url.pathname, Astro.site || "https://rishikc.com").toString();
+// Every pattern, newest first, so numberOfItems and the list agree.
+const patterns = (await getCollection("patterns")).sort((a, b) => b.data.date.valueOf() - a.data.date.valueOf());
 const pageSchemaEntities = [
     buildWebPageEntity({
         type: "CollectionPage",
         url: pageUrl,
         name: `Patterns by ${AUTHOR_NAME}`,
         description: page_info.description,
+        mainEntity: {
+            "@type": "ItemList",
+            numberOfItems: patterns.length,
+            itemListElement: patterns.map((pattern, index) => ({
+                "@type": "ListItem",
+                position: index + 1,
+                url: new URL(pattern.data.path, Astro.site || "https://rishikc.com").toString(),
+                name: pattern.data.title,
+            })),
+        },
     }),
 ];
 ---

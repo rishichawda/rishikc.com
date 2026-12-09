@@ -8,7 +8,8 @@ import Breadcrumbs from "../../components/common/breadcrumbs.astro";
 import TableOfContents from "../../components/article/table_of_contents.astro";
 import { fillTemplate } from "../../utils/cardText.ts";
 import { hasContents } from "../../utils/patternContents.ts";
-import { authorRef, buildWebPageEntity } from "../../utils/jsonLd";
+import { authorRef, buildWebPageEntity, websiteRef } from "../../utils/jsonLd";
+import { CONTENT_LICENSE, LOCALE } from "../../utils/topics";
 import { patternCardImage } from "../../utils/cards";
 import "remark-notes-plugin/styles.css";
 
@@ -32,21 +33,38 @@ const modified = pattern.data.dateModified ?? pattern.data.date;
 const day = (date: Date) => date.toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric", timeZone: "UTC" });
 
 const pageUrl = new URL(pattern.data.path, Astro.site || "https://rishikc.com").toString();
+const share = patternCardImage(pattern.id, `${pattern.data.title}. ${pattern.data.description}`);
+const patternEntity: Record<string, unknown> = {
+    "@type": "Article",
+    "@id": `${pageUrl}#pattern`,
+    url: pageUrl,
+    headline: pattern.data.title,
+    description: pattern.data.description,
+    image: new URL(share.src, Astro.site || "https://rishikc.com").toString(),
+    datePublished: pattern.data.date.toISOString(),
+    dateModified: modified.toISOString(),
+    author: authorRef,
+    publisher: authorRef,
+    copyrightHolder: authorRef,
+    license: CONTENT_LICENSE.url,
+    copyrightYear: pattern.data.date.getUTCFullYear(),
+    isAccessibleForFree: true,
+    inLanguage: LOCALE,
+    isPartOf: websiteRef,
+    mainEntityOfPage: { "@id": pageUrl },
+    keywords: pattern.data.tags ?? [pattern.data.title],
+    ...(remarkPluginFrontmatter.wordCount ? { wordCount: remarkPluginFrontmatter.wordCount } : {}),
+    ...(readingMinutes ? { timeRequired: `PT${readingMinutes}M` } : {}),
+};
 const pageSchemaEntities = [
     buildWebPageEntity({
         url: pageUrl,
         name: pattern.data.title,
         description: pattern.data.description,
         dateModified: modified.toISOString(),
-        mainEntity: {
-            "@type": "Article",
-            headline: pattern.data.title,
-            description: pattern.data.description,
-            datePublished: pattern.data.date.toISOString(),
-            dateModified: modified.toISOString(),
-            author: authorRef,
-        },
+        mainEntity: { "@id": `${pageUrl}#pattern` },
     }),
+    patternEntity,
 ];
 ---
 
@@ -55,7 +73,7 @@ const pageSchemaEntities = [
         title: pattern.data.title,
         description: pattern.data.description,
         keywords: (pattern.data.tags ?? [pattern.data.title]).join(", "),
-        image: patternCardImage(pattern.id, `${pattern.data.title}. ${pattern.data.description}`),
+        image: share,
         type: "article",
         datePublished: pattern.data.date.toISOString(),
         dateModified: modified.toISOString(),
