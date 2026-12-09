@@ -18,7 +18,7 @@ const PAGES = [
   { title: 'About', path: '/about/' },
   { title: 'Essays', path: '/articles/' },
   { title: 'Career', path: '/career/' },
-  { title: 'Projects', path: '/projects/' },
+  { title: 'Bench', path: '/projects/' },
   { title: 'Gallery', path: '/gallery/' },
   { title: 'Reads', path: '/reads/' },
   { title: 'Contact', path: '/contact/' },
