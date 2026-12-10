@@ -22,6 +22,7 @@ import partytown from '@astrojs/partytown';
 
 import playformCompress from '@playform/compress';
 import photoRights from './src/integrations/photo-rights.ts';
+import pageDates from './src/integrations/page-dates.ts';
 import tailwindcss from '@tailwindcss/vite';
 
 const AnchorLinkIcon = h(
@@ -205,6 +206,8 @@ export default defineConfig({
     }),
     // Runs after compress, which drops embedded metadata.
     photoRights(),
+    // Runs last: dates every sitemap URL from what the shipped page shows (only when PAGE_DATES_BASELINE is set).
+    pageDates(),
   ],
   site: siteMetadata.siteUrl,
   trailingSlash: 'always',

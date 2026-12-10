@@ -20,6 +20,7 @@
     "test:stories": "node --test .github/scripts/story-map.test.mjs",
     "test:facts": "node --test .github/scripts/photo-facts.test.mjs",
     "test:projects": "node --test .github/scripts/project-bench.test.mjs .github/scripts/project-ld.test.mjs",
+    "test:dates": "node --test .github/scripts/page-dates.test.mjs",
     "test:ranking": "node --test .github/scripts/plain-text.test.mjs .github/scripts/related.test.mjs .github/scripts/search-engine.test.mjs"
   },
   "dependencies": {
