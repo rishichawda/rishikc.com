@@ -199,13 +199,13 @@ if (post.data.faq && post.data.faq.length > 0) {
 		<!-- Prev / Next Navigation -->
 		<nav class="article-nav" aria-label="Article navigation">
 			{prevPost ? (
-				<a href={prevPost.data.path} class="nav-card prev">
+				<a href={prevPost.data.path} class="nav-card prev" data-article-prev>
 					<span class="nav-label">&larr; Previous</span>
 					<span class="nav-title">{prevPost.data.title}</span>
 				</a>
 			) : <div />}
 			{nextPost ? (
-				<a href={nextPost.data.path} class="nav-card next">
+				<a href={nextPost.data.path} class="nav-card next" data-article-next>
 					<span class="nav-label">Next &rarr;</span>
 					<span class="nav-title">{nextPost.data.title}</span>
 				</a>
