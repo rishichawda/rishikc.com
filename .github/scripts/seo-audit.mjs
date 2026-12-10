@@ -497,6 +497,15 @@ for (const credential of [aboutPerson?.hasCredential ?? []].flat()) {
   if (!credential.recognizedBy?.url) fail('/about/', `credential "${credential.name}" has no recognizedBy url`);
 }
 for (const path of ['/articles/', '/bits/']) if (!sitemapEntries.get(path)) fail(path, 'sitemap URL has no lastmod');
+// A deploy build (PAGE_DATES_BASELINE set) dates every URL from the page fingerprints; check what it wrote.
+if (await exists(join(dist, 'page-dates.json'))) {
+  const manifest = JSON.parse(await readFile(join(dist, 'page-dates.json'), 'utf8')).pages;
+  for (const [path, lastmod] of sitemapEntries) {
+    if (!lastmod) fail(path, 'sitemap URL has no lastmod in a build with page dates');
+    else if (new Date(lastmod).getTime() > Date.now() + 60_000) fail(path, `sitemap lastmod is in the future: ${lastmod}`);
+    else if (manifest[path]?.lastmod !== lastmod) fail(path, 'sitemap lastmod differs from page-dates.json');
+  }
+}
 if (sitemapXml.match(/<(changefreq|priority)>/)) fail('sitemap', 'has changefreq or priority');
 const rssXml = (await exists(join(dist, 'rss.xml'))) ? await readFile(join(dist, 'rss.xml'), 'utf8') : '';
 for (const needle of ['<dc:creator>', '<category>', '<language>']) if (!rssXml.includes(needle)) fail('/rss.xml', `lacks ${needle}`);
