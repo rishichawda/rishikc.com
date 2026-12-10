@@ -28,21 +28,28 @@ const twoKeyShortcuts: Record<string, Record<string, () => void>> = {
   },
 };
 
+const LANDING_OFFSET = 100;
+
 /** Scroll to the next or previous heading section on the page */
 function scrollToAdjacentSection(direction: 'next' | 'prev') {
-  const headings = Array.from(document.querySelectorAll<HTMLElement>('h2[id], h3[id]'));
+  // On an article only the essay's own headings count, not the FAQ, related list or footer below it.
+  // Hidden headings (the closed contents sheet) and the footnote list's heading are not stops.
+  const root = document.getElementById('article-body') ?? document;
+  const headings = Array.from(root.querySelectorAll<HTMLElement>('h2[id], h3[id]'))
+    .filter(h => h.offsetParent !== null && h.id !== 'footnote-label');
   if (!headings.length) return;
 
-  const scrollY = window.scrollY;
-  const offset = 100; // account for sticky header
+  // A heading lands LANDING_OFFSET below the viewport top: the same spot the contents rail counts a
+  // section from (table_of_contents.astro), so the rail marks the heading j landed on, not the one before.
+  // Compare against that exact spot, so the heading just landed on is never "next" again.
+  const tolerance = 10;
+  const top = (h: HTMLElement) => Math.round(h.getBoundingClientRect().top + window.scrollY);
+  const here = window.scrollY + LANDING_OFFSET;
 
-  if (direction === 'next') {
-    const next = headings.find(h => h.getBoundingClientRect().top > offset + 10);
-    if (next) next.scrollIntoView({ behavior: 'smooth', block: 'start' });
-  } else {
-    const prev = [...headings].reverse().find(h => h.getBoundingClientRect().top < offset - 10);
-    if (prev) prev.scrollIntoView({ behavior: 'smooth', block: 'start' });
-  }
+  const target = direction === 'next'
+    ? headings.find(h => top(h) > here + tolerance)
+    : [...headings].reverse().find(h => top(h) < here - tolerance);
+  if (target) window.scrollTo({ top: top(target) - LANDING_OFFSET, behavior: 'smooth' });
 }
 
 /** Navigate to prev/next article using rel links or data attributes */
