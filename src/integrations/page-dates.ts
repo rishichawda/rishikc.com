@@ -3,7 +3,9 @@
  * every sitemap URL a `lastmod` from the page's fingerprint and writes `page-dates.json`. The deploy
  * reads the previous deploy's `page-dates.json` from the live site (PAGE_DATES_BASELINE) to tell which
  * pages changed. With no PAGE_DATES_BASELINE (local and CI builds) the sitemap keeps the dates the
- * sitemap integration gave it from the content files.
+ * sitemap integration gave it from the content files. The first deploy has no manifest on the live
+ * site yet; it starts from .github/page-dates-seed.json, dates worked out from earlier deploys. Delete
+ * that file once a deploy has published page-dates.json.
  */
 import { readFile, readdir, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
@@ -37,6 +39,18 @@ export async function loadBaseline(source: string, { attempts = 3, delayMs = 200
   throw new Error(`page dates: could not read ${source} (${failure}). Failing the build rather than resetting every lastmod.`);
 }
 
+const SEED = fileURLToPath(new URL('../../.github/page-dates-seed.json', import.meta.url));
+
+/** Dates worked out from earlier deploys, for the one deploy that has no live manifest to compare with. No file means no seed. */
+export async function loadSeed(file = SEED): Promise<PageDates | null> {
+  try {
+    return parseManifest(JSON.parse(await readFile(file, 'utf8')));
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code === 'ENOENT') return null;
+    throw error;
+  }
+}
+
 export default function pageDates(): AstroIntegration {
   return {
     name: 'page-dates',
@@ -53,13 +67,14 @@ export default function pageDates(): AstroIntegration {
             hashes.set(path, fingerprint(await readFile(join(out, path, 'index.html'), 'utf8')));
           }
         }
-        const baseline = await loadBaseline(source);
+        const live = await loadBaseline(source);
+        const baseline = live ?? (await loadSeed());
         const dates = resolvePageDates({ hashes, sourceDates: lastModified(), baseline, now: new Date().toISOString() });
         for (const [name, xml] of sitemaps) await writeFile(join(out, name), applyLastmod(xml, dates));
         await writeFile(join(out, 'page-dates.json'), `${JSON.stringify({ version: 1, pages: dates }, null, 2)}\n`);
         const changed = baseline ? Object.keys(dates).filter((path) => baseline[path] && baseline[path].hash !== dates[path].hash).length : 0;
         const added = baseline ? Object.keys(dates).filter((path) => !baseline[path]).length : Object.keys(dates).length;
-        logger.info(`${Object.keys(dates).length} pages dated: ${changed} changed, ${added} new${baseline ? '' : ' (no baseline, first deploy)'}`);
+        logger.info(`${Object.keys(dates).length} pages dated: ${changed} changed, ${added} new${live ? '' : baseline ? ' (no manifest on the live site: started from the seed file)' : ' (no manifest and no seed: first deploy)'}`);
       },
     },
   };

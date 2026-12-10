@@ -4,7 +4,7 @@ import { createServer } from 'node:http';
 import { mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { loadBaseline } from '../../src/integrations/page-dates.ts';
+import { loadBaseline, loadSeed } from '../../src/integrations/page-dates.ts';
 import { applyLastmod, fingerprint, isAuthorDated, parseManifest, resolvePageDates, sitemapPaths } from '../../src/utils/pageDates.ts';
 
 const page = ({ body = '<h1>Title</h1><p>Some words.</p>', link = '/a/', ld = '{"@type":"WebPage","name":"Name","dateModified":"2026-01-01T00:00:00.000Z"}', nav = '<a href="/nav/">Nav</a>', asset = 'logo.AbCd1234.webp' } = {}) =>
@@ -132,4 +132,24 @@ test('a baseline file that does not exist is the first deploy; a broken one stop
   const file = join(mkdtempSync(join(tmpdir(), 'page-dates-')), 'page-dates.json');
   writeFileSync(file, '{ not json');
   await assert.rejects(loadBaseline(file));
+});
+
+test('the seed file: read when it exists, none when it does not, an error when it is broken', async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'page-dates-seed-'));
+  assert.equal(await loadSeed(join(dir, 'missing.json')), null);
+  const good = join(dir, 'seed.json');
+  writeFileSync(good, JSON.stringify({ version: 1, pages: { '/a/': { hash: 'h', lastmod: NOW } } }));
+  assert.deepEqual(await loadSeed(good), { '/a/': { hash: 'h', lastmod: NOW } });
+  const bad = join(dir, 'bad.json');
+  writeFileSync(bad, '{"version":2}');
+  await assert.rejects(loadSeed(bad), /expected/);
+});
+
+test('a seeded first deploy: unchanged pages keep their seed date, changed pages and new pages get now', () => {
+  const seed = { '/about/': { hash: 'same', lastmod: '2026-11-29T00:00:00.000Z' }, '/privacy/': { hash: 'old', lastmod: '2026-12-02T00:00:00.000Z' } };
+  const dates = resolve({ '/about/': 'same', '/privacy/': 'new', '/projects/x/': 'h', '/articles/e/': 'h' }, seed, { '/articles/e/': '2026-04-09T00:00:00.000Z' });
+  assert.equal(dates['/about/'].lastmod, '2026-11-29T00:00:00.000Z');
+  assert.equal(dates['/privacy/'].lastmod, NOW);
+  assert.equal(dates['/projects/x/'].lastmod, NOW);
+  assert.equal(dates['/articles/e/'].lastmod, '2026-04-09T00:00:00.000Z');
 });

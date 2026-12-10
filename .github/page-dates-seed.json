@@ -1,0 +1,405 @@
+{
+  "version": 1,
+  "pages": {
+    "/": {
+      "hash": "47a2ea217ca88457",
+      "lastmod": "2026-12-08T00:00:00.000Z"
+    },
+    "/about/": {
+      "hash": "4e41f29461d0f096",
+      "lastmod": "2026-11-29T00:00:00.000Z"
+    },
+    "/articles/": {
+      "hash": "b535e732214d3849",
+      "lastmod": "2026-12-05T00:00:00.000Z"
+    },
+    "/articles/accessibility-testing-ci-integration/": {
+      "hash": "54308128f6433eb1",
+      "lastmod": "2026-12-05T00:00:00.000Z"
+    },
+    "/articles/accessible-web-forms/": {
+      "hash": "d1b2836ca2c9103c",
+      "lastmod": "2026-12-01T00:00:00.000Z"
+    },
+    "/articles/advanced-core-web-vitals-optimization/": {
+      "hash": "3b0e0f773c4d3c20",
+      "lastmod": "2026-12-01T00:00:00.000Z"
+    },
+    "/articles/advanced-pwa-features-offline-push-background-sync/": {
+      "hash": "b7b6109772752ee1",
+      "lastmod": "2026-12-01T00:00:00.000Z"
+    },
+    "/articles/architecting-react-applications-redux-store-services-and-sagas/": {
+      "hash": "6d3a363905756e31",
+      "lastmod": "2026-12-02T00:00:00.000Z"
+    },
+    "/articles/architecting-react-applications/": {
+      "hash": "30841032a67f59d3",
+      "lastmod": "2026-12-01T00:00:00.000Z"
+    },
+    "/articles/automate-lighthouse-audits-progressive-web-app/": {
+      "hash": "e5aedd58f2e83353",
+      "lastmod": "2026-12-05T00:00:00.000Z"
+    },
+    "/articles/automated-performance-testing-lighthouse-ci-github-actions-rum/": {
+      "hash": "d2897159ef2bb4d4",
+      "lastmod": "2026-12-01T00:00:00.000Z"
+    },
+    "/articles/core-web-vitals-2026-optimization-quick-wins/": {
+      "hash": "e0f91326265150db",
+      "lastmod": "2026-12-01T00:00:00.000Z"
+    },
+    "/articles/core-web-vitals-guide-2026-lcp-inp-cls/": {
+      "hash": "a23c6f1f4a1cf202",
+      "lastmod": "2026-12-01T00:00:00.000Z"
+    },
+    "/articles/core-web-vitals-optimization-strategies/": {
+      "hash": "c1fdd81724427c1c",
+      "lastmod": "2026-12-01T00:00:00.000Z"
+    },
+    "/articles/core-web-vitals-seo-impact-ranking-factors/": {
+      "hash": "47ae2c8ed63fe67c",
+      "lastmod": "2026-12-01T00:00:00.000Z"
+    },
+    "/articles/encrypt-persisted-data-react-native-mobile-application/": {
+      "hash": "649669ae068f74cf",
+      "lastmod": "2026-12-01T00:00:00.000Z"
+    },
+    "/articles/github-actions-frontend-automation-webhooks/": {
+      "hash": "05f06d144d58d61c",
+      "lastmod": "2026-12-01T00:00:00.000Z"
+    },
+    "/articles/grays-and-whites/": {
+      "hash": "2843ee98aaf95981",
+      "lastmod": "2026-12-01T00:00:00.000Z"
+    },
+    "/articles/image-optimization-responsive-nextgen-webp-avif-automation/": {
+      "hash": "5f7dd2e98325289d",
+      "lastmod": "2026-12-01T00:00:00.000Z"
+    },
+    "/articles/json-ld-structured-data-web-development/": {
+      "hash": "7000e9fde06474a4",
+      "lastmod": "2026-12-05T00:00:00.000Z"
+    },
+    "/articles/lessons-from-photography-composition-light-creativity-tech/": {
+      "hash": "357108ec2882b89a",
+      "lastmod": "2026-12-01T00:00:00.000Z"
+    },
+    "/articles/link-juice-nofollow-noreferrer-link-balancing/": {
+      "hash": "1d64dcfd13ba4bc1",
+      "lastmod": "2026-12-01T00:00:00.000Z"
+    },
+    "/articles/managing-react-application-state-without-redux/": {
+      "hash": "56ce6ebb476bd892",
+      "lastmod": "2026-12-05T00:00:00.000Z"
+    },
+    "/articles/microformats-microdata-structured-data-web-development/": {
+      "hash": "a2eebbfabcf8a57f",
+      "lastmod": "2026-12-01T00:00:00.000Z"
+    },
+    "/articles/modern-redux-toolkit-rtk-query-2025/": {
+      "hash": "7ca5e782203163d0",
+      "lastmod": "2026-12-01T00:00:00.000Z"
+    },
+    "/articles/native-app-emulator-android-mac-linux-ios-install-command-line/": {
+      "hash": "a9d59bb9f8a995c3",
+      "lastmod": "2026-12-01T00:00:00.000Z"
+    },
+    "/articles/nobody-trained-me-manage-five-ai-agents/": {
+      "hash": "91164cd8bae09d34",
+      "lastmod": "2026-10-02T00:00:00.000Z"
+    },
+    "/articles/rebuilding-my-site-with-astro/": {
+      "hash": "7af1a32567654fc0",
+      "lastmod": "2026-12-05T00:00:00.000Z"
+    },
+    "/articles/series/": {
+      "hash": "ef3125f766270cc5",
+      "lastmod": "2026-12-05T00:00:00.000Z"
+    },
+    "/articles/series/core-web-vitals-in-2026/": {
+      "hash": "3f17c04d9058269c",
+      "lastmod": "2026-11-29T00:00:00.000Z"
+    },
+    "/articles/series/developing-scalable-react-applications/": {
+      "hash": "0029a40406a2c747",
+      "lastmod": "2026-11-29T00:00:00.000Z"
+    },
+    "/articles/series/guide-to-improving-page-performance-in-2026/": {
+      "hash": "4b39b9f76c6c77ef",
+      "lastmod": "2026-11-29T00:00:00.000Z"
+    },
+    "/articles/series/practical-progressive-web-apps/": {
+      "hash": "beff3d08dc8e6b90",
+      "lastmod": "2026-11-29T00:00:00.000Z"
+    },
+    "/articles/series/production-ready-typescript-a-complete-guide/": {
+      "hash": "4e89a0861f467627",
+      "lastmod": "2026-12-05T00:00:00.000Z"
+    },
+    "/articles/series/structured-data-for-developers-a-complete-guide/": {
+      "hash": "e22b5ac7d67679db",
+      "lastmod": "2026-12-05T00:00:00.000Z"
+    },
+    "/articles/series/the-ultimate-seo-guide-for-developers-designers-and-everyone-else/": {
+      "hash": "f742f9227644f3a6",
+      "lastmod": "2026-11-29T00:00:00.000Z"
+    },
+    "/articles/series/web-accessibility-a-developer-s-guide/": {
+      "hash": "f9c75a63b69fbebc",
+      "lastmod": "2026-12-05T00:00:00.000Z"
+    },
+    "/articles/service-worker-caching-strategies-offline-patterns/": {
+      "hash": "1e1e5f6a8ff7626d",
+      "lastmod": "2026-12-01T00:00:00.000Z"
+    },
+    "/articles/shrink-react-native-application-build-size-android/": {
+      "hash": "8d88a432f3da64d0",
+      "lastmod": "2026-12-01T00:00:00.000Z"
+    },
+    "/articles/stopped-bot-emails-with-a-multi-step-contact-form/": {
+      "hash": "877bc043c90f568b",
+      "lastmod": "2026-12-01T00:00:00.000Z"
+    },
+    "/articles/structured-data-formats-compared-microdata-jsonld-rdfa-2026/": {
+      "hash": "413b9e4108d6d936",
+      "lastmod": "2026-12-01T00:00:00.000Z"
+    },
+    "/articles/testing-confidence-allocation-problem/": {
+      "hash": "7c41ec9306b12448",
+      "lastmod": "2026-12-01T00:00:00.000Z"
+    },
+    "/articles/threejs-offscreencanvas-web-worker-pagespeed/": {
+      "hash": "371ad905831fd144",
+      "lastmod": "2026-12-01T00:00:00.000Z"
+    },
+    "/articles/trains-and-buddhist-principle-of-impermanence/": {
+      "hash": "30e9adc3eaf6f6e7",
+      "lastmod": "2026-12-01T00:00:00.000Z"
+    },
+    "/articles/typescript-declaration-merging-module-augmentation/": {
+      "hash": "cf0d2ac83135f12f",
+      "lastmod": "2026-12-05T00:00:00.000Z"
+    },
+    "/articles/typescript-strict-mode-best-practices/": {
+      "hash": "819432a655def700",
+      "lastmod": "2026-12-01T00:00:00.000Z"
+    },
+    "/articles/typescript-type-guards-narrowing/": {
+      "hash": "80158c78d29d4410",
+      "lastmod": "2026-12-01T00:00:00.000Z"
+    },
+    "/articles/typescript-utility-types-advanced-patterns/": {
+      "hash": "28f7b7bc8bc6bbb2",
+      "lastmod": "2026-12-01T00:00:00.000Z"
+    },
+    "/articles/ultimate-web-developer-seo-check-list/": {
+      "hash": "c941de9768a4b4a0",
+      "lastmod": "2026-12-01T00:00:00.000Z"
+    },
+    "/articles/web-accessibility-developer-guide/": {
+      "hash": "71aef3259df79496",
+      "lastmod": "2026-04-09T00:00:00.000Z"
+    },
+    "/articles/will-artificial-intelligence-replace-web-developers/": {
+      "hash": "29760f91a7fb3f29",
+      "lastmod": "2026-12-01T00:00:00.000Z"
+    },
+    "/bits/": {
+      "hash": "d5c76d6ef141d87d",
+      "lastmod": "2026-12-05T00:00:00.000Z"
+    },
+    "/bits/code-for-humans/": {
+      "hash": "384301b8eb7d8252",
+      "lastmod": "2025-10-05T00:00:00.000Z"
+    },
+    "/bits/complexity-and-saying-no/": {
+      "hash": "36affc9afd78a52c",
+      "lastmod": "2025-11-05T00:00:00.000Z"
+    },
+    "/bits/composition-in-code-and-photography/": {
+      "hash": "ff1930343e32c036",
+      "lastmod": "2025-09-28T00:00:00.000Z"
+    },
+    "/bits/devsecops-delivery-discipline-not-tool-stack/": {
+      "hash": "552f5532c63a5474",
+      "lastmod": "2025-12-09T00:00:00.000Z"
+    },
+    "/bits/evaluation-beats-prompt-cleverness/": {
+      "hash": "e7a2fcdeec17b0f1",
+      "lastmod": "2026-03-11T00:00:00.000Z"
+    },
+    "/bits/excellence-is-a-habit/": {
+      "hash": "a4f091425fd77c44",
+      "lastmod": "2025-11-21T00:00:00.000Z"
+    },
+    "/bits/experience-equals-mistakes/": {
+      "hash": "8e0bda750e17b79a",
+      "lastmod": "2025-10-26T00:00:00.000Z"
+    },
+    "/bits/high-leverage-tests/": {
+      "hash": "68397bad662bbe1d",
+      "lastmod": "2025-11-23T00:00:00.000Z"
+    },
+    "/bits/how-to-read-unfamiliar-code/": {
+      "hash": "c367f95f88dedb0c",
+      "lastmod": "2025-11-27T00:00:00.000Z"
+    },
+    "/bits/joy-of-discovery/": {
+      "hash": "a3d68ec0c5fe66cf",
+      "lastmod": "2025-10-19T00:00:00.000Z"
+    },
+    "/bits/npm-warn-old-lockfile/": {
+      "hash": "b3a089f4b09760bf",
+      "lastmod": "2026-10-28T00:00:00.000Z"
+    },
+    "/bits/permission-checks-ai-code-lies-best/": {
+      "hash": "85d96df897a53a98",
+      "lastmod": "2026-09-05T00:00:00.000Z"
+    },
+    "/bits/pin-github-actions-to-commit-sha/": {
+      "hash": "efbf5ba67b2a4608",
+      "lastmod": "2025-12-16T00:00:00.000Z"
+    },
+    "/bits/progress-isnt-lines-of-code/": {
+      "hash": "6e19085292233f0e",
+      "lastmod": "2025-11-12T00:00:00.000Z"
+    },
+    "/bits/testing-strategy-risk-map-not-checklist/": {
+      "hash": "40f3a09dd9e7bfb7",
+      "lastmod": "2026-10-01T00:00:00.000Z"
+    },
+    "/career/": {
+      "hash": "4d91477cbaecd0a9",
+      "lastmod": "2026-11-29T00:00:00.000Z"
+    },
+    "/colophon/": {
+      "hash": "511549bdd803451b",
+      "lastmod": "2026-12-02T00:00:00.000Z"
+    },
+    "/contact/": {
+      "hash": "2ada8e9e514f537f",
+      "lastmod": "2026-11-29T00:00:00.000Z"
+    },
+    "/gallery/": {
+      "hash": "e3e49a8e3053a732",
+      "lastmod": "2026-12-06T00:00:00.000Z"
+    },
+    "/gallery/animals-photography/": {
+      "hash": "fa5247d1436afde5",
+      "lastmod": "2026-12-06T00:00:00.000Z"
+    },
+    "/gallery/bird-photography/": {
+      "hash": "c6be2ea481d45bc5",
+      "lastmod": "2026-12-06T00:00:00.000Z"
+    },
+    "/gallery/culture-photography/": {
+      "hash": "67c730c94d392e2d",
+      "lastmod": "2026-12-06T00:00:00.000Z"
+    },
+    "/gallery/landscape-photography/": {
+      "hash": "a3ab58a331360cb7",
+      "lastmod": "2026-12-06T00:00:00.000Z"
+    },
+    "/gallery/monochrome-photography/": {
+      "hash": "ad38cb382deb5a11",
+      "lastmod": "2026-12-06T00:00:00.000Z"
+    },
+    "/gallery/nature-photography/": {
+      "hash": "7f5b6505976a7d31",
+      "lastmod": "2026-12-06T00:00:00.000Z"
+    },
+    "/gallery/portraits-photography/": {
+      "hash": "cb89a39aecc4ebeb",
+      "lastmod": "2026-12-06T00:00:00.000Z"
+    },
+    "/gallery/sky-photography/": {
+      "hash": "745466542ada8920",
+      "lastmod": "2026-12-06T00:00:00.000Z"
+    },
+    "/gallery/still-life-photography/": {
+      "hash": "c2d9ec49f596b913",
+      "lastmod": "2026-12-06T00:00:00.000Z"
+    },
+    "/gallery/stories/frequent-visitors-of-my-balcony/": {
+      "hash": "b01a994fe21b0b9d",
+      "lastmod": "2026-12-08T00:00:00.000Z"
+    },
+    "/gallery/stories/kerala-2022/": {
+      "hash": "fb9b5dad7da85521",
+      "lastmod": "2026-12-08T00:00:00.000Z"
+    },
+    "/gallery/stories/kr-market-bengaluru/": {
+      "hash": "a04a6169e7c00d8f",
+      "lastmod": "2026-12-08T00:00:00.000Z"
+    },
+    "/gallery/stories/lapas-himachal-pradesh/": {
+      "hash": "9309ff5e84651c1e",
+      "lastmod": "2026-12-08T00:00:00.000Z"
+    },
+    "/gallery/stories/madiwala-lake-bengaluru/": {
+      "hash": "828c1e10438bc0f4",
+      "lastmod": "2026-12-08T00:00:00.000Z"
+    },
+    "/gallery/stories/menri-monastery/": {
+      "hash": "41299c6e25288a70",
+      "lastmod": "2026-12-08T00:00:00.000Z"
+    },
+    "/gallery/stories/quiet-evening-mountain-cafe/": {
+      "hash": "2c3a03cce21d41c1",
+      "lastmod": "2026-12-08T00:00:00.000Z"
+    },
+    "/gallery/stories/sarakki-lake-bengaluru/": {
+      "hash": "722088b3ba88be32",
+      "lastmod": "2026-12-08T00:00:00.000Z"
+    },
+    "/gallery/stories/shimla-2024/": {
+      "hash": "10b4b9b27254fe5b",
+      "lastmod": "2026-12-08T00:00:00.000Z"
+    },
+    "/gallery/stories/terrace-evenings-2022/": {
+      "hash": "b508c85a78dfed88",
+      "lastmod": "2026-12-08T00:00:00.000Z"
+    },
+    "/gallery/street-photography/": {
+      "hash": "161b3e857faed26e",
+      "lastmod": "2026-12-06T00:00:00.000Z"
+    },
+    "/library/": {
+      "hash": "6c7110878fafed00",
+      "lastmod": "2026-12-09T00:00:00.000Z"
+    },
+    "/license/": {
+      "hash": "68a2e5e2ceecd614",
+      "lastmod": "2026-11-29T00:00:00.000Z"
+    },
+    "/patterns/": {
+      "hash": "487ef665b238561b",
+      "lastmod": "2026-12-09T00:00:00.000Z"
+    },
+    "/patterns/the-default-is-a-decision-someone-else-already-made/": {
+      "hash": "53ae348d00c4b302",
+      "lastmod": "2026-12-09T00:00:00.000Z"
+    },
+    "/privacy/": {
+      "hash": "81ccb750db7a5b5e",
+      "lastmod": "2026-11-29T00:00:00.000Z"
+    },
+    "/projects/": {
+      "hash": "1c31a7844431ea5c",
+      "lastmod": "2026-12-09T00:00:00.000Z"
+    },
+    "/projects/remark-notes-plugin/": {
+      "hash": "f6cfc3083fd74d8f",
+      "lastmod": "2026-12-08T00:00:00.000Z"
+    },
+    "/projects/sensei/": {
+      "hash": "ac08a4876bdaaca5",
+      "lastmod": "2026-12-08T00:00:00.000Z"
+    },
+    "/reads/": {
+      "hash": "f3102dd610dfabf1",
+      "lastmod": "2026-12-09T00:00:00.000Z"
+    }
+  }
+}
