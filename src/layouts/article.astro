@@ -76,6 +76,7 @@ const isoDate = content.date ? new Date(content.date).toISOString() : "";
 
 	<!-- Hero Image -->
 	<div class="hero-image-wrapper">
+		<div class="hero-frame" style={`--hero-ratio: ${content.hero_image.width / content.hero_image.height}`}>
 		<Image
 			class="hero-image"
 			src={content.hero_image}
@@ -94,6 +95,7 @@ const isoDate = content.date ? new Date(content.date).toISOString() : "";
 				) : content.hero_image_credit_text}
 			</span>
 		)}
+		</div>
 	</div>
 
 
@@ -112,26 +114,28 @@ const isoDate = content.date ? new Date(content.date).toISOString() : "";
 		overflow-x: clip;
 	}
 
-	/* Hero Image: a boxed banner in the content column, its credit under it. */
+	/* Hero Image: a banner in the content column, no frame, its credit under it. */
 	.hero-image-wrapper {
 		width: 100%;
 		max-width: var(--max-content);
 		margin: 0 auto var(--space-8);
 		padding: 0 var(--page-gutter);
 	}
+	/* The frame is as wide as the picture: full column width, or less on a short window where the 78vh height cap applies. The credit sits under the picture, not under empty space. */
+	.hero-frame {
+		width: min(100%, calc(78vh * var(--hero-ratio)));
+		margin: 0 auto;
+	}
 	.hero-image {
 		width: 100%;
 		height: auto;
-		max-height: 78vh;
-		object-fit: contain;
-		border: 2px solid var(--color-text);
 		border-radius: 0;
 		display: block;
 		background: var(--color-bg-alt);
 	}
 	.hero-credit {
 		display: block;
-		text-align: left;
+		text-align: right;
 		font-family: var(--font-mono);
 		font-size: 12px;
 		color: var(--color-text-secondary);

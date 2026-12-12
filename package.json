@@ -16,6 +16,7 @@
     "audit:search": "node .github/scripts/search-audit.mjs",
     "test:cards": "TZ=Asia/Kolkata node --test .github/scripts/card-text.test.mjs",
     "test:patterns": "node --test .github/scripts/pattern-contents.test.mjs",
+    "test:demos": "node --test \"content/articles/*/demos/*.test.mjs\" \"content/guides/*/*/demos/*.test.mjs\"",
     "test:cursor": "node --test .github/scripts/cursor-room.test.mjs .github/scripts/cursor-settings.test.mjs",
     "test:stories": "node --test .github/scripts/story-map.test.mjs",
     "test:facts": "node --test .github/scripts/photo-facts.test.mjs",
@@ -31,14 +32,14 @@
     "astro": "^7.4.7",
     "gsap": "^3.15.1",
     "minisearch": "7.2.0",
-    "sharp": "^0.35.4",
+    "sharp": "^0.35.6",
     "stemmer": "2.0.1",
     "three": "^0.187.0"
   },
   "devDependencies": {
     "@astrojs/check": "^0.9.12",
     "@astrojs/markdown-remark": "^7.3.5",
-    "@astrojs/mdx": "^8.1.2",
+    "@astrojs/mdx": "^8.1.6",
     "@astrojs/sitemap": "^3.7.2",
     "@axe-core/playwright": "4.14.1",
     "@expressive-code/plugin-collapsible-sections": "^0.44.3",
@@ -50,7 +51,7 @@
     "@resvg/resvg-js": "2.6.2",
     "@tailwindcss/typography": "^0.5.19",
     "@tailwindcss/vite": "^4.3.5",
-    "astro-expressive-code": "^0.44.3",
+    "astro-expressive-code": "^0.44.4",
     "autoprefixer": "^10.6.2",
     "fontkitten": "^1.0.3",
     "hastscript": "^9.0.3",
@@ -67,13 +68,14 @@
     "remark-smartypants": "^3.0.2",
     "remark-toc": "^9.0.0",
     "satori": "0.63.2",
-    "tailwindcss": "^4.2.2",
+    "tailwindcss": "^4.3.5",
     "typescript": "^6.0.3",
     "vite": "^8.3.5"
   },
   "resolutions": {
     "@tailwindcss/typography/postcss-selector-parser": "^6.1.5",
-    "satori/fflate": "^0.7.5"
+    "satori/fflate": "^0.7.5",
+    "css-what": "^8.1.0"
   },
   "packageManager": "yarn@4.18.1"
 }

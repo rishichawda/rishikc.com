@@ -83,7 +83,7 @@ const filmHoles = Array.from({ length: 18 }, (_, i) => 6 + i * 9.4);
 
 {/* Below 1024px the rail is not shown, so long essays get a button that opens the same list as a sheet from the bottom. The script fills the list from the rail. */}
 {
-    filteredHeadings.length >= 6 && (
+    filteredHeadings.length > 0 && (
         <div class="lg:hidden" data-toc-sheet-root hidden>
             <button type="button" class="toc-fab" data-toc-open aria-haspopup="dialog" aria-expanded="false" aria-controls="toc-sheet">
                 <svg class="toc-fab-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square" aria-hidden="true">
@@ -104,6 +104,13 @@ const filmHoles = Array.from({ length: 18 }, (_, i) => 6 + i * 9.4);
 }
 
 <script>
+    // The contents links cancel the browser's own jump so they can scroll with an offset, and that also skips the address-bar update a plain anchor click makes. Write it here the way the browser would: one history entry, none when the address already names that heading.
+    function recordHash(href: string | null) {
+        if (!href?.startsWith('#')) return;
+        const next = new URL(href, location.href).hash;
+        if (location.hash !== next) history.pushState(null, '', next);
+    }
+
     document.addEventListener('astro:page-load', () => {
         // Initialize Table of Contents functionality
         const tocContainer = document.getElementById('table-of-contents');
@@ -280,6 +287,8 @@ const filmHoles = Array.from({ length: 18 }, (_, i) => 6 + i * 9.4);
                 const targetElement = document.getElementById(targetId) as HTMLElement;
                 
                 if (targetElement) {
+                    recordHash(link.getAttribute('href'));
+
                     // Immediately update active link for better UX
                     updateActiveLink(targetElement);
                     
@@ -426,7 +435,10 @@ const filmHoles = Array.from({ length: 18 }, (_, i) => 6 + i * 9.4);
             const target = document.getElementById(link.dataset.target ?? '');
             setOpen(false, false);
             // Land where the rail lands: 100px above the heading, the offset the active-entry tracking counts from. scrollIntoView adds the page's scroll padding and the heading's scroll margin on top, which stops the page in the previous section.
-            if (target) window.scrollTo({ top: target.offsetTop - 100, behavior: calm.matches ? 'auto' : 'smooth' });
+            if (target) {
+                recordHash(link.getAttribute('href'));
+                window.scrollTo({ top: target.offsetTop - 100, behavior: calm.matches ? 'auto' : 'smooth' });
+            }
         }, { signal });
 
         // Escape closes. Focus that lands outside the sheet while it is open goes back in, so Tab cannot wander into the page behind it.
