@@ -68,7 +68,7 @@
     "remark-smartypants": "^3.0.2",
     "remark-toc": "^9.0.0",
     "satori": "0.63.2",
-    "tailwindcss": "^4.2.2",
+    "tailwindcss": "^4.3.5",
     "typescript": "^6.0.3",
     "vite": "^8.3.5"
   },
