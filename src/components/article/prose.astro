@@ -107,6 +107,20 @@
   .prose-content .img-w-25 img { max-width: 25%; }
   .prose-content .img-w-50 img { max-width: 50%; }
   .prose-content .img-w-75 img { max-width: 75%; }
+  /* Two images side by side: wrap both in <div class="img-pair"> (a <small> caption right after each image works) */
+  .prose-content .img-pair {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: var(--space-3);
+    align-items: start;
+    margin: var(--space-6) 0;
+  }
+  .prose-content .img-pair p { margin: 0; }
+  .prose-content .img-pair img { margin: 0; width: 100%; }
+  .prose-content .img-pair img + small { margin-top: var(--space-2); }
+  @media (max-width: 640px) {
+    .prose-content .img-pair { grid-template-columns: 1fr; }
+  }
   @media (max-width: 640px) {
     .prose-content .img-w-25 img,
     .prose-content .img-w-50 img,
