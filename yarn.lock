@@ -7120,7 +7120,7 @@ __metadata:
     remark-smartypants: "npm:^3.0.2"
     remark-toc: "npm:^9.0.0"
     satori: "npm:0.63.2"
-    sharp: "npm:^0.35.4"
+    sharp: "npm:^0.35.6"
     stemmer: "npm:2.0.1"
     tailwindcss: "npm:^4.3.5"
     three: "npm:^0.187.0"
@@ -7371,7 +7371,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"sharp@npm:0.35.6":
+"sharp@npm:0.35.6, sharp@npm:^0.35.6":
   version: 0.35.6
   resolution: "sharp@npm:0.35.6"
   dependencies:
