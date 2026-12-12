@@ -16,6 +16,7 @@
     "audit:search": "node .github/scripts/search-audit.mjs",
     "test:cards": "TZ=Asia/Kolkata node --test .github/scripts/card-text.test.mjs",
     "test:patterns": "node --test .github/scripts/pattern-contents.test.mjs",
+    "test:demos": "node --test \"content/articles/*/demos/*.test.mjs\" \"content/guides/*/*/demos/*.test.mjs\"",
     "test:cursor": "node --test .github/scripts/cursor-room.test.mjs .github/scripts/cursor-settings.test.mjs",
     "test:stories": "node --test .github/scripts/story-map.test.mjs",
     "test:facts": "node --test .github/scripts/photo-facts.test.mjs",
