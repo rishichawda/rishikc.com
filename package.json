@@ -29,7 +29,7 @@
     "@astrojs/rss": "^4.0.18",
     "@emailjs/browser": "^5.0.3",
     "@playform/compress": "^0.2.6",
-    "astro": "^7.4.7",
+    "astro": "^7.4.14",
     "gsap": "^3.15.1",
     "minisearch": "7.2.0",
     "sharp": "^0.35.6",
