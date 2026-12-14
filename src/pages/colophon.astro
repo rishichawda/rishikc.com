@@ -15,6 +15,12 @@ const facts = (await getCollection("colophonFacts")).map((fact) => fact.data).so
 const changes = (await getCollection("changelog"))
     .map((change) => change.data)
     .sort((a, b) => b.date.getTime() - a.date.getTime());
+// The newest entries stay in view; the rest sit in a native disclosure, so the page needs no script for it.
+const VISIBLE_ENTRIES = 10;
+const recent = changes.slice(0, VISIBLE_ENTRIES);
+const earlier = changes.slice(VISIBLE_ENTRIES);
+const showAllLabel = (copy?.labels?.showAll ?? "Show all {count} entries").replace("{count}", String(changes.length));
+const showFewerLabel = copy?.labels?.showFewer ?? "Show fewer";
 const day = (date: Date) => date.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" });
 
 const pageUrl = new URL(Astro.url.pathname, Astro.site || "https://rishikc.com").toString();
@@ -58,8 +64,9 @@ const pageSchemaEntities = [
         <section class="changes" aria-labelledby="changes-title">
             <div class="section-head"><h2 id="changes-title" class="section-title">Changelog</h2>{copy?.note && <p class="section-note">{copy.note}</p>}</div>
             {changes.length > 0 ? (
+                <>
                 <ul class="log" data-changelog>
-                    {changes.map((change) => (
+                    {recent.map((change) => (
                         <li class="entry">
                             <span class="entry-version">{change.version}</span>
                             <time class="entry-date" datetime={change.date.toISOString().slice(0, 10)}>{day(change.date)}</time>
@@ -67,6 +74,21 @@ const pageSchemaEntities = [
                         </li>
                     ))}
                 </ul>
+                {earlier.length > 0 && (
+                    <details class="more" data-changelog-more>
+                        <summary class="more-toggle"><span class="more-closed">{showAllLabel}</span><span class="more-open">{showFewerLabel}</span></summary>
+                        <ul class="log log-earlier" data-changelog-earlier>
+                            {earlier.map((change) => (
+                                <li class="entry">
+                                    <span class="entry-version">{change.version}</span>
+                                    <time class="entry-date" datetime={change.date.toISOString().slice(0, 10)}>{day(change.date)}</time>
+                                    <p class="entry-summary">{change.summary}</p>
+                                </li>
+                            ))}
+                        </ul>
+                    </details>
+                )}
+                </>
             ) : (
                 <p class="empty" data-changelog-empty>No entries yet. Notable changes to the site will be listed here, newest first.</p>
             )}
@@ -260,6 +282,43 @@ const pageSchemaEntities = [
     .entry-version,
     .entry-date {
         color: var(--color-text-secondary);
+    }
+
+    .more {
+        margin-top: 20px;
+    }
+    .more-toggle {
+        display: inline-flex;
+        align-items: center;
+        min-height: 44px;
+        padding: 0 20px;
+        border: 2px solid var(--color-text);
+        font-family: var(--font-mono);
+        font-size: 14px;
+        letter-spacing: 0.02em;
+        cursor: pointer;
+        list-style: none;
+    }
+    .more-toggle::-webkit-details-marker {
+        display: none;
+    }
+    .more-toggle:hover {
+        background: var(--color-text);
+        color: var(--color-bg);
+    }
+    .more-toggle:focus-visible {
+        outline: 3px solid var(--color-accent);
+        outline-offset: 3px;
+    }
+    .more-open,
+    .more[open] .more-closed {
+        display: none;
+    }
+    .more[open] .more-open {
+        display: inline;
+    }
+    .log-earlier {
+        margin-top: 20px;
     }
 </style>
 

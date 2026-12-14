@@ -1444,6 +1444,38 @@ check('colophon-writeup', async (page) => {
   const copy = (await readContent('content/about/page-copy.json')).find((entry) => entry.id === 'colophon');
   assert(copy.heading && Array.isArray(copy.body) && copy.body.length >= 3, 'page-copy.json has no write-up (heading and at least three paragraphs) for the colophon');
   await open(page, '/colophon/');
+check('colophon-changelog-expander', async (page) => {
+  const entries = await readContent('content/about/changelog.json');
+  const copy = (await readContent('content/about/page-copy.json')).find((entry) => entry.id === 'colophon');
+  assert(copy.labels?.showAll?.includes('{count}') && copy.labels?.showFewer, 'page-copy.json has no showAll (with {count}) and showFewer labels for the colophon');
+  assert(entries.length > 10, `the expander needs more than 10 changelog entries, found ${entries.length}`);
+  await open(page, '/colophon/');
+  const shown = page.locator('[data-changelog] li');
+  assert((await shown.count()) === 10, `expected 10 entries in view, found ${await shown.count()}`);
+  const newest = [...entries].sort((a, b) => Date.parse(b.date) - Date.parse(a.date)).slice(0, 10).map((entry) => entry.version);
+  const seen = (await shown.locator('.entry-version').allTextContents()).map((text) => text.trim());
+  // Entries that share a date may come in either order, so compare the two lists as sets and the dates as a sequence.
+  assert(JSON.stringify([...seen].sort()) === JSON.stringify([...newest].sort()), `the visible entries are not the 10 newest: ${JSON.stringify(seen)}`);
+  const dates = await shown.locator('time').evaluateAll((els) => els.map((el) => el.getAttribute('datetime')));
+  assert(dates.every((date, index) => index === 0 || date <= dates[index - 1]), `the entries are not newest first: ${JSON.stringify(dates)}`);
+  const details = page.locator('details[data-changelog-more]');
+  assert((await details.count()) === 1, 'expected one disclosure for the earlier entries');
+  assert(!(await details.evaluate((el) => el.open)), 'the earlier entries start open');
+  const earlier = page.locator('[data-changelog-earlier] li');
+  assert((await earlier.count()) === entries.length - 10, `expected ${entries.length - 10} earlier entries, found ${await earlier.count()}`);
+  assert(!(await earlier.first().isVisible()), 'an earlier entry shows while the disclosure is closed');
+  const closedLabel = copy.labels.showAll.replace('{count}', String(entries.length));
+  const summary = details.locator('summary');
+  assert((await summary.innerText()).trim() === closedLabel, `the closed label is "${await summary.innerText()}", expected "${closedLabel}"`);
+  await summary.click();
+  assert(await earlier.first().isVisible(), 'the earlier entries do not show after the control is pressed');
+  assert((await summary.innerText()).trim() === copy.labels.showFewer, `the open label is "${await summary.innerText()}", expected "${copy.labels.showFewer}"`);
+  await page.keyboard.press('Enter');
+  assert(!(await details.evaluate((el) => el.open)), 'Enter on the focused control does not close it');
+  const box = await summary.boundingBox();
+  assert(box.height >= 44, `the control is ${box.height}px high, under 44px`);
+});
+
   const heading = await page.locator('main h2', { hasText: copy.heading }).count();
   assert(heading === 1, `expected one "${copy.heading}" heading, found ${heading}`);
   const paragraphs = (await page.locator('[data-colophon-writeup] p').allTextContents()).map((text) => text.trim());
@@ -2298,9 +2330,43 @@ cursorCheck('cursor-inspector', async (page) => {
   await open(page, '/colophon/');
   await wake(page);
   await page.locator(H1).first().hover();
+cursorCheck('cursor-inspector-placement', async (page) => {
+  await open(page, '/colophon/');
+  await wake(page);
+  const geometry = async () =>
+    page.evaluate(() => {
+      const box = document.querySelector('[data-inspected]').getBoundingClientRect();
+      const note = document.querySelector('[data-inspector-readout]').getBoundingClientRect();
+      return { box, note, header: document.querySelector('[data-header]').getBoundingClientRect().bottom };
+    });
+  // Room above: the readout sits over the box, right edges lined up.
+  const fact = page.locator('.colophon dd').first();
+  await fact.scrollIntoViewIfNeeded();
+  await page.mouse.move(0, 0);
+  await fact.hover();
+  await page.waitForSelector('[data-inspector-readout]:not([style*="display: none"])', { state: 'attached' });
+  let { box, note } = await geometry();
+  assert(Math.abs(note.right - box.right) <= 1, `the readout's right edge is ${Math.round(note.right - box.right)}px off the box`);
+  assert(Math.abs(box.top - note.bottom - 8) <= 1, `the readout is ${Math.round(box.top - note.bottom)}px above the box, not 8px`);
+  // No room above: the readout moves inside the box, top right, under the sticky header.
+  const title = page.locator(H1).first();
+  await page.evaluate(() => {
+    const h1 = document.querySelector('.colophon h1');
+    const header = document.querySelector('[data-header]').getBoundingClientRect().bottom;
+    window.scrollBy(0, h1.getBoundingClientRect().top - header - 2);
+  });
+  await page.mouse.move(0, 0);
+  await title.hover();
+  ({ box, note } = await geometry());
+  const { header } = await geometry();
+  assert(note.top >= header, 'the readout sits under the sticky header');
+  assert(note.top >= box.top && note.bottom <= box.bottom, 'the readout left the box when there was no room above it');
+  assert(Math.abs(box.right - note.right - 8) <= 1, `the readout is ${Math.round(box.right - note.right)}px from the box's right edge, not 8px`);
+});
+
   await page.waitForSelector('[data-inspector-readout]', { state: 'attached' });
   const readout = await page.locator('[data-inspector-readout]').textContent();
-  assert(readout.includes('Bricolage Grotesque') && /\d+px/.test(readout), `the readout says "${readout}"`);
+  assert(readout.includes('Bricolage Grotesque ') && /\d+px/.test(readout), `the readout says "${readout}"`);
   assert((await page.locator('[data-inspected]').count()) === 1, 'no element carries the inspected outline');
 });
 
