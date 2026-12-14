@@ -277,22 +277,6 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@astrojs/internal-helpers@npm:0.13.0":
-  version: 0.13.0
-  resolution: "@astrojs/internal-helpers@npm:0.13.0"
-  dependencies:
-    "@types/hast": "npm:^3.0.5"
-    "@types/mdast": "npm:^4.0.4"
-    picomatch: "npm:^4.0.7"
-    retext-smartypants: "npm:^6.2.0"
-    shiki: "npm:^4.5.0"
-    smol-toml: "npm:^1.9.1"
-    unified: "npm:^11.0.5"
-    yaml: "npm:^2.9.1"
-  checksum: 10c0/c0c930ef9b48d8d16da63b83da0e9c3c2b47b5c1821aa8067fde7eba4cfd55423743dbeb3f8455d9e1708389ed85047a01a5de334e6ecc7f75f8382deaddd9c8
-  languageName: node
-  linkType: hard
-
 "@astrojs/internal-helpers@npm:0.13.1":
   version: 0.13.1
   resolution: "@astrojs/internal-helpers@npm:0.13.1"
@@ -306,22 +290,6 @@ __metadata:
     unified: "npm:^11.0.5"
     yaml: "npm:^2.9.1"
   checksum: 10c0/59a277efe0ac7dbcbef457fb40ed891548b1e854fad990f07cc57e5ea4858bde7c343b4b23ac68867f3bd22b10d101971b823dbb653dbb77851d75aa4b4ae94b
-  languageName: node
-  linkType: hard
-
-"@astrojs/internal-helpers@npm:^0.13.2":
-  version: 0.13.3
-  resolution: "@astrojs/internal-helpers@npm:0.13.3"
-  dependencies:
-    "@types/hast": "npm:^3.0.5"
-    "@types/mdast": "npm:^4.0.4"
-    picomatch: "npm:^4.0.7"
-    retext-smartypants: "npm:^6.2.0"
-    shiki: "npm:^4.6.0"
-    smol-toml: "npm:^1.9.1"
-    unified: "npm:^11.0.5"
-    yaml: "npm:^2.9.1"
-  checksum: 10c0/bacd3f74553c654a930dd386b26eddbdfcbb68374582c37d22c2e759bc277e0bbe561d2962f342470a1652d3d35aba74c1a093b5d4000ad9044d09a523d350f2
   languageName: node
   linkType: hard
 
@@ -376,33 +344,33 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@astrojs/markdown-remark@npm:^7.3.5":
-  version: 7.3.5
-  resolution: "@astrojs/markdown-remark@npm:7.3.5"
+"@astrojs/markdown-remark@npm:^7.4.0":
+  version: 7.4.0
+  resolution: "@astrojs/markdown-remark@npm:7.4.0"
   dependencies:
-    "@astrojs/internal-helpers": "npm:0.13.0"
-    "@astrojs/prism": "npm:4.1.2"
+    "@astrojs/internal-helpers": "npm:^0.14.0"
+    "@astrojs/prism": "npm:^4.1.2"
     "@mdx-js/mdx": "npm:^3.1.1"
     acorn: "npm:^8.19.0"
     estree-util-visit: "npm:^2.0.0"
     github-slugger: "npm:^2.0.0"
-    hast-util-from-html: "npm:^2.0.3"
-    hast-util-to-html: "npm:^9.0.5"
-    hast-util-to-text: "npm:^4.0.2"
+    hast-util-from-html: "npm:^2.1.0"
+    hast-util-to-html: "npm:^9.0.7"
+    hast-util-to-text: "npm:^4.0.5"
     mdast-util-definitions: "npm:^6.0.0"
     rehype-raw: "npm:^7.0.0"
     rehype-stringify: "npm:^10.0.1"
     remark-gfm: "npm:^4.0.1"
     remark-parse: "npm:^11.0.0"
     remark-rehype: "npm:^11.1.2"
-    remark-smartypants: "npm:^3.0.3"
+    remark-smartypants: "npm:^3.1.0"
     source-map: "npm:^0.8.0"
     unified: "npm:^11.0.5"
     unist-util-remove-position: "npm:^5.0.0"
-    unist-util-visit: "npm:^5.1.0"
-    unist-util-visit-parents: "npm:^6.0.2"
+    unist-util-visit: "npm:^5.2.0"
+    unist-util-visit-parents: "npm:^6.1.0"
     vfile: "npm:^6.0.3"
-  checksum: 10c0/d85b06a70a90ea9db9680ba7165682abdf995a343bcb0951dafb456c20c41542e154bb0523b3faa30ec4d1bfe57d32d97afa34a23e4dbb25fe177e377987f84c
+  checksum: 10c0/4a728ae771efedfccd1335c7f1fb3f7bc718d59187ccfa8c1969169c98de142da1c8bac6117b6f979a18841c33f53c9bd98c6a6029b1936d8c418293d74fd4e3
   languageName: node
   linkType: hard
 
@@ -418,18 +386,6 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@astrojs/markdown-satteri@npm:^0.4.10":
-  version: 0.4.10
-  resolution: "@astrojs/markdown-satteri@npm:0.4.10"
-  dependencies:
-    "@astrojs/internal-helpers": "npm:^0.13.2"
-    "@astrojs/prism": "npm:^4.1.2"
-    github-slugger: "npm:^2.0.0"
-    satteri: "npm:^0.11.6"
-  checksum: 10c0/0f4ec491d40fde052db1e39e0d77022d981091644e32cbaa5458055edad48810755be902e57ac14a46b445bd4a6f7f980d2ade05e6e917c05b988a290d3ca8fd
-  languageName: node
-  linkType: hard
-
 "@astrojs/markdown-satteri@npm:^0.5.0":
   version: 0.5.0
   resolution: "@astrojs/markdown-satteri@npm:0.5.0"
@@ -442,21 +398,21 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@astrojs/mdx@npm:^8.1.6":
-  version: 8.1.6
-  resolution: "@astrojs/mdx@npm:8.1.6"
+"@astrojs/mdx@npm:^8.2.0":
+  version: 8.2.0
+  resolution: "@astrojs/mdx@npm:8.2.0"
   dependencies:
-    "@astrojs/internal-helpers": "npm:^0.13.2"
-    "@astrojs/markdown-satteri": "npm:^0.4.10"
-    es-module-lexer: "npm:^3.0.4"
+    "@astrojs/internal-helpers": "npm:^0.14.0"
+    "@astrojs/markdown-satteri": "npm:^0.5.0"
+    es-module-lexer: "npm:^3.0.5"
   peerDependencies:
     "@astrojs/markdown-remark": ^7.3.0
-    "@astrojs/markdown-satteri": ^0.4.0
-    astro: ^7.2.10
+    "@astrojs/markdown-satteri": ^0.5.0
+    astro: ^7.5.0
   peerDependenciesMeta:
     "@astrojs/markdown-remark":
       optional: true
-  checksum: 10c0/f1dd503a24f56c637054c78d3e03d55cf851398a3922c21f03d3f40b689ff972fbfdb0187ad7107749aa25a8e6ff2161a16d9b5d933ec2418839511d7731fb4c
+  checksum: 10c0/ac23cfe7d794d59684e2121702d0c49b78fc633e31ee847dd6cc27197f3b9cf9f0cc2b1d63e845d809d629bf6b729015454b9207875480cfe2b513c0d56418a0
   languageName: node
   linkType: hard
 
@@ -4236,6 +4192,13 @@ __metadata:
   languageName: node
   linkType: hard
 
+"entities@npm:^9.0.0":
+  version: 9.0.0
+  resolution: "entities@npm:9.0.0"
+  checksum: 10c0/ef713ce6256d2d878390376f0c42e6ccfeee9032c57c48bd224b9a48f8eb44d4403ad4321d1aeebe973fb08eac8ab324abeebc04a92748c0bac9261968e6d395
+  languageName: node
+  linkType: hard
+
 "env-paths@npm:^2.2.0":
   version: 2.2.1
   resolution: "env-paths@npm:2.2.1"
@@ -4690,17 +4653,17 @@ __metadata:
   languageName: node
   linkType: hard
 
-"hast-util-from-html@npm:^2.0.3":
-  version: 2.0.3
-  resolution: "hast-util-from-html@npm:2.0.3"
+"hast-util-from-html@npm:^2.1.0":
+  version: 2.1.0
+  resolution: "hast-util-from-html@npm:2.1.0"
   dependencies:
     "@types/hast": "npm:^3.0.0"
     devlop: "npm:^1.1.0"
     hast-util-from-parse5: "npm:^8.0.0"
-    parse5: "npm:^7.0.0"
+    parse5: "npm:^8.0.0"
     vfile: "npm:^6.0.0"
     vfile-message: "npm:^4.0.0"
-  checksum: 10c0/993ef707c1a12474c8d4094fc9706a72826c660a7e308ea54c50ad893353d32e139b7cbc67510c2e82feac572b320e3b05aeb13d0f9c6302d61261f337b46764
+  checksum: 10c0/5efceb084b6ef3f07ad51a158825a73deada1522d379fc85f3121e56fe05ca059636242e1e8da7adffbe1a1b6b698503fbcd2749531c31857fe623cd0589c89c
   languageName: node
   linkType: hard
 
@@ -4911,7 +4874,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"hast-util-to-html@npm:^9.0.6":
+"hast-util-to-html@npm:^9.0.6, hast-util-to-html@npm:^9.0.7":
   version: 9.0.7
   resolution: "hast-util-to-html@npm:9.0.7"
   dependencies:
@@ -4977,7 +4940,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"hast-util-to-text@npm:^4.0.0, hast-util-to-text@npm:^4.0.1, hast-util-to-text@npm:^4.0.2":
+"hast-util-to-text@npm:^4.0.0, hast-util-to-text@npm:^4.0.1":
   version: 4.0.2
   resolution: "hast-util-to-text@npm:4.0.2"
   dependencies:
@@ -4986,6 +4949,15 @@ __metadata:
     hast-util-is-element: "npm:^3.0.0"
     unist-util-find-after: "npm:^5.0.0"
   checksum: 10c0/93ecc10e68fe5391c6e634140eb330942e71dea2724c8e0c647c73ed74a8ec930a4b77043b5081284808c96f73f2bee64ee416038ece75a63a467e8d14f09946
+  languageName: node
+  linkType: hard
+
+"hast-util-to-text@npm:^4.0.5":
+  version: 4.0.5
+  resolution: "hast-util-to-text@npm:4.0.5"
+  dependencies:
+    "@types/hast": "npm:^3.0.0"
+  checksum: 10c0/e4563c4a2e47a01b12e369495d17af790519081ddbaacb83082b5a27dfb8ea7cf88e2d7c70945059e22f68c3738e9cc4bbb1e8035352fd53e70e2a6355f52328
   languageName: node
   linkType: hard
 
@@ -6737,6 +6709,15 @@ __metadata:
   languageName: node
   linkType: hard
 
+"parse5@npm:^8.0.0":
+  version: 8.1.1
+  resolution: "parse5@npm:8.1.1"
+  dependencies:
+    entities: "npm:^9.0.0"
+  checksum: 10c0/b0c248e09baf90ad137ccc3542ecb6d942b6b98e38cd693da20b392d6d440ac4475dbf97fa58eecd01bbaadba39b738d88c6dfce5d8ae2681ef561e0481e69a7
+  languageName: node
+  linkType: hard
+
 "pascal-case@npm:^3.1.2":
   version: 3.1.2
   resolution: "pascal-case@npm:3.1.2"
@@ -7502,18 +7483,6 @@ __metadata:
   languageName: node
   linkType: hard
 
-"remark-smartypants@npm:^3.0.3":
-  version: 3.0.3
-  resolution: "remark-smartypants@npm:3.0.3"
-  dependencies:
-    retext: "npm:^9.0.0"
-    retext-smartypants: "npm:^6.0.0"
-    unified: "npm:^11.0.4"
-    unist-util-visit: "npm:^5.0.0"
-  checksum: 10c0/24f210e64d44b13559aa6c7423b29a0a3b7fb1b603c3b997c70ad923e1bf1cebff9f234db801c689c02ff5bebdfd5256481c6690928a2465c09cd54a03076514
-  languageName: node
-  linkType: hard
-
 "remark-smartypants@npm:^3.1.0":
   version: 3.1.0
   resolution: "remark-smartypants@npm:3.1.0"
@@ -7632,8 +7601,8 @@ __metadata:
   resolution: "rishikc.com@workspace:."
   dependencies:
     "@astrojs/check": "npm:^0.9.12"
-    "@astrojs/markdown-remark": "npm:^7.3.5"
-    "@astrojs/mdx": "npm:^8.1.6"
+    "@astrojs/markdown-remark": "npm:^7.4.0"
+    "@astrojs/mdx": "npm:^8.2.0"
     "@astrojs/partytown": "npm:^2.1.9"
     "@astrojs/rss": "npm:^4.0.20"
     "@astrojs/sitemap": "npm:^3.7.8"
@@ -8786,7 +8755,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"unist-util-visit-parents@npm:^6.0.0, unist-util-visit-parents@npm:^6.0.1, unist-util-visit-parents@npm:^6.0.2":
+"unist-util-visit-parents@npm:^6.0.0, unist-util-visit-parents@npm:^6.0.1":
   version: 6.0.2
   resolution: "unist-util-visit-parents@npm:6.0.2"
   dependencies:
@@ -8796,7 +8765,17 @@ __metadata:
   languageName: node
   linkType: hard
 
-"unist-util-visit@npm:^5.0.0, unist-util-visit@npm:^5.1.0":
+"unist-util-visit-parents@npm:^6.1.0":
+  version: 6.1.0
+  resolution: "unist-util-visit-parents@npm:6.1.0"
+  dependencies:
+    "@types/unist": "npm:^3.0.0"
+    unist-util-is: "npm:^6.0.0"
+  checksum: 10c0/276587df818147483253a10f1c90733febe2d2c51d46900435563164cf5a8d113dc408bd932fa9b30cdf81c18db2e12546c6d7be1a24f9aa1dfce9ae282e123c
+  languageName: node
+  linkType: hard
+
+"unist-util-visit@npm:^5.0.0":
   version: 5.1.0
   resolution: "unist-util-visit@npm:5.1.0"
   dependencies:
@@ -8804,6 +8783,17 @@ __metadata:
     unist-util-is: "npm:^6.0.0"
     unist-util-visit-parents: "npm:^6.0.0"
   checksum: 10c0/a56e1bbbf63fcb55abe379e660b9a3367787e8be1e2473bdb7e86cfa6f32b6c1fa0092432d7040b8a30b2fc674bbbe024ffe6d03c3d6bf4839b064f584463a4e
+  languageName: node
+  linkType: hard
+
+"unist-util-visit@npm:^5.2.0":
+  version: 5.2.0
+  resolution: "unist-util-visit@npm:5.2.0"
+  dependencies:
+    "@types/unist": "npm:^3.0.0"
+    unist-util-is: "npm:^6.0.0"
+    unist-util-visit-parents: "npm:^6.1.0"
+  checksum: 10c0/7ec83a1e0e55ecc45acb16f10e2953fdb0fa0b1e78a9c6df1b30b87c3d9169f1f4bc65457f165f782edb1a8b33eb86b843ef128127d535fba6aca3684282bd81
   languageName: node
   linkType: hard
 
