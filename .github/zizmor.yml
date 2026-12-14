@@ -1,0 +1,13 @@
+rules:
+  adhoc-packages:
+    ignore:
+      # Each job installs Corepack from npm at a pinned version, with scripts off, because Node 26 does not bundle it
+      # and Yarn must exist before a lockfile can be read. Corepack then installs the Yarn release that package.json
+      # names, checked against its sha512 hash. A line moves when the workflow above it changes; a moved line shows up
+      # as a new finding to review.
+      - audit-prod.yml:29
+      - ci.yml:76
+      - ci.yml:124
+      - ci.yml:170
+      - ci.yml:229
+      - deploy.yml:39

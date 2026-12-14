@@ -28,7 +28,7 @@ jobs:
         run: |
           npm install --global --ignore-scripts corepack@0.37.0
           corepack enable
-          echo "COREPACK_ENABLE_DOWNLOAD_PROMPT=0" >> "$GITHUB_ENV"
+          printf '%s\n' "COREPACK_ENABLE_DOWNLOAD_PROMPT=0" "COREPACK_ON_UNVERIFIED_DOWNLOAD=strict-error" >> "$GITHUB_ENV"
       # The cache step needs Yarn to be installed, so it runs after Corepack.
       - name: Cache Yarn downloads
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
