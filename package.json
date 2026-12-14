@@ -52,7 +52,7 @@
     "@tailwindcss/typography": "^0.5.19",
     "@tailwindcss/vite": "^4.3.5",
     "astro-expressive-code": "^0.44.4",
-    "autoprefixer": "^10.6.2",
+    "autoprefixer": "^10.7.1",
     "fontkitten": "^1.0.3",
     "hastscript": "^9.0.3",
     "lighthouse": "13.6.0",
