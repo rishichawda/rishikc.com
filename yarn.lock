@@ -3826,13 +3826,6 @@ __metadata:
   languageName: node
   linkType: hard
 
-"css-box-shadow@npm:1.0.0-3":
-  version: 1.0.0-3
-  resolution: "css-box-shadow@npm:1.0.0-3"
-  checksum: 10c0/320e90230d66cad98b4a9858b5704765f7eecfe4e7dc8198903634653384ba182fbe2d2ce689ed574812d4107c9f7f0ec68b3d58074bd9450dc5d5c81105c170
-  languageName: node
-  linkType: hard
-
 "css-color-keywords@npm:^1.0.0":
   version: 1.0.0
   resolution: "css-color-keywords@npm:1.0.0"
@@ -4633,13 +4626,6 @@ __metadata:
     ufo: "npm:^1.6.3"
     uncrypto: "npm:^0.1.3"
   checksum: 10c0/6ccb421b9f92e02e6330c2b6697b18ef18e9550e4a1708f224ca517c40ecd201cd00967d0feb26e718595e86e985edec1755933cf8792d34fb8504f1c7cc261d
-  languageName: node
-  linkType: hard
-
-"harfbuzzjs@npm:0.10.0":
-  version: 0.10.0
-  resolution: "harfbuzzjs@npm:0.10.0"
-  checksum: 10c0/acc0cdcadb76de6ebe127468a30e7b9926edd9582fc1f0e966b0bbf955d9c5bb756de0d801344105da9d78357a86789ea3467d0ae2c37a075aef41c445a847a3
   languageName: node
   linkType: hard
 
@@ -7637,7 +7623,7 @@ __metadata:
     remark-notes-plugin: "npm:^2.0.0"
     remark-smartypants: "npm:^3.1.0"
     remark-toc: "npm:^9.0.0"
-    satori: "npm:0.63.2"
+    satori: "npm:0.65.0"
     sharp: "npm:^0.35.6"
     stemmer: "npm:2.0.1"
     tailwindcss: "npm:^4.3.5"
@@ -7850,23 +7836,21 @@ __metadata:
   languageName: node
   linkType: hard
 
-"satori@npm:0.63.2":
-  version: 0.63.2
-  resolution: "satori@npm:0.63.2"
+"satori@npm:0.65.0":
+  version: 0.65.0
+  resolution: "satori@npm:0.65.0"
   dependencies:
     "@shuding/opentype.js": "npm:1.4.0-beta.0"
     css-background-parser: "npm:^0.1.0"
-    css-box-shadow: "npm:1.0.0-3"
     css-gradient-parser: "npm:^0.0.17"
     css-to-react-native: "npm:^3.0.0"
     emoji-regex-xs: "npm:^2.0.1"
     escape-html: "npm:^1.0.3"
-    fflate: "npm:0.7.3"
-    harfbuzzjs: "npm:0.10.0"
+    fflate: "npm:0.7.5"
     linebreak: "npm:^1.1.0"
     parse-css-color: "npm:^0.2.1"
     postcss-value-parser: "npm:^4.2.0"
-  checksum: 10c0/be39b8c70a341703e4712069606efc6517a772dccf8d6cfd9e770cc9d8b79e1f3546952a811d1bbc6b11bf2869e918ca17a9bb71bc3f488e5be4095de8d965ce
+  checksum: 10c0/6d3d16012907fbd48ef11edf8d06b233102a0eef04736a57e6a6c32270064e248bd253f179b312e388af5bb64013a4a5c485fc16613d27bc0a27b086e9760d1f
   languageName: node
   linkType: hard
 
