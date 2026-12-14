@@ -331,11 +331,19 @@ html {
   height: 100%;
 }
 
-/* No fixed height: the sticky header lives in the body, and a body only as tall as the window lets it scroll away. */
+/* No fixed height: the sticky header lives in the body, and a body only as tall as the window lets it scroll away.
+   A minimum height, with main taking the spare room, keeps the footer at the bottom edge of a page shorter than the window. */
 body {
   margin: 0;
   width: 100%;
   overflow-x: clip;
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+}
+
+main {
+  flex: 1 0 auto;
 }
 
 .remark-note-content {
