@@ -657,23 +657,6 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@expressive-code/core@npm:^0.44.3":
-  version: 0.44.3
-  resolution: "@expressive-code/core@npm:0.44.3"
-  dependencies:
-    "@ctrl/tinycolor": "npm:^4.0.4"
-    hast-util-select: "npm:^6.0.2"
-    hast-util-to-html: "npm:^9.0.1"
-    hast-util-to-text: "npm:^4.0.1"
-    hastscript: "npm:^9.0.0"
-    postcss: "npm:^8.4.38"
-    postcss-nested: "npm:^7.0.2"
-    unist-util-visit: "npm:^5.0.0"
-    unist-util-visit-parents: "npm:^6.0.1"
-  checksum: 10c0/437ebd23ff02e7991d6154595e155be4ab2c014bf114310425cdf149b0be1f5ab2889b6e44a48761961342612734067336425653f518e589369e847cc8ac4d26
-  languageName: node
-  linkType: hard
-
 "@expressive-code/core@npm:^0.44.4":
   version: 0.44.4
   resolution: "@expressive-code/core@npm:0.44.4"
@@ -691,12 +674,12 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@expressive-code/plugin-collapsible-sections@npm:^0.44.3":
-  version: 0.44.3
-  resolution: "@expressive-code/plugin-collapsible-sections@npm:0.44.3"
+"@expressive-code/plugin-collapsible-sections@npm:^0.44.4":
+  version: 0.44.4
+  resolution: "@expressive-code/plugin-collapsible-sections@npm:0.44.4"
   dependencies:
-    "@expressive-code/core": "npm:^0.44.3"
-  checksum: 10c0/98b5eea40a4bacdfc34ff745b9ea1ce4c4a421ed06d4587f9fcefe42c584b36070e5994ea0c12d025f3866bc1f7c313d197a328b1d47ac1235c9949932ea5da3
+    "@expressive-code/core": "npm:^0.44.4"
+  checksum: 10c0/5fdb55bdbc8721b2582752a755b36f4ec4d7ad152e18d15ea9b2d34839e147c2fbd5a7353454c0f77bf58cef91e160e738670f492b901a9c5ffb91acbaa780e0
   languageName: node
   linkType: hard
 
@@ -7094,7 +7077,7 @@ __metadata:
     "@astrojs/sitemap": "npm:^3.7.8"
     "@axe-core/playwright": "npm:4.14.1"
     "@emailjs/browser": "npm:^5.0.3"
-    "@expressive-code/plugin-collapsible-sections": "npm:^0.44.3"
+    "@expressive-code/plugin-collapsible-sections": "npm:^0.44.4"
     "@fontsource/bricolage-grotesque": "npm:^5.3.0"
     "@fontsource/caveat": "npm:^5.3.0"
     "@fontsource/ibm-plex-mono": "npm:^5.3.0"
