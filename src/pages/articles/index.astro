@@ -56,6 +56,7 @@ const pageSchemaEntities = [
                 position: index + 1,
                 item: {
                     "@type": article.data.jsonld_schema || "Article",
+                    name: article.data.title,
                     headline: article.data.title,
                     description: article.data.description,
                     url: new URL(article.data.path, Astro.site || "https://rishikc.com").toString(),

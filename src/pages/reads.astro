@@ -34,6 +34,12 @@ function quoteSource(info?: string): Record<string, unknown> {
     };
 }
 
+// A list entry needs a name. A quotation has none of its own, so it takes its opening words.
+function quoteName(text: string): string {
+    if (text.length <= 80) return text;
+    return `${text.slice(0, text.lastIndexOf(" ", 79))}…`;
+}
+
 const pageSchemaEntities = [
     buildWebPageEntity({
         type: "CollectionPage",
@@ -48,6 +54,7 @@ const pageSchemaEntities = [
                 position: index + 1,
                 item: {
                     "@type": "Quotation",
+                    name: quoteName(quote.quote),
                     text: quote.quote,
                     ...quoteSource(quote.info),
                 },

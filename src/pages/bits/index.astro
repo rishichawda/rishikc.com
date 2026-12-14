@@ -58,6 +58,7 @@ const pageSchemaEntities = [
                 position: index + 1,
                 item: {
                     "@type": "BlogPosting",
+                    name: bit.data.title,
                     headline: bit.data.title,
                     description: bit.data.description,
                     url: new URL(bit.data.path, Astro.site || "https://rishikc.com").toString(),
