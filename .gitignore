@@ -39,11 +39,10 @@ design/
 .claude/skills/
 .claude/agents/
 
-# yarn: track the release and plugins, ignore install state
+# yarn: Corepack installs the release; track patches and plugins, ignore install state
 .yarn/*
 !.yarn/patches
 !.yarn/plugins
-!.yarn/releases
 !.yarn/sdks
 !.yarn/versions
 
