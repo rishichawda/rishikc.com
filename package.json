@@ -55,7 +55,7 @@
     "autoprefixer": "^10.7.1",
     "fontkitten": "^1.0.3",
     "hastscript": "^9.0.3",
-    "lighthouse": "13.6.0",
+    "lighthouse": "13.8.0",
     "mdast-util-to-string": "^4.0.0",
     "playwright-core": "1.66.0",
     "postcss": "^8.5.35",
