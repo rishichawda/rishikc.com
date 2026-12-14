@@ -14,6 +14,7 @@
     "audit:lighthouse": "node .github/scripts/lighthouse-audit.mjs",
     "audit:redesign": "node .github/scripts/redesign-checks.mjs",
     "audit:search": "node .github/scripts/search-audit.mjs",
+    "audit:structured-data": "node .github/scripts/structured-data-audit.mjs",
     "test:cards": "TZ=Asia/Kolkata node --test .github/scripts/card-text.test.mjs",
     "test:patterns": "node --test .github/scripts/pattern-contents.test.mjs",
     "test:demos": "node --test \"content/articles/*/demos/*.test.mjs\" \"content/guides/*/*/demos/*.test.mjs\"",
@@ -37,6 +38,7 @@
     "three": "^0.187.0"
   },
   "devDependencies": {
+    "@adobe/structured-data-validator": "1.7.1",
     "@astrojs/check": "^0.9.12",
     "@astrojs/markdown-remark": "^7.4.0",
     "@astrojs/mdx": "^8.2.0",
@@ -47,6 +49,7 @@
     "@fontsource/caveat": "^5.3.1",
     "@fontsource/ibm-plex-mono": "^5.3.2",
     "@fontsource/ibm-plex-sans": "^5.3.1",
+    "@marbec/web-auto-extractor": "2.2.1",
     "@playwright/test": "1.66.0",
     "@resvg/resvg-js": "2.6.2",
     "@tailwindcss/typography": "^0.5.19",

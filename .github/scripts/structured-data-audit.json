@@ -1,0 +1,19 @@
+{
+  "schemaOrgVersion": "30.1",
+  "vocabularyUrl": "https://schema.org/version/{version}/schemaorg-all-https.jsonld",
+  "maxWarnings": 0,
+  "knownFalsePositives": [
+    {
+      "severity": "WARNING",
+      "message": "Property \"hasOccupation\" for type \"Role\" is not supported by the schema.org specification",
+      "reason": "schema.org's own Role page shows a Person whose hasOccupation is a Role that holds hasOccupation, startDate and endDate. The validator checks each property against the type it sits on and does not follow Role.",
+      "source": "https://schema.org/Role"
+    }
+  ],
+  "ignoredAttributes": [
+    {
+      "attribute": "data-code",
+      "reason": "Expressive Code copy buttons keep the code sample, markup included, in this attribute. The extractor reads itemscope text inside it as live microdata. Browsers and crawlers do not."
+    }
+  ]
+}

@@ -5,6 +5,13 @@ __metadata:
   version: 10
   cacheKey: 10c0
 
+"@adobe/structured-data-validator@npm:1.7.1":
+  version: 1.7.1
+  resolution: "@adobe/structured-data-validator@npm:1.7.1"
+  checksum: 10c0/e9e0952358dcc28ed87afceac8adbba8d1a63374d0a181279bfb4882fa45fd7e622b1b6faeaa200d3c0dff7c2b14a9f76840d1c2a08077e2c0628bf506312a02
+  languageName: node
+  linkType: hard
+
 "@astrojs/astro2tsx@npm:^0.1.2":
   version: 0.1.5
   resolution: "@astrojs/astro2tsx@npm:0.1.5"
@@ -1460,6 +1467,13 @@ __metadata:
     "@jridgewell/resolve-uri": "npm:^3.1.0"
     "@jridgewell/sourcemap-codec": "npm:^1.4.14"
   checksum: 10c0/4b30ec8cd56c5fd9a661f088230af01e0c1a3888d11ffb6b47639700f71225be21d1f7e168048d6d4f9449207b978a235c07c8f15c07705685d16dc06280e9d9
+  languageName: node
+  linkType: hard
+
+"@marbec/web-auto-extractor@npm:2.2.1":
+  version: 2.2.1
+  resolution: "@marbec/web-auto-extractor@npm:2.2.1"
+  checksum: 10c0/3e3ce5207d52b1852a7d2e922c1118fa1abb6505914b34a27f70efb661317316bb80a226dafe0a0478704751a2ff43c4b243360c6e650674a006d40a458530b3
   languageName: node
   linkType: hard
 
@@ -7060,6 +7074,7 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "rishikc.com@workspace:."
   dependencies:
+    "@adobe/structured-data-validator": "npm:1.7.1"
     "@astrojs/check": "npm:^0.9.12"
     "@astrojs/markdown-remark": "npm:^7.4.0"
     "@astrojs/mdx": "npm:^8.2.0"
@@ -7073,6 +7088,7 @@ __metadata:
     "@fontsource/caveat": "npm:^5.3.1"
     "@fontsource/ibm-plex-mono": "npm:^5.3.2"
     "@fontsource/ibm-plex-sans": "npm:^5.3.1"
+    "@marbec/web-auto-extractor": "npm:2.2.1"
     "@playform/compress": "npm:^0.2.6"
     "@playwright/test": "npm:1.66.0"
     "@resvg/resvg-js": "npm:2.6.2"

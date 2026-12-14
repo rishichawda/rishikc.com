@@ -122,6 +122,9 @@ jobs:
         run: node .github/scripts/seo-audit.mjs --offline
       - name: Audit the search index
         run: yarn audit:search
+      # Downloads the pinned schema.org vocabulary (see structured-data-audit.json) on its first run.
+      - name: Audit structured data against schema.org and Google's rules
+        run: yarn audit:structured-data
 
   a11y:
     name: Accessibility (axe)
