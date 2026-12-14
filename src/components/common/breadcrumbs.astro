@@ -15,15 +15,16 @@ const { items } = Astro.props;
   <ol class="breadcrumb-list">
     <li class="breadcrumb-item">
       <a href="/" class="breadcrumb-link">Home</a>
+      <span class="breadcrumb-sep" aria-hidden="true">›</span>
     </li>
     {items.map((item, i) => (
       <li class="breadcrumb-item">
-        <span class="breadcrumb-sep" aria-hidden="true">›</span>
         {item.href && i < items.length - 1 ? (
           <a href={item.href} class="breadcrumb-link">{item.label}</a>
         ) : (
           <span class="breadcrumb-current" aria-current="page">{item.label}</span>
         )}
+        {i < items.length - 1 && <span class="breadcrumb-sep" aria-hidden="true">›</span>}
       </li>
     ))}
   </ol>
@@ -34,7 +35,8 @@ const { items } = Astro.props;
     max-width: var(--max-content);
     width: 100%;
     margin: var(--space-4) auto 0;
-    padding: 0 var(--page-gutter);
+    /* No side padding: the page that holds the breadcrumb sets its own gutter, so the breadcrumb lines up with the page text. A separator trails its item, so a wrapped line starts at the page edge. */
+    padding: 0;
   }
   .breadcrumb-list {
     list-style: none;

@@ -114,6 +114,10 @@ const isoDate = content.date ? new Date(content.date).toISOString() : "";
 		overflow-x: clip;
 	}
 
+	.article-layout :global(.breadcrumbs) {
+		padding: 0 var(--page-gutter);
+	}
+
 	/* Hero Image: a banner in the content column, no frame, its credit under it. */
 	.hero-image-wrapper {
 		width: 100%;

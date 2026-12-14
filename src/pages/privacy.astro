@@ -75,6 +75,13 @@ const pageSchemaEntities = [
         margin: 0 auto;
         padding: var(--space-16) var(--space-6) var(--space-20);
     }
+    /* On a phone the page keeps the same side gutter as the header, so the breadcrumb and title line up with the logo. */
+    @media (max-width: 899px) {
+        .privacy-page {
+            padding-left: var(--page-gutter);
+            padding-right: var(--page-gutter);
+        }
+    }
     .page-title {
         font-family: var(--font-display);
         font-size: var(--text-display);

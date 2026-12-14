@@ -180,6 +180,13 @@ const pageSchemaEntities = [
         margin: 0 auto;
         padding: 0 var(--space-6);
     }
+    /* On a phone the page keeps the same side gutter as the header, so the breadcrumb and title line up with the logo. */
+    @media (max-width: 899px) {
+        .bit-page {
+            padding-left: var(--page-gutter);
+            padding-right: var(--page-gutter);
+        }
+    }
 
     .bit-header {
         padding: var(--space-12) 0 var(--space-8);

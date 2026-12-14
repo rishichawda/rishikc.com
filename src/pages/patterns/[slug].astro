@@ -110,6 +110,13 @@ const pageSchemaEntities = [
         margin: 0 auto;
         padding: 0 var(--space-6) var(--space-16);
     }
+    /* On a phone the page keeps the same side gutter as the header, so the breadcrumb and title line up with the logo. */
+    @media (max-width: 899px) {
+        .pattern-page {
+            padding-left: var(--page-gutter);
+            padding-right: var(--page-gutter);
+        }
+    }
     /* A long, sectioned pattern gets the essay's two columns: the contents rail beside the text. */
     .pattern-page.with-contents {
         max-width: var(--max-content);
