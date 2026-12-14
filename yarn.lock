@@ -328,14 +328,14 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@astrojs/rss@npm:^4.0.18":
-  version: 4.0.19
-  resolution: "@astrojs/rss@npm:4.0.19"
+"@astrojs/rss@npm:^4.0.20":
+  version: 4.0.20
+  resolution: "@astrojs/rss@npm:4.0.20"
   dependencies:
-    fast-xml-parser: "npm:^5.5.7"
+    fast-xml-parser: "npm:^5.12.1"
     piccolore: "npm:^0.1.3"
-    zod: "npm:^4.3.6"
-  checksum: 10c0/22f53d88f48441f6d458124d65b9e15619a6f8058f3bff7b5365f9f26cab4adb6af2684e178c732564753e464434b9615ed66d8f3ba3f9e45a75f58f3a488f78
+    zod: "npm:^4.6.7"
+  checksum: 10c0/110b0f1c57db8acc98cf56711c67989caf687a1f14213f2d512a56438d71db3d2c950bcbe535877a026b0d8081ec319b0ea88a7eb09cf72898cb32c6316b3690
   languageName: node
   linkType: hard
 
@@ -3983,7 +3983,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"fast-xml-parser@npm:^5.5.7":
+"fast-xml-parser@npm:^5.12.1":
   version: 5.12.1
   resolution: "fast-xml-parser@npm:5.12.1"
   dependencies:
@@ -7086,7 +7086,7 @@ __metadata:
     "@astrojs/markdown-remark": "npm:^7.3.5"
     "@astrojs/mdx": "npm:^8.1.6"
     "@astrojs/partytown": "npm:^2.1.9"
-    "@astrojs/rss": "npm:^4.0.18"
+    "@astrojs/rss": "npm:^4.0.20"
     "@astrojs/sitemap": "npm:^3.7.2"
     "@axe-core/playwright": "npm:4.14.1"
     "@emailjs/browser": "npm:^5.0.3"
