@@ -58,7 +58,7 @@
     "lighthouse": "13.6.0",
     "mdast-util-to-string": "^4.0.0",
     "playwright-core": "1.65.1",
-    "postcss": "^8.5.32",
+    "postcss": "^8.5.35",
     "reading-time": "^1.5.0",
     "rehype-autolink-headings": "^7.1.0",
     "rehype-highlight": "^7.0.2",
