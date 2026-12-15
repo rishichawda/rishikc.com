@@ -1502,6 +1502,27 @@ check('contact-intent', async (page) => {
   assert((await page.locator('[role="radio"][aria-checked="true"]').count()) === 0, 'no intent should be preselected');
 });
 
+// Enter confirms a candidate in an input method editor (Japanese, Chinese, Korean). It must not also move the stepper on.
+check('contact-ime-enter', async (page) => {
+  await open(page, '/contact/');
+  await page.locator('.subject-card').first().click();
+  await page.locator('#next-btn').click();
+  const step = () => page.locator('.form-step.active').getAttribute('data-form-step');
+  await page.waitForFunction(() => document.querySelector('.form-step.active')?.getAttribute('data-form-step') === '2');
+  await page.locator('#name').fill('Ada Example');
+  await page.locator('#email').fill('ada@example.com');
+  const press = (init) => page.locator('#name').evaluate((el, eventInit) => {
+    el.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true, ...eventInit }));
+  }, init);
+  await press({ isComposing: true });
+  await press({ keyCode: 229 });
+  await page.waitForTimeout(600);
+  assert((await step()) === '2', `an Enter that confirms a composition moved the stepper to step ${await step()}`);
+  await page.locator('#name').press('Enter');
+  await page.waitForFunction(() => document.querySelector('.form-step.active')?.getAttribute('data-form-step') === '3', undefined, { timeout: 3000 })
+    .catch(() => { throw new Error('a plain Enter no longer advances the stepper'); });
+});
+
 check('search-types', async (page) => {
   await open(page, '/search/?q=worker');
   await page.waitForSelector('[data-result]', { timeout: 8000 });

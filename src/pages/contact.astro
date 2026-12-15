@@ -1103,7 +1103,7 @@ const pageSchemaEntities = [
 
     // Keyboard: Enter to advance (except textarea)
     form.addEventListener('keydown', (e: KeyboardEvent) => {
-      if (e.key === 'Enter' && (e.target as HTMLElement).tagName !== 'TEXTAREA') {
+      if (e.key === 'Enter' && !e.isComposing && e.keyCode !== 229 && (e.target as HTMLElement).tagName !== 'TEXTAREA') {
         e.preventDefault();
         if (currentStep < totalSteps) {
           if (validateStep(currentStep)) goToStep(currentStep + 1);
