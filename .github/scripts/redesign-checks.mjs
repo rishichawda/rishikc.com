@@ -1992,7 +1992,7 @@ check('cursor-dialog-baseline', async (page) => {
   await open(page, '/bits/');
   await wake(page);
   await page.keyboard.press('?');
-  await page.waitForSelector('#shortcuts-modal:not([inert])');
+  await page.waitForSelector('#shortcuts-modal[open]');
   const box = await page.locator('#shortcuts-modal').boundingBox();
   await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
   await page.waitForTimeout(400);
@@ -2104,6 +2104,93 @@ cursorCheck('cursor-crosshair', async (page) => {
   await wake(page);
   await page.waitForSelector(`${CURSOR}[data-tool="crosshair"]`, { state: 'attached' });
   await page.mouse.move(321, 234);
+// The keyboard shortcuts modal is a native <dialog> opened with showModal(): "?" opens it, a second "?" shows the hidden group, a third closes it.
+check('shortcuts-dialog', async (page) => {
+  await open(page, '/bits/');
+  await wake(page);
+  const modal = page.locator('#shortcuts-modal');
+  const secretHidden = () => page.locator('#shortcuts-modal [data-shortcuts-secret]').evaluate((el) => el.hidden);
+  const isOpen = () => modal.evaluate((el) => el.open);
+  // The close event is queued after the `open` attribute goes, so the hidden group is put away a moment after the dialog closes.
+  const secretPutAway = (failure) => page.waitForFunction(() => document.querySelector('#shortcuts-modal [data-shortcuts-secret]').hidden, null, { timeout: 2000 }).catch(() => { throw new Error(failure); });
+  await page.keyboard.press('?');
+  await page.waitForSelector('#shortcuts-modal[open]');
+  assert(await modal.evaluate((el) => el.matches(':modal')), 'the shortcuts dialog opened, but not as a modal');
+  const centered = await modal.evaluate((el) => {
+    const rect = el.getBoundingClientRect();
+    return Math.abs(rect.left + rect.width / 2 - innerWidth / 2) < 2 && Math.abs(rect.top + rect.height / 2 - innerHeight / 2) < 2;
+  });
+  assert(centered, 'the shortcuts dialog is not centered in the window');
+  assert(await page.evaluate(() => document.activeElement?.matches('#shortcuts-modal .shortcuts-close-btn') ?? false), 'focus did not land on the close button');
+  assert(await page.evaluate(() => getComputedStyle(document.body).overflow !== 'hidden'), 'the page is locked with body overflow instead of the dialog containing the scroll');
+  assert(await secretHidden(), 'the hidden group shows on the first "?"');
+  await page.keyboard.press('?');
+  assert(!(await secretHidden()), 'the second "?" did not show the hidden group');
+  await page.keyboard.press('?');
+  await page.waitForFunction(() => !document.getElementById('shortcuts-modal').open);
+  await secretPutAway('the hidden group stayed shown after the third "?" closed the dialog');
+  // Esc is the browser's own close request; the hidden group is put away on the close event, not in the "?" handler.
+  await page.keyboard.press('?');
+  await page.keyboard.press('?');
+  assert(!(await secretHidden()), 'the hidden group did not show before Esc');
+  await page.keyboard.press('Escape');
+  await page.waitForFunction(() => !document.getElementById('shortcuts-modal').open);
+  await secretPutAway('Esc closed the dialog but left the hidden group shown');
+  // The close button is a form method="dialog" button.
+  await page.keyboard.press('?');
+  await page.waitForSelector('#shortcuts-modal[open]');
+  await page.locator('#shortcuts-modal .shortcuts-close-btn').click();
+  await page.waitForFunction(() => !document.getElementById('shortcuts-modal').open);
+  // A click inside keeps it open; a click on the backdrop closes it.
+  await page.keyboard.press('?');
+  await page.waitForSelector('#shortcuts-modal[open]');
+  const box = await modal.boundingBox();
+  await page.mouse.click(box.x + box.width / 2, box.y + 20);
+  assert(await isOpen(), 'a click inside the dialog closed it');
+  await page.mouse.click(5, 5);
+  await page.waitForFunction(() => !document.getElementById('shortcuts-modal').open);
+});
+
+// Safari has no closedby, so the dialog closes a click on the backdrop itself. Take closedby away from this page to run that path alone.
+check('shortcuts-dialog-backdrop-fallback', async (page) => {
+  await page.addInitScript(() => { delete HTMLDialogElement.prototype.closedBy; });
+  await open(page, '/bits/');
+  await wake(page);
+  await page.evaluate(() => document.getElementById('shortcuts-modal').removeAttribute('closedby'));
+  await page.keyboard.press('?');
+  await page.waitForSelector('#shortcuts-modal[open]');
+  const box = await page.locator('#shortcuts-modal').boundingBox();
+  await page.mouse.click(box.x + box.width / 2, box.y + 20);
+  assert(await page.locator('#shortcuts-modal').evaluate((el) => el.open), 'the fallback closed the dialog on a click inside it');
+  await page.mouse.click(5, 5);
+  await page.waitForFunction(() => !document.getElementById('shortcuts-modal').open);
+});
+
+check('shortcuts-dialog-page-scroll', async (page) => {
+  await open(page, '/articles/');
+  await wake(page);
+  await page.keyboard.press('?');
+  await page.waitForSelector('#shortcuts-modal[open]');
+  await page.mouse.move(5, 5);
+  await page.mouse.wheel(0, 600);
+  await page.waitForTimeout(400);
+  const scrolled = await page.evaluate(() => window.scrollY);
+  assert(scrolled === 0, `the page scrolled ${scrolled}px behind the open dialog`);
+});
+
+check('shortcuts-dialog-router', async (page) => {
+  await open(page, '/bits/');
+  await wake(page);
+  await page.keyboard.press('?');
+  await page.waitForSelector('#shortcuts-modal[open]');
+  await clientNav(page, '/articles/');
+  await page.waitForSelector('#shortcuts-modal', { state: 'attached' });
+  assert((await page.locator('dialog[open]').count()) === 0, 'a dialog stayed open across the router navigation');
+  await page.keyboard.press('?');
+  await page.waitForSelector('#shortcuts-modal[open]');
+  assert((await page.locator('dialog[open]').count()) === 1, 'the shortcuts dialog did not open on the next page');
+});
+
   const readout = await page.locator(`${CURSOR} [data-crosshair-readout]`).textContent();
   assert(readout === '321, 234', `the readout is "${readout}", expected "321, 234"`);
   const guides = await page.locator(`${CURSOR} [data-crosshair-guide]`).count();

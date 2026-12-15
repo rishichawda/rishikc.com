@@ -3,70 +3,95 @@ import { getCollection } from "astro:content";
 
 const groups = (await getCollection("shortcuts")).map((group) => group.data).sort((a, b) => a.order - b.order);
 ---
-<div id="shortcuts-modal" class="shortcuts-overlay" role="dialog" aria-modal="true" aria-label="Keyboard shortcuts" aria-hidden="true" inert>
-  <div class="shortcuts-backdrop" data-shortcuts-close></div>
-  <div class="shortcuts-panel">
-    <div class="shortcuts-header">
-      <h2 class="shortcuts-title">Keyboard Shortcuts</h2>
-      <button class="shortcuts-close-btn" data-shortcuts-close aria-label="Close shortcuts">
+<dialog id="shortcuts-modal" class="shortcuts-dialog" aria-labelledby="shortcuts-title" closedby="any">
+  <div class="shortcuts-header">
+    <h2 id="shortcuts-title" class="shortcuts-title">Keyboard Shortcuts</h2>
+    <form method="dialog">
+      <button class="shortcuts-close-btn" aria-label="Close shortcuts" autofocus>
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
           <line x1="18" y1="6" x2="6" y2="18"></line>
           <line x1="6" y1="6" x2="18" y2="18"></line>
         </svg>
       </button>
-    </div>
-    <div class="shortcuts-body">
-      {groups.map((group) => (
-        <section class="shortcuts-group" data-shortcuts-secret={group.hidden ? "" : undefined} hidden={group.hidden}>
-          <h3 class="shortcuts-group-title">{group.title}</h3>
-          <ul class="shortcuts-list">
-            {group.items.map((item) => (
-              <li class="shortcut-item">{item.keys.map((key, index) => <>{index > 0 && " "}<kbd>{key}</kbd></>)}<span>{item.label}</span></li>
-            ))}
-          </ul>
-        </section>
-      ))}
-    </div>
+    </form>
   </div>
-</div>
+  <div class="shortcuts-body">
+    {groups.map((group) => (
+      <section class="shortcuts-group" data-shortcuts-secret={group.hidden ? "" : undefined} hidden={group.hidden}>
+        <h3 class="shortcuts-group-title">{group.title}</h3>
+        <ul class="shortcuts-list">
+          {group.items.map((item) => (
+            <li class="shortcut-item">{item.keys.map((key, index) => <>{index > 0 && " "}<kbd>{key}</kbd></>)}<span>{item.label}</span></li>
+          ))}
+        </ul>
+      </section>
+    ))}
+  </div>
+</dialog>
 
 <style>
-  .shortcuts-overlay {
-    position: fixed;
-    inset: 0;
-    z-index: 100;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    opacity: 0;
-    pointer-events: none;
-    transition: opacity 200ms ease;
-  }
-  .shortcuts-overlay[aria-hidden="false"] {
-    opacity: 1;
-    pointer-events: auto;
-  }
-  .shortcuts-backdrop {
-    position: absolute;
-    inset: 0;
-    background: rgba(0, 0, 0, 0.5);
-    backdrop-filter: blur(4px);
-  }
-  .shortcuts-panel {
-    position: relative;
-    background: var(--color-surface);
-    border: 1px solid var(--color-border);
-    border-radius: 16px;
+  .shortcuts-dialog {
+    /* The page's reset zeroes every margin, which is what centers a modal dialog by default. */
+    margin: auto;
+    padding: 0;
     width: 90%;
     max-width: 520px;
     max-height: 80vh;
     overflow-y: auto;
+    /* A scroll gesture over the dialog never reaches the page behind it. */
+    overscroll-behavior: contain;
+    background: var(--color-surface);
+    color: var(--color-text);
+    border: 1px solid var(--color-border);
+    border-radius: 16px;
     box-shadow: 0 24px 48px rgba(0, 0, 0, 0.15);
-    transform: scale(0.95);
-    transition: transform 200ms ease;
+    /* Closed state, which is also the state the dialog fades back to on exit. */
+    opacity: 0;
+    transition-property: opacity, transform, display, overlay;
+    transition-duration: 200ms;
+    transition-timing-function: ease;
+    transition-behavior: allow-discrete;
   }
-  .shortcuts-overlay[aria-hidden="false"] .shortcuts-panel {
-    transform: scale(1);
+  .shortcuts-dialog[open] {
+    opacity: 1;
+  }
+  @starting-style {
+    .shortcuts-dialog[open] {
+      opacity: 0;
+    }
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .shortcuts-dialog {
+      transform: scale(0.95);
+    }
+    .shortcuts-dialog[open] {
+      transform: scale(1);
+    }
+    @starting-style {
+      .shortcuts-dialog[open] {
+        transform: scale(0.95);
+      }
+    }
+  }
+  .shortcuts-dialog::backdrop {
+    background: rgba(0, 0, 0, 0.5);
+    backdrop-filter: blur(4px);
+    /* ::backdrop is not a scroll container until it has an overflow; this stops page scrolling behind the dialog. */
+    overflow: hidden;
+    overscroll-behavior: contain;
+    opacity: 0;
+    transition-property: opacity, display, overlay;
+    transition-duration: 200ms;
+    transition-timing-function: ease;
+    transition-behavior: allow-discrete;
+  }
+  .shortcuts-dialog[open]::backdrop {
+    opacity: 1;
+  }
+  @starting-style {
+    .shortcuts-dialog[open]::backdrop {
+      opacity: 0;
+    }
   }
   .shortcuts-header {
     display: flex;
@@ -112,6 +137,8 @@ const groups = (await getCollection("shortcuts")).map((group) => group.data).sor
   }
   @media (prefers-reduced-motion: reduce) {
     .shortcuts-group[data-shortcuts-secret]:not([hidden]) { animation: none; }
+    .shortcuts-dialog,
+    .shortcuts-dialog::backdrop { transition-duration: 100ms; }
   }
   .shortcuts-group-title {
     font-family: var(--font-ui);
@@ -161,59 +188,49 @@ const groups = (await getCollection("shortcuts")).map((group) => group.data).sor
 <script>
   let shortcutsBound = false;
 
-  function openModal(modal: HTMLElement) {
-    modal.setAttribute('aria-hidden', 'false');
-    modal.removeAttribute('inert');
-    document.body.style.overflow = 'hidden';
-    // Focus the close button for accessibility
-    modal.querySelector<HTMLButtonElement>('.shortcuts-close-btn')?.focus();
-  }
-
-  function closeModal(modal: HTMLElement) {
-    modal.setAttribute('aria-hidden', 'true');
-    modal.setAttribute('inert', '');
-    document.body.style.overflow = '';
-    const secret = modal.querySelector<HTMLElement>('[data-shortcuts-secret]');
-    if (secret) secret.hidden = true;
-  }
-
   // Open on the first "?", reveal the hidden group on the second, close on the third.
   function onToggle() {
-    const modal = document.getElementById('shortcuts-modal');
+    const modal = document.getElementById('shortcuts-modal') as HTMLDialogElement | null;
     if (!modal) return;
     const secret = modal.querySelector<HTMLElement>('[data-shortcuts-secret]');
-    if (modal.getAttribute('aria-hidden') === 'true') {
-      openModal(modal);
+    if (!modal.open) {
+      modal.showModal();
     } else if (secret?.hidden) {
       secret.hidden = false;
       // The group is last in a scrolling panel, so bring it into view.
       const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
       secret.scrollIntoView({ block: 'nearest', behavior: reduced ? 'auto' : 'smooth' });
     } else {
-      closeModal(modal);
-    }
-  }
-
-  function onEscape(e: KeyboardEvent) {
-    const modal = document.getElementById('shortcuts-modal');
-    if (e.key === 'Escape' && modal?.getAttribute('aria-hidden') === 'false') {
-      e.preventDefault();
-      closeModal(modal);
+      modal.close();
     }
   }
 
   function initShortcutsModal() {
-    const modal = document.getElementById('shortcuts-modal');
+    const modal = document.getElementById('shortcuts-modal') as HTMLDialogElement | null;
     if (!modal) return;
 
-    // The page's own elements are new after every client-side navigation.
-    modal.querySelectorAll('[data-shortcuts-close]').forEach(btn => btn.addEventListener('click', () => closeModal(modal)));
+    // The page's own elements are new after every client-side navigation. Esc, the close button and a click on the
+    // backdrop all end in "close", so the hidden group is put away there, whichever way the dialog was closed.
+    modal.addEventListener('close', () => {
+      const secret = modal.querySelector<HTMLElement>('[data-shortcuts-secret]');
+      if (secret) secret.hidden = true;
+    });
+
+    // Light dismiss: browsers without closedby (Safari) close the dialog on a click outside its box. On the backdrop
+    // the click's target is the dialog itself, so a click on a child is ignored.
+    if (!('closedBy' in HTMLDialogElement.prototype)) {
+      modal.addEventListener('click', (event) => {
+        if (event.target !== modal) return;
+        const box = modal.getBoundingClientRect();
+        const inside = box.top <= event.clientY && event.clientY <= box.bottom && box.left <= event.clientX && event.clientX <= box.right;
+        if (!inside) modal.close();
+      });
+    }
 
     // Listeners on the document live as long as the page load, so they are added once and find the modal when they run.
     if (shortcutsBound) return;
     shortcutsBound = true;
     document.addEventListener('toggle-shortcuts-modal', onToggle);
-    document.addEventListener('keydown', onEscape);
   }
 
   document.addEventListener('astro:page-load', initShortcutsModal);

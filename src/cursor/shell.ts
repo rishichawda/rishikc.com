@@ -8,7 +8,7 @@ import type { CursorConfig, CursorContext, CursorModule } from './types';
 // Form fields keep the system cursor, so the follower fades out over them.
 const FIELD_SELECTOR = 'input, textarea, select, [contenteditable]';
 // Dialogs and banners always show the baseline, never a room tool.
-const DIALOG_SELECTOR = '[role="dialog"], [aria-modal="true"], [data-cursor-baseline]';
+const DIALOG_SELECTOR = 'dialog, [role="dialog"], [aria-modal="true"], [data-cursor-baseline]';
 // Over links and buttons the system hand shows and the custom cursor steps aside, except over photographs, where the loupe lives.
 const CLICKABLE_SELECTOR = 'a[href], button, [role="button"], summary';
 const CLICKABLE_EXCLUDE = '[data-cursor="image"]';
