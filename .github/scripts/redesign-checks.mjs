@@ -2018,6 +2018,69 @@ const clientNav = async (page, href) => {
   await page.waitForURL(`**${href}`);
 };
 
+/** A first visit shows the consent banner, and while it is up the contents button is hidden. Answer it as a reader would. */
+const answerConsent = async (page) => {
+  const deny = page.locator('[data-consent-banner]:not([hidden]) [data-consent-set="denied"]');
+  if (await deny.count()) await deny.first().click();
+};
+
+// Below 1024px an essay's contents open as a bottom sheet: a native modal <dialog>, filled from the rail each time it opens.
+check('toc-sheet-dialog', async (page) => {
+  await open(page, '/articles/threejs-offscreencanvas-web-worker-pagespeed/');
+  await answerConsent(page);
+  await page.waitForSelector('[data-toc-open]');
+  const sheet = page.locator('#toc-sheet');
+  const opener = page.locator('[data-toc-open]');
+  const isOpen = () => sheet.evaluate((el) => el.open);
+  const closed = () => page.waitForFunction(() => !document.getElementById('toc-sheet').open);
+  await opener.click();
+  await page.waitForSelector('#toc-sheet[open]');
+  assert(await sheet.evaluate((el) => el.matches(':modal')), 'the contents sheet opened, but not as a modal');
+  assert((await opener.getAttribute('aria-expanded')) === 'true', 'the opener does not say the sheet is open');
+  assert((await sheet.locator('.toc-link').count()) > 0, 'the sheet lists no headings');
+  assert(await page.evaluate(() => document.getElementById('toc-sheet').contains(document.activeElement)), 'focus did not move into the sheet');
+  await page.waitForTimeout(350);
+  const edges = await sheet.evaluate((el) => {
+    const rect = el.getBoundingClientRect();
+    return { bottom: Math.round(rect.bottom), width: Math.round(rect.width), viewportHeight: innerHeight, viewportWidth: innerWidth };
+  });
+  assert(edges.bottom === edges.viewportHeight && edges.width === edges.viewportWidth, `the sheet is not pinned to the bottom edge: ${JSON.stringify(edges)}`);
+  // Esc closes it, the opener says so, and focus goes back to the button that opened it.
+  await page.keyboard.press('Escape');
+  await closed();
+  // The close event is queued after the `open` attribute goes, so the opener catches up a moment after the sheet closes.
+  await page.waitForFunction(() => document.querySelector('[data-toc-open]').getAttribute('aria-expanded') === 'false', null, { timeout: 2000 })
+    .catch(() => { throw new Error('the opener still says the sheet is open after Esc'); });
+  assert(await opener.evaluate((el) => el === document.activeElement), 'focus did not return to the opener after Esc');
+  // The close button, a click on the backdrop above the sheet, and crossing into the wide layout all close it.
+  await opener.click();
+  await page.waitForSelector('#toc-sheet[open]');
+  await page.locator('[data-toc-close]').click();
+  await closed();
+  await opener.click();
+  await page.waitForSelector('#toc-sheet[open]');
+  await page.mouse.click(10, 10);
+  await closed();
+  await opener.click();
+  await page.waitForSelector('#toc-sheet[open]');
+  await page.setViewportSize({ width: 1200, height: 900 });
+  await closed();
+  assert(!(await isOpen()), 'the sheet stayed open after the window grew past 1024px');
+}, { viewport: { width: 700, height: 900 } });
+
+check('toc-sheet-page-scroll', async (page) => {
+  await open(page, '/articles/threejs-offscreencanvas-web-worker-pagespeed/');
+  await answerConsent(page);
+  await page.waitForSelector('[data-toc-open]');
+  await page.locator('[data-toc-open]').click();
+  await page.waitForSelector('#toc-sheet[open]');
+  await page.mouse.move(10, 10);
+  await page.mouse.wheel(0, 600);
+  await page.waitForTimeout(400);
+  const scrolled = await page.evaluate(() => window.scrollY);
+  assert(scrolled === 0, `the page scrolled ${scrolled}px behind the open contents sheet`);
+}, { viewport: { width: 700, height: 900 } });
+
 check('cursor-swap', async (page) => {
   await open(page, '/bits/');
   await wake(page);

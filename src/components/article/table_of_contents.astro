@@ -91,14 +91,15 @@ const filmHoles = Array.from({ length: 18 }, (_, i) => 6 + i * 9.4);
                 </svg>
                 Contents
             </button>
-            <div class="toc-scrim" data-toc-scrim hidden></div>
-            <div id="toc-sheet" class="toc-sheet" role="dialog" aria-modal="true" aria-labelledby="toc-sheet-title" data-toc-sheet hidden>
+            <dialog id="toc-sheet" class="toc-sheet" aria-labelledby="toc-sheet-title" closedby="any" data-toc-sheet>
                 <div class="toc-sheet-head">
                     <h2 id="toc-sheet-title" class="toc-title">Contents</h2>
-                    <button type="button" class="toc-sheet-close" data-toc-close>Close<kbd>Esc</kbd></button>
+                    <form method="dialog">
+                        <button class="toc-sheet-close" data-toc-close>Close<kbd>Esc</kbd></button>
+                    </form>
                 </div>
                 <ul class="toc-sheet-list" data-toc-sheet-list></ul>
-            </div>
+            </dialog>
         </div>
     )
 }
@@ -371,69 +372,55 @@ const filmHoles = Array.from({ length: 18 }, (_, i) => 6 + i * 9.4);
     });
 
     // The contents sheet for screens without the rail: the list is copied from the rail each time it opens, so the two never differ.
+    // The sheet is a native modal <dialog>: the browser handles Esc, focus containment, the inert page behind it and the return of focus.
     document.addEventListener('astro:page-load', () => {
         const root = document.querySelector<HTMLElement>('[data-toc-sheet-root]');
         const rail = document.querySelector<HTMLElement>('#table-of-contents .toc-list');
         const opener = root?.querySelector<HTMLButtonElement>('[data-toc-open]');
-        const sheet = root?.querySelector<HTMLElement>('[data-toc-sheet]');
-        const scrim = root?.querySelector<HTMLElement>('[data-toc-scrim]');
+        const sheet = root?.querySelector<HTMLDialogElement>('[data-toc-sheet]');
         const list = root?.querySelector<HTMLElement>('[data-toc-sheet-list]');
         const closer = root?.querySelector<HTMLButtonElement>('[data-toc-close]');
-        if (!root || !rail || !opener || !sheet || !scrim || !list || !closer) return;
+        if (!root || !rail || !opener || !sheet || !list || !closer) return;
 
         const controller = new AbortController();
         const { signal } = controller;
         const wide = window.matchMedia('(min-width: 1024px)');
         const calm = window.matchMedia('(prefers-reduced-motion: reduce)');
-        let open = false;
         root.hidden = false;
 
-        const focusable = () => Array.from(sheet.querySelectorAll<HTMLElement>('a[href], button:not([disabled])'));
+        opener.addEventListener('click', () => {
+            list.replaceChildren(...Array.from(rail.children).map((item) => item.cloneNode(true)));
+            // The entry the rail has marked is the section being read.
+            const current = rail.querySelector<HTMLElement>('.toc-link.active')?.dataset.target;
+            const mark = current ? list.querySelector<HTMLElement>(`.toc-link[data-target="${CSS.escape(current)}"]`) : null;
+            mark?.classList.add('active');
+            mark?.setAttribute('aria-current', 'location');
+            sheet.showModal();
+            opener.setAttribute('aria-expanded', 'true');
+            (mark ?? closer).focus({ preventScroll: true });
+            mark?.scrollIntoView({ block: 'center' });
+        }, { signal });
+        // Esc, the close button, a click on the backdrop and a chosen entry all end here.
+        sheet.addEventListener('close', () => opener.setAttribute('aria-expanded', 'false'), { signal });
+        wide.addEventListener('change', () => { if (wide.matches) sheet.close(); }, { signal });
 
-        function setOpen(next: boolean, returnFocus = true) {
-            if (next === open) return;
-            open = next;
-            opener!.setAttribute('aria-expanded', String(next));
-            document.documentElement.style.overflow = next ? 'hidden' : '';
-            if (next) {
-                list!.replaceChildren(...Array.from(rail!.children).map((item) => item.cloneNode(true)));
-                // The entry the rail has marked is the section being read.
-                const current = rail!.querySelector<HTMLElement>('.toc-link.active')?.dataset.target;
-                const mark = current ? list!.querySelector<HTMLElement>(`.toc-link[data-target="${CSS.escape(current)}"]`) : null;
-                mark?.classList.add('active');
-                mark?.setAttribute('aria-current', 'location');
-                sheet!.hidden = false;
-                scrim!.hidden = false;
-                void sheet!.offsetWidth;
-                sheet!.classList.add('is-open');
-                scrim!.classList.add('is-open');
-                (mark ?? closer!).focus({ preventScroll: true });
-                mark?.scrollIntoView({ block: 'center' });
-                return;
-            }
-            sheet!.classList.remove('is-open');
-            scrim!.classList.remove('is-open');
-            const finish = () => {
-                if (open) return;
-                sheet!.hidden = true;
-                scrim!.hidden = true;
-            };
-            if (calm.matches) finish();
-            else window.setTimeout(finish, 260);
-            if (returnFocus) opener!.focus({ preventScroll: true });
+        // Light dismiss: browsers without closedby close the sheet on a click outside its box. On the backdrop the click's
+        // target is the dialog itself, so a click on a child is ignored.
+        if (!('closedBy' in HTMLDialogElement.prototype)) {
+            sheet.addEventListener('click', (event) => {
+                if (event.target !== sheet) return;
+                const box = sheet.getBoundingClientRect();
+                const inside = box.top <= event.clientY && event.clientY <= box.bottom && box.left <= event.clientX && event.clientX <= box.right;
+                if (!inside) sheet.close();
+            }, { signal });
         }
-
-        opener.addEventListener('click', () => setOpen(true), { signal });
-        closer.addEventListener('click', () => setOpen(false), { signal });
-        scrim.addEventListener('click', () => setOpen(false), { signal });
-        wide.addEventListener('change', () => { if (wide.matches) setOpen(false, false); }, { signal });
 
         sheet.addEventListener('click', (event) => {
             const link = (event.target as Element).closest<HTMLAnchorElement>('.toc-link');
             if (!link) return;
             event.preventDefault();
             const target = document.getElementById(link.dataset.target ?? '');
-            setOpen(false, false);
+            sheet.close();
             // Land where the rail lands: 100px above the heading, the offset the active-entry tracking counts from. scrollIntoView adds the page's scroll padding and the heading's scroll margin on top, which stops the page in the previous section.
             if (target) {
                 recordHash(link.getAttribute('href'));
@@ -441,22 +428,7 @@ const filmHoles = Array.from({ length: 18 }, (_, i) => 6 + i * 9.4);
             }
         }, { signal });
 
-        // Escape closes. Focus that lands outside the sheet while it is open goes back in, so Tab cannot wander into the page behind it.
-        document.addEventListener('keydown', (event) => {
-            if (open && event.key === 'Escape') {
-                event.preventDefault();
-                setOpen(false);
-            }
-        }, { signal });
-        document.addEventListener('focusin', (event) => {
-            if (!open || sheet.contains(event.target as Node)) return;
-            focusable()[0]?.focus({ preventScroll: true });
-        }, { signal });
-
-        document.addEventListener('astro:before-preparation', () => {
-            document.documentElement.style.overflow = '';
-            controller.abort();
-        }, { once: true });
+        document.addEventListener('astro:before-preparation', () => controller.abort(), { once: true });
     });
 </script>
 
@@ -657,37 +629,56 @@ const filmHoles = Array.from({ length: 18 }, (_, i) => 6 + i * 9.4);
     :global(body:has([data-consent-banner]:not([hidden]))) .toc-fab {
         display: none;
     }
-    .toc-scrim {
-        position: fixed;
-        inset: 0;
-        z-index: 70;
-        background: color-mix(in srgb, var(--color-text) 45%, transparent);
-        opacity: 0;
-        transition: opacity 0.25s ease;
-    }
-    .toc-scrim.is-open {
-        opacity: 1;
-    }
+    /* The sheet is a modal <dialog> pinned to the bottom edge. The page's reset zeroes every margin, so the auto top margin that lowers it is set here. */
     .toc-sheet {
-        position: fixed;
-        left: 0;
-        right: 0;
-        bottom: 0;
-        z-index: 71;
-        display: flex;
-        flex-direction: column;
+        inset: 0;
+        width: 100%;
+        max-width: none;
+        height: fit-content;
         max-height: min(75dvh, 560px);
+        margin: auto 0 0;
         padding: 0 var(--page-gutter) max(16px, env(safe-area-inset-bottom));
+        border: 0;
         border-top: 2px solid var(--color-text);
         background: var(--color-bg);
+        color: var(--color-text);
+        /* A scroll gesture over the sheet never reaches the page behind it. */
+        overscroll-behavior: contain;
         transform: translateY(100%);
-        transition: transform 0.25s ease;
+        transition-property: transform, display, overlay;
+        transition-duration: 0.25s;
+        transition-timing-function: ease;
+        transition-behavior: allow-discrete;
     }
-    .toc-sheet.is-open {
+    .toc-sheet[open] {
+        display: flex;
+        flex-direction: column;
         transform: translateY(0);
     }
-    .toc-sheet[hidden],
-    .toc-scrim[hidden],
+    @starting-style {
+        .toc-sheet[open] {
+            transform: translateY(100%);
+        }
+    }
+    .toc-sheet::backdrop {
+        background: color-mix(in srgb, var(--color-text) 45%, transparent);
+        /* ::backdrop is not a scroll container until it has an overflow; this stops page scrolling behind the sheet. */
+        overflow: hidden;
+        overscroll-behavior: contain;
+        opacity: 0;
+        transition-property: opacity, display, overlay;
+        transition-duration: 0.25s;
+        transition-timing-function: ease;
+        transition-behavior: allow-discrete;
+    }
+    .toc-sheet[open]::backdrop {
+        opacity: 1;
+    }
+    @starting-style {
+        .toc-sheet[open]::backdrop {
+            opacity: 0;
+        }
+    }
     [data-toc-sheet-root][hidden] {
         display: none;
     }
@@ -731,7 +722,7 @@ const filmHoles = Array.from({ length: 18 }, (_, i) => 6 + i * 9.4);
     }
     @media (prefers-reduced-motion: reduce) {
         .toc-sheet,
-        .toc-scrim {
+        .toc-sheet::backdrop {
             transition: none;
         }
     }
