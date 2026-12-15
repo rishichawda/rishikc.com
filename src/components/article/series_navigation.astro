@@ -17,17 +17,12 @@ const { seriesInfo, seriesTitle } = Astro.props;
   </p>
   <h3 class="series-title">{seriesTitle}</h3>
 
-  <div class="series-bar">
-    <div
-      class="series-fill"
-      style={`width: ${(seriesInfo.currentIndex / seriesInfo.totalParts) * 100}%`}
-      role="progressbar"
-      aria-valuenow={seriesInfo.currentIndex}
-      aria-valuemin={1}
-      aria-valuemax={seriesInfo.totalParts}
-      aria-label={`Series progress: Part ${seriesInfo.currentIndex} of ${seriesInfo.totalParts}`}
-    ></div>
-  </div>
+  <progress
+    class="series-bar"
+    value={seriesInfo.currentIndex}
+    max={seriesInfo.totalParts}
+    aria-label={`Series progress: Part ${seriesInfo.currentIndex} of ${seriesInfo.totalParts}`}
+  ></progress>
 
   <ol class="series-parts">
     {seriesInfo.allParts.map((part, index) => (
@@ -83,12 +78,23 @@ const { seriesInfo, seriesTitle } = Astro.props;
     line-height: 1.15;
   }
   .series-bar {
+    appearance: none;
+    display: block;
+    width: 100%;
     height: 6px;
     margin: 18px 0;
+    border: 0 solid;
+    overflow: clip;
     background: var(--color-border-strong);
   }
-  .series-fill {
-    height: 100%;
+  /* One rule per engine: grouped vendor pseudo-elements make the whole rule invalid. */
+  .series-bar::-webkit-progress-bar {
+    background: transparent;
+  }
+  .series-bar::-webkit-progress-value {
+    background: var(--color-text);
+  }
+  .series-bar::-moz-progress-bar {
     background: var(--color-text);
   }
   .series-parts {

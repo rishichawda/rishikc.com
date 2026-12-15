@@ -1753,6 +1753,19 @@ check('color-scheme-follows-theme', async (page) => {
   assert((await scheme()) === 'light', `with data-theme="light" on a dark OS the page's color-scheme is "${await scheme()}"`);
 });
 
+// The series position is a native <progress>, so assistive technology gets the value and the range from the element itself.
+check('series-progress-native', async (page) => {
+  await open(page, '/articles/modern-redux-toolkit-rtk-query-2025/');
+  const bar = await page.locator('progress.series-bar').first().evaluate((el) => {
+    const box = el.getBoundingClientRect();
+    return { value: el.value, max: el.max, label: el.getAttribute('aria-label'), height: box.height, width: box.width };
+  });
+  assert(bar.max >= 2 && bar.value >= 1 && bar.value <= bar.max, `the series progress reads ${bar.value} of ${bar.max}`);
+  assert(/Part \d+ of \d+/.test(bar.label ?? ''), `the series progress has no part label (${bar.label})`);
+  assert(bar.height >= 3 && bar.width > 100, `the series progress is drawn ${bar.width}x${bar.height}`);
+  assert((await page.locator('.series-fill').count()) === 0, 'the old div bar is still on the page');
+});
+
 check('darkroom-reentry', async (page) => {
   await lightVisitor(page);
   await open(page, '/gallery/');
