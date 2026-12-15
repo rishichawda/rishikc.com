@@ -1741,6 +1741,18 @@ check('mobile-menu-resize', async (page) => {
     .catch(() => { throw new Error('the menu is still open after growing to 1200px'); });
 });
 
+// Native UI (scrollbars, form controls, the canvas) follows the site's theme, which is the data-theme attribute and not the OS setting.
+check('color-scheme-follows-theme', async (page) => {
+  await page.emulateMedia({ colorScheme: 'light' });
+  await open(page, '/about/');
+  const scheme = () => page.evaluate(() => getComputedStyle(document.documentElement).colorScheme);
+  await page.evaluate(() => { document.documentElement.dataset.theme = 'dark'; });
+  assert((await scheme()) === 'dark', `with data-theme="dark" on a light OS the page's color-scheme is "${await scheme()}"`);
+  await page.emulateMedia({ colorScheme: 'dark' });
+  await page.evaluate(() => { document.documentElement.dataset.theme = 'light'; });
+  assert((await scheme()) === 'light', `with data-theme="light" on a dark OS the page's color-scheme is "${await scheme()}"`);
+});
+
 check('darkroom-reentry', async (page) => {
   await lightVisitor(page);
   await open(page, '/gallery/');

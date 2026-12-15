@@ -148,6 +148,17 @@
   }
 }
 
+/* ─── Native UI follows the site theme ─── */
+/* The theme is the data-theme attribute (the visitor's choice, or the Darkroom's forced dark), not the OS setting, so
+   scrollbars, form controls and the canvas take their scheme from it. The base stays light, the palette the page has
+   before any script runs. */
+:root {
+  color-scheme: light;
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+}
+
 /* ─── Color System: Dark Mode ─── */
 [data-theme="dark"] {
   --color-bg: #0F1311;
