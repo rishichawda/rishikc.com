@@ -121,6 +121,18 @@ export async function applyRoute(path: string): Promise<void> {
   await fade(1);
 }
 
+/**
+ * A modal dialog or an open popover is drawn in the browser's top layer, above every z-index, so a cursor left in the
+ * page would vanish under it, with the system cursor hidden too. The cursor is a manual popover so it joins the top
+ * layer, and it is shown again whenever another dialog or popover opens, which puts it back on top. Browsers without
+ * the Popover API keep the cursor in the page, and the stylesheet gives the system cursor back inside dialogs.
+ */
+function raiseCursor(element: HTMLElement): void {
+  if (!('showPopover' in element)) return;
+  if (element.matches(':popover-open')) element.hidePopover();
+  element.showPopover();
+}
+
 /** Start the cursor, or re-apply it after a page swap. Safe to call on every `astro:page-load`. */
 export function initCursor(nextConfig: CursorConfig): void {
   const element = document.getElementById('custom-cursor');
@@ -135,12 +147,23 @@ export function initCursor(nextConfig: CursorConfig): void {
   document.body.style.cursor = 'none';
   document.documentElement.dataset.customCursor = '';
   config = nextConfig;
+  // The page swap moves the cursor into the new document, which closes a popover.
+  raiseCursor(element);
   if (started) {
     void applyRoute(location.pathname);
     return;
   }
   started = true;
   root = element;
+  // A dialog opens by gaining the `open` attribute; a popover fires `toggle`, which does not bubble, so listen while capturing.
+  new MutationObserver((records) => {
+    if (records.some((record) => (record.target as Element).matches('dialog[open]'))) raiseCursor(root);
+  }).observe(document, { attributes: true, attributeFilter: ['open'], subtree: true });
+  document.addEventListener('toggle', (event) => {
+    const target = event.target as Element;
+    if (target !== root && target.matches(':popover-open')) raiseCursor(root);
+  }, true);
+  document.addEventListener('astro:after-swap', () => raiseCursor(root));
   follower = root.querySelector<HTMLElement>('.cursor-follower')!;
 
   const toX = gsap.quickTo(follower, 'x', { duration: 0.05, ease: 'power2.out' });

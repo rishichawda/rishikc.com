@@ -2154,6 +2154,46 @@ const copyText = async (id) => (await readContent('content/about/cursor-copy.jso
 /** The root's current tool. */
 const toolOf = (page) => page.locator(CURSOR).getAttribute('data-tool');
 
+/** True when the custom cursor is painted at the point: the same clip is taken with the cursor shown and with it stepped aside. */
+const cursorPainted = async (page, x, y) => {
+  await page.mouse.move(x - 8, y - 8);
+  await page.mouse.move(x, y);
+  await page.waitForTimeout(500);
+  const clip = { x: x - 6, y: y - 6, width: 44, height: 44 };
+  const shown = await page.screenshot({ clip });
+  await page.evaluate(() => document.getElementById('custom-cursor').classList.add('is-aside'));
+  await page.waitForTimeout(500);
+  const hidden = await page.screenshot({ clip });
+  return !shown.equals(hidden);
+};
+
+// A modal dialog and an open popover are drawn in the browser's top layer, above every z-index. The site hides the system
+// cursor and draws its own, so the drawn one must join the top layer or the visitor has no pointer over the dialog.
+cursorCheck('cursor-over-top-layer', async (page) => {
+  await page.setViewportSize({ width: 1360, height: 860 });
+  await open(page, '/gallery/bird-photography/');
+  await wake(page);
+  await page.locator('.lightbox-trigger:visible').first().click();
+  await page.waitForSelector('#gallery-lightbox[open]');
+  await page.waitForFunction(() => document.getElementById('lightbox-image')?.complete, undefined, { timeout: 8000 });
+  const stage = await page.locator('#lightbox-image').boundingBox();
+  assert(await cursorPainted(page, stage.x + stage.width / 2, stage.y + stage.height / 2), 'no cursor is drawn over the open photograph viewer');
+  await page.keyboard.press('Escape');
+  await page.waitForFunction(() => !document.getElementById('gallery-lightbox').open);
+  // A dialog that opens after the first one closes must come back on top too.
+  await page.keyboard.press('?');
+  await page.waitForSelector('#shortcuts-modal[open]');
+  const panel = await page.locator('#shortcuts-modal').boundingBox();
+  assert(await cursorPainted(page, panel.x + panel.width / 2, panel.y + panel.height - 10), 'no cursor is drawn over the shortcuts dialog');
+  await page.keyboard.press('Escape');
+  await page.waitForFunction(() => !document.getElementById('shortcuts-modal').open);
+  // The mobile menu is a popover, not a dialog.
+  await page.setViewportSize({ width: 390, height: 800 });
+  await page.locator('[data-mobile-menu-toggle]').click();
+  await page.waitForFunction(() => document.querySelector('[data-mobile-menu]').matches(':popover-open'));
+  assert(await cursorPainted(page, 195, 760), 'no cursor is drawn over the open mobile menu');
+});
+
 cursorCheck('cursor-no-system-pointer', async (page) => {
   for (const path of ['/', '/gallery/monochrome-photography/']) {
     await open(page, path);

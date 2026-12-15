@@ -11,7 +11,7 @@ const config = {
 };
 ---
 
-<div id="custom-cursor" data-shape="nib" aria-hidden="true" transition:persist="custom-cursor">
+<div id="custom-cursor" data-shape="nib" aria-hidden="true" popover="manual" transition:persist="custom-cursor">
   <div class="cursor-follower"><Fragment set:html={nib} /></div>
 </div>
 <script id="cursor-config" type="application/json" is:inline set:html={JSON.stringify(config)} />
@@ -22,6 +22,16 @@ const config = {
     top: 0;
     left: 0;
     z-index: 9999;
+    /* A manual popover so the cursor joins the top layer (see raiseCursor in shell.ts): drop the popover's own box. */
+    inset: 0 auto auto 0;
+    width: auto;
+    height: auto;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    overflow: visible;
+    background: none;
+    color: inherit;
     pointer-events: none;
     opacity: 0;
     transition: opacity 0.3s ease;
@@ -67,6 +77,12 @@ const config = {
   /* While the custom cursor runs, no element shows a system cursor (a `cursor: pointer` rule would draw a second one). */
   html[data-custom-cursor] :where(*:not(input):not(textarea):not(select):not([contenteditable])) {
     cursor: none !important;
+  }
+  /* Without the Popover API the cursor cannot rise above a modal dialog, so a dialog keeps the system cursor. */
+  @supports not selector(:popover-open) {
+    html[data-custom-cursor] :is(dialog, dialog *) {
+      cursor: auto !important;
+    }
   }
   /* Links and buttons keep the system hand (the custom cursor steps aside there). Photographs keep the loupe instead. */
   html[data-custom-cursor] :is(a[href], button, [role="button"], summary):not([data-cursor="image"]),
