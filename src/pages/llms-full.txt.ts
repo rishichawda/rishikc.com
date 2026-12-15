@@ -37,7 +37,7 @@ export async function GET(context: APIContext) {
 
   const categorySections = CATEGORY_ORDER.filter((category) => byCategory.has(category))
     .map((category) => {
-      const posts = [...byCategory.get(category)!].sort(
+      const posts = byCategory.get(category)!.toSorted(
         (a, b) => b.data.date.getTime() - a.data.date.getTime(),
       );
       const entries = posts

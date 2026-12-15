@@ -5,7 +5,7 @@ import { getCollection, getEntry } from "astro:content";
 
 const copy = (await getEntry("pageCopy", "home-darkroom"))?.data;
 const galleries = (await getCollection("gallery")).sort((a, b) => (b.data.date?.getTime() ?? 0) - (a.data.date?.getTime() ?? 0));
-const folders = [...galleries].sort((a, b) => a.data.directory.localeCompare(b.data.directory));
+const folders = galleries.toSorted((a, b) => a.data.directory.localeCompare(b.data.directory));
 const slides = galleries.map((gallery) => ({
   image: gallery.data.featured_image,
   alt: gallery.data.featured_image_alt || gallery.data.title,

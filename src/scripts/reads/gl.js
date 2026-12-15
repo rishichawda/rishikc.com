@@ -446,7 +446,7 @@ function start(m, post) {
       c.glU.opacity.value = op * (1 - blur) * (c.th.glow * (0.35 + 0.65 * focus) + 0.25 * c.hov);
       c.z = Math.round(zz * 200) / 200 + i * 1e-4; c.idx = i;
     }
-    var order = cards.slice().sort(function (a, b) { return (a.z - b.z) || (a.idx - b.idx); });
+    var order = cards.toSorted(function (a, b) { return (a.z - b.z) || (a.idx - b.idx); });
     for (var r = 0; r < order.length; r++) {
       order[r].sh.renderOrder = r * 4; order[r].gl.renderOrder = r * 4 + 1;
       order[r].body.renderOrder = r * 4 + 2; order[r].face.renderOrder = r * 4 + 3;

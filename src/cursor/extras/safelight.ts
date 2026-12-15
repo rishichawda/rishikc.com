@@ -19,7 +19,7 @@ const extra: CursorModule = {
     return () => {
       stop();
       document.querySelectorAll('[data-frame].is-lit').forEach((frame) => frame.classList.remove('is-lit'));
-      ctx.layer.innerHTML = '';
+      ctx.layer.replaceChildren();
     };
   },
 };

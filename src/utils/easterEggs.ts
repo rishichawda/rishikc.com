@@ -579,7 +579,7 @@ function onHighlightSelectionChange(): void {
 
   const selectedText = selection.toString().trim();
 
-  toolbar.innerHTML = '';
+  toolbar.replaceChildren();
 
   // Copy button
   const copyBtn = document.createElement('button');

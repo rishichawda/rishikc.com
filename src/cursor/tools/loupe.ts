@@ -126,7 +126,7 @@ const tool: CursorModule = {
     return () => {
       stopMove();
       watcher.disconnect();
-      ctx.layer.innerHTML = '';
+      ctx.layer.replaceChildren();
     };
   },
 };

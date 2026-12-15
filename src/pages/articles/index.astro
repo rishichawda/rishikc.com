@@ -702,7 +702,7 @@ const pageSchemaEntities = [
             const inCategory = (row: HTMLElement, name: string) => name === 'all' || row.dataset.category === name;
             // Ranked results lead, best first; everything else keeps its newest-first order, which also returns when the field is cleared.
             const rankOf = (row: HTMLElement) => ranked?.get(row.dataset.href ?? '')?.rank ?? Infinity;
-            archive?.append(...(ranked ? [...original].sort((a, b) => rankOf(a) - rankOf(b)) : original));
+            archive?.append(...(ranked ? original.toSorted((a, b) => rankOf(a) - rankOf(b)) : original));
             let visible = 0;
             rows.forEach((row) => {
                 const show = matchesText.includes(row) && inCategory(row, category);

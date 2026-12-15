@@ -6,7 +6,7 @@ const tool: CursorModule = {
   mount(ctx) {
     ctx.layer.innerHTML = pencil;
     return () => {
-      ctx.layer.innerHTML = '';
+      ctx.layer.replaceChildren();
     };
   },
 };

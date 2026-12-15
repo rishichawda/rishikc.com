@@ -32,7 +32,7 @@ const { post, allPosts } = Astro.props;
 const { Content, remarkPluginFrontmatter, headings } = await render(post);
 
 // Sort all posts by date for prev/next navigation
-const sorted = [...allPosts].sort((a, b) => b.data.date.getTime() - a.data.date.getTime());
+const sorted = allPosts.toSorted((a, b) => b.data.date.getTime() - a.data.date.getTime());
 const currentIndex = sorted.findIndex((p) => p.id === post.id);
 const prevPost = currentIndex < sorted.length - 1 ? sorted[currentIndex + 1] : null;
 const nextPost = currentIndex > 0 ? sorted[currentIndex - 1] : null;

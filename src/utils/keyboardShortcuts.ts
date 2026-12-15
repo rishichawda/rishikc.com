@@ -48,7 +48,7 @@ function scrollToAdjacentSection(direction: 'next' | 'prev') {
 
   const target = direction === 'next'
     ? headings.find(h => top(h) > here + tolerance)
-    : [...headings].reverse().find(h => top(h) < here - tolerance);
+    : headings.findLast(h => top(h) < here - tolerance);
   if (target) window.scrollTo({ top: top(target) - LANDING_OFFSET, behavior: 'smooth' });
 }
 

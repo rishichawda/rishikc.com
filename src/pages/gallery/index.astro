@@ -96,8 +96,8 @@ const itemListElements: Record<string, unknown>[] = galleryItems.map(
 const hasStories = sortedStories.length > 0;
 
 // The folder browser: one folder per gallery, named by its directory, with the frames inside.
-const folders = [...galleries]
-  .sort((a, b) => a.data.directory.localeCompare(b.data.directory))
+const folders = galleries
+  .toSorted((a, b) => a.data.directory.localeCompare(b.data.directory))
   .map((gallery) => ({
     directory: gallery.data.directory,
     title: gallery.data.title,
