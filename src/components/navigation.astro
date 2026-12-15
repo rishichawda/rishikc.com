@@ -53,7 +53,7 @@ const rooms = (await getCollection("rooms")).map((room) => room.data).sort((a, b
   </nav>
 </header>
 
-<div id="mobile-menu" class="mobile-menu" popover data-mobile-menu data-cursor-baseline>
+<div id="mobile-menu" class="mobile-menu" popover data-mobile-menu>
   <nav class="mobile-menu-nav" aria-label="Mobile navigation">
     <RoomsNav rooms={rooms} variant="stack" current={activeRoute} />
     <div class="mobile-find"><FindControl /></div>

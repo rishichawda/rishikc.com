@@ -2008,17 +2008,32 @@ check('cursor-form-native', async (page) => {
   assert(cursor !== 'none', `the search field cursor is ${cursor}`);
 });
 
-check('cursor-dialog-baseline', async (page) => {
+// A dialog, the photograph viewer and the menu keep the tool of the room they open in; only a banner that marks itself shows the baseline.
+check('cursor-dialog-room-tool', async (page) => {
   await open(page, '/bits/');
   await wake(page);
+  const attr = (name) => page.locator(CURSOR).getAttribute(name);
+  const banner = page.locator('[data-consent-banner]:not([hidden])');
+  await banner.waitFor({ state: 'visible', timeout: 5000 });
+  const bannerBox = await banner.boundingBox();
+  await page.mouse.move(bannerBox.x + 40, bannerBox.y + bannerBox.height / 2);
+  await page.waitForTimeout(400);
+  assert((await attr('data-shape')) === 'nib' && (await attr('data-tool')) === null, `over the consent banner the cursor is ${(await attr('data-tool')) ?? (await attr('data-shape'))}, expected the nib`);
+  await answerConsent(page);
   await page.keyboard.press('?');
   await page.waitForSelector('#shortcuts-modal[open]');
   const box = await page.locator('#shortcuts-modal').boundingBox();
   await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
   await page.waitForTimeout(400);
-  const attr = (name) => page.locator(CURSOR).getAttribute(name);
-  assert((await attr('data-shape')) === 'nib', `over the dialog data-shape is ${await attr('data-shape')}`);
-  assert((await attr('data-tool')) === null, `a tool shows over the dialog: ${await attr('data-tool')}`);
+  assert((await attr('data-tool')) === 'pencil', `over the dialog in Bits the cursor is ${(await attr('data-tool')) ?? (await attr('data-shape'))}, expected the pencil`);
+  await page.keyboard.press('Escape');
+  await page.waitForFunction(() => !document.getElementById('shortcuts-modal').open);
+  await page.setViewportSize({ width: 390, height: 800 });
+  await page.locator('[data-mobile-menu-toggle]').click();
+  await page.waitForFunction(() => document.querySelector('[data-mobile-menu]').matches(':popover-open'));
+  await page.mouse.move(195, 760);
+  await page.waitForTimeout(400);
+  assert((await attr('data-tool')) === 'pencil', `over the open menu in Bits the cursor is ${(await attr('data-tool')) ?? (await attr('data-shape'))}, expected the pencil`);
 });
 
 /** Follow a header link (a client-side navigation through the router) and wait until the URL changes. */
@@ -2410,6 +2425,26 @@ cursorCheck('cursor-loupe', async (page) => {
   const expected = formatSettings(await trigger.getAttribute('data-settings'));
   const strip = await page.locator(`${CURSOR} [data-loupe-strip]`).textContent();
   assert(strip === expected, `the strip reads "${strip}", expected "${expected}"`);
+});
+
+// In the Darkroom the photograph viewer keeps the loupe, and the lens shows the frame on view, also after an arrow key changes it under a still pointer.
+cursorCheck('cursor-loupe-viewer', async (page) => {
+  await page.setViewportSize({ width: 1360, height: 860 });
+  await open(page, '/gallery/bird-photography/');
+  await wake(page);
+  await page.locator('.lightbox-trigger:visible').first().click();
+  await page.waitForSelector('#gallery-lightbox[open]');
+  await page.waitForFunction(() => document.getElementById('lightbox-image')?.complete, undefined, { timeout: 8000 });
+  const stage = await page.locator('#lightbox-image').boundingBox();
+  await page.mouse.move(stage.x + stage.width / 2 - 6, stage.y + stage.height / 2 - 6);
+  await page.mouse.move(stage.x + stage.width / 2, stage.y + stage.height / 2);
+  await page.waitForSelector(`${CURSOR}[data-tool="loupe"] [data-loupe-lens][data-active]`, { state: 'attached' });
+  const lens = () => page.locator(`${CURSOR} [data-loupe-lens]`).evaluate((el) => el.style.backgroundImage);
+  const first = await lens();
+  assert(first.includes('url('), 'the lens holds no photograph over the viewer');
+  await page.keyboard.press('ArrowRight');
+  await page.waitForFunction((before) => document.querySelector('[data-loupe-lens]').style.backgroundImage !== before, first, { timeout: 4000 })
+    .catch(() => { throw new Error('the lens still shows the first frame after ArrowRight'); });
 });
 
 cursorCheck('cursor-loupe-no-settings', async (page) => {

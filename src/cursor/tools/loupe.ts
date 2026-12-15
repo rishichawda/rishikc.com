@@ -46,6 +46,12 @@ const tool: CursorModule = {
 
     let strip: HTMLElement | null = null;
     let image: HTMLImageElement | null = null;
+    // The viewer swaps the file in its one image, so a still pointer can end up over a different photograph than the lens holds.
+    const refill = () => {
+      if (!image) return;
+      lens.style.backgroundImage = `url("${sharpestSource(image)}")`;
+    };
+    const watcher = new MutationObserver(refill);
 
     const place = (radius: number) => {
       lens.style.width = lens.style.height = `${radius * 2}px`;
@@ -54,6 +60,7 @@ const tool: CursorModule = {
       handle.style.top = `${radius * 0.707}px`;
     };
     const idle = () => {
+      watcher.disconnect();
       image = null;
       lens.removeAttribute('data-active');
       lens.style.backgroundImage = 'none';
@@ -66,6 +73,8 @@ const tool: CursorModule = {
       if (!img) return idle();
       image = img;
       lens.style.backgroundImage = `url("${sharpestSource(img)}")`;
+      watcher.disconnect();
+      watcher.observe(img, { attributes: true, attributeFilter: ['src', 'srcset'] });
       lens.setAttribute('data-active', '');
       place(ACTIVE_RADIUS);
       const text = formatSettings(trigger.getAttribute('data-settings') ?? undefined);
@@ -116,6 +125,7 @@ const tool: CursorModule = {
 
     return () => {
       stopMove();
+      watcher.disconnect();
       ctx.layer.innerHTML = '';
     };
   },

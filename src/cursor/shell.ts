@@ -7,8 +7,9 @@ import type { CursorConfig, CursorContext, CursorModule } from './types';
 
 // Form fields keep the system cursor, so the follower fades out over them.
 const FIELD_SELECTOR = 'input, textarea, select, [contenteditable]';
-// Dialogs and banners always show the baseline, never a room tool.
-const DIALOG_SELECTOR = 'dialog, [role="dialog"], [aria-modal="true"], [data-cursor-baseline]';
+// Banners and notices that mark themselves always show the baseline, never a room tool. Dialogs, the viewer and the menu
+// keep the cursor of the room they open in.
+const BASELINE_SELECTOR = '[data-cursor-baseline]';
 // Over links and buttons the system hand shows and the custom cursor steps aside, except over photographs, where the loupe lives.
 const CLICKABLE_SELECTOR = 'a[href], button, [role="button"], summary';
 const CLICKABLE_EXCLUDE = '[data-cursor="image"]';
@@ -191,10 +192,10 @@ export function initCursor(nextConfig: CursorConfig): void {
   document.addEventListener('mouseover', (e: MouseEvent) => {
     const target = e.target as Element | null;
     if (!target) return;
-    const overDialog = Boolean(target.closest(DIALOG_SELECTOR));
-    root.toggleAttribute('data-baseline-only', overDialog);
-    if (overDialog !== baselineOnly) {
-      baselineOnly = overDialog;
+    const overBanner = Boolean(target.closest(BASELINE_SELECTOR));
+    root.toggleAttribute('data-baseline-only', overBanner);
+    if (overBanner !== baselineOnly) {
+      baselineOnly = overBanner;
       syncShown();
     }
   });
