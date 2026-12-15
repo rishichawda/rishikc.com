@@ -405,7 +405,7 @@ check('gallery-viewer-rail', async (page) => {
   await open(page, '/gallery/bird-photography/');
   const total = await page.locator('[data-contact-sheet] [data-frame]').count();
   await page.locator('[data-contact-sheet] [data-frame]').first().click();
-  const viewer = page.locator('#gallery-lightbox.active');
+  const viewer = page.locator('#gallery-lightbox[open]');
   assert((await viewer.count()) === 1, 'the viewer did not open');
   const counter = (await page.locator('#lightbox-counter').textContent()).trim();
   assert(counter === `1 / ${total}`, `the counter reads "${counter}", expected "1 / ${total}"`);
@@ -425,7 +425,7 @@ check('gallery-viewer-rail', async (page) => {
   await page.keyboard.press('ArrowRight');
   assert((await page.locator('#lightbox-counter').textContent()).trim() === `2 / ${total}`, 'ArrowRight did not move to frame 2');
   await page.keyboard.press('Escape');
-  assert((await page.locator('#gallery-lightbox.active').count()) === 0, 'Escape did not close the viewer');
+  assert((await page.locator('#gallery-lightbox[open]').count()) === 0, 'Escape did not close the viewer');
 });
 
 check('film-frame-folder', async (page) => {
@@ -662,7 +662,7 @@ check('viewer-phone-bar', async (page) => {
   await open(page, '/gallery/bird-photography/');
   const total = await page.locator('[data-contact-sheet] [data-frame]').count();
   await page.locator('[data-contact-sheet] [data-frame]').first().click();
-  assert((await page.locator('#gallery-lightbox.active').count()) === 1, 'the viewer did not open');
+  assert((await page.locator('#gallery-lightbox[open]').count()) === 1, 'the viewer did not open');
   const bar = await page.evaluate(() => ['lightbox-bar-prev', 'lightbox-roll', 'lightbox-negative', 'lightbox-bar-next'].map((id) => {
     const box = document.getElementById(id)?.getBoundingClientRect();
     return box ? { id, top: Math.round(box.top), bottom: box.bottom, height: box.height, width: box.width } : { id, missing: true };
@@ -699,7 +699,7 @@ check('viewer-phone-one-frame', async (page) => {
   await open(page, '/gallery/bird-photography/');
   await page.evaluate(() => document.querySelectorAll('[data-contact-sheet] [data-frame]').forEach((el, i) => { if (i > 0) el.setAttribute('hidden', ''); }));
   await page.locator('[data-contact-sheet] [data-frame]').first().click();
-  assert((await page.locator('#gallery-lightbox.active').count()) === 1, 'the viewer did not open');
+  assert((await page.locator('#gallery-lightbox[open]').count()) === 1, 'the viewer did not open');
   assert(!(await page.locator('#lightbox-bar-prev').isVisible()) && !(await page.locator('#lightbox-bar-next').isVisible()), 'previous and next show with one frame');
   await page.locator('#lightbox-roll').click();
   assert((await page.locator('[data-roll-frame]').count()) === 1, `the Roll lists ${await page.locator('[data-roll-frame]').count()} frames, expected 1`);
@@ -954,13 +954,13 @@ check('darkroom-viewer-back', async (page) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.evaluate(() => { document.body.dataset.marker = 'kept'; });
   const frame = page.locator('.lightbox-trigger:visible').first();
-  const closed = async (why) => assert((await page.locator('#gallery-lightbox.active').count()) === 0, `the viewer is still open after ${why}`);
+  const closed = async (why) => assert((await page.locator('#gallery-lightbox[open]').count()) === 0, `the viewer is still open after ${why}`);
   const onDarkroom = async (why) => {
     assert(new URL(page.url()).pathname === '/gallery/', `${why} left the Darkroom for ${new URL(page.url()).pathname}`);
     assert((await page.evaluate(() => document.body.dataset.marker)) === 'kept', `${why} swapped the page instead of only closing the viewer`);
   };
   await frame.click();
-  assert((await page.locator('#gallery-lightbox.active').count()) === 1, 'the viewer did not open');
+  assert((await page.locator('#gallery-lightbox[open]').count()) === 1, 'the viewer did not open');
   await page.goBack();
   await page.waitForTimeout(400);
   await closed('Back');
@@ -2187,6 +2187,78 @@ cursorCheck('cursor-crosshair', async (page) => {
   await wake(page);
   await page.waitForSelector(`${CURSOR}[data-tool="crosshair"]`, { state: 'attached' });
   await page.mouse.move(321, 234);
+// The photograph viewer is a native modal <dialog> over the whole window: the browser keeps the page behind it inert and Tab inside it.
+check('lightbox-dialog', async (page) => {
+  await page.setViewportSize({ width: 1360, height: 860 });
+  await open(page, '/gallery/bird-photography/');
+  const frames = page.locator('.lightbox-trigger:visible');
+  const viewer = page.locator('#gallery-lightbox');
+  const closed = () => page.waitForFunction(() => !document.getElementById('gallery-lightbox').open);
+  await frames.first().click();
+  await page.waitForSelector('#gallery-lightbox[open]');
+  assert(await viewer.evaluate((el) => el.matches(':modal')), 'the viewer opened, but not as a modal');
+  assert(await page.evaluate(() => document.activeElement?.matches('#gallery-lightbox .gallery-lightbox-close') ?? false), 'focus did not land on the close button');
+  assert(await page.evaluate(() => getComputedStyle(document.body).overflow !== 'hidden'), 'the page is locked with body overflow instead of the dialog containing the scroll');
+  // Tab never reaches the page behind the viewer. The browser does not wrap focus the way the hand-written trap did: after the
+  // last control focus goes to the browser's own interface (the document's active element is then the body), and then back in.
+  for (let i = 0; i < 12; i++) {
+    await page.keyboard.press('Tab');
+    const where = await page.evaluate(() => {
+      const el = document.activeElement;
+      if (!el || el === document.body) return 'browser';
+      return el.closest('#gallery-lightbox') ? 'viewer' : `page: ${el.tagName.toLowerCase()} ${(el.textContent ?? '').trim().slice(0, 20)}`;
+    });
+    assert(where === 'viewer' || where === 'browser', `Tab number ${i + 1} reached the page behind the viewer: ${where}`);
+  }
+  // The page scrolls nowhere behind the viewer.
+  assert(await page.evaluate(() => document.documentElement.scrollHeight > innerHeight), 'the page is too short to test scrolling behind the viewer');
+  await page.mouse.move(4, 4);
+  await page.mouse.wheel(0, 600);
+  await page.waitForTimeout(400);
+  const scrolled = await page.evaluate(() => window.scrollY);
+  assert(scrolled === 0, `the page scrolled ${scrolled}px behind the open viewer`);
+  // Esc closes it, and focus goes to the frame that was showing, not the one that opened it.
+  await page.locator('#gallery-lightbox .gallery-lightbox-close').focus();
+  await page.keyboard.press('ArrowRight');
+  assert((await page.locator('#lightbox-counter').textContent()).trim().startsWith('2 /'), 'ArrowRight did not move to frame 2');
+  await page.keyboard.press('Escape');
+  await closed();
+  // The close event fires a task after `open` clears, and the script moves focus in that handler, so wait for it.
+  const focusedFrame = () => page.evaluate(() => {
+    const shown = Array.from(document.querySelectorAll('.lightbox-trigger')).filter((el) => !el.closest('[hidden]'));
+    return shown.indexOf(document.activeElement);
+  });
+  await page.waitForFunction(() => document.activeElement?.matches('.lightbox-trigger') && document.activeElement !== document.querySelector('.lightbox-trigger:not([hidden])'), undefined, { timeout: 3000 }).catch(() => {});
+  const landed = await focusedFrame();
+  assert(landed === 1, `after closing on frame 2, focus is on frame ${landed + 1}`);
+  // A click outside the viewer window, on the dialog's own padding, closes it too.
+  await frames.first().click();
+  await page.waitForSelector('#gallery-lightbox[open]');
+  await page.mouse.click(4, 4);
+  await closed();
+  // And it opens again afterwards.
+  await frames.first().click();
+  await page.waitForSelector('#gallery-lightbox[open]');
+  assert((await page.locator('#lightbox-counter').textContent()).trim().startsWith('1 /'), 'the viewer did not reopen on frame 1');
+});
+
+// Esc closes an open Roll first, and the next Esc closes the viewer.
+check('lightbox-dialog-roll-escape', async (page) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await open(page, '/gallery/bird-photography/');
+  await page.locator('.lightbox-trigger:visible').first().click();
+  await page.waitForSelector('#gallery-lightbox[open]');
+  await page.locator('#lightbox-roll').click();
+  assert((await page.locator('#lightbox-roll').getAttribute('aria-expanded')) === 'true', 'the Roll did not open');
+  await page.keyboard.press('Escape');
+  await page.waitForTimeout(300);
+  assert((await page.locator('#gallery-lightbox[open]').count()) === 1, 'the first Esc closed the viewer; it should have closed the Roll');
+  assert((await page.locator('#lightbox-roll').getAttribute('aria-expanded')) === 'false', 'the first Esc left the Roll open');
+  assert(await page.evaluate(() => document.activeElement?.id === 'lightbox-roll'), 'focus did not go back to the Roll button');
+  await page.keyboard.press('Escape');
+  await page.waitForFunction(() => !document.getElementById('gallery-lightbox').open);
+}, { hasTouch: true });
+
 // The keyboard shortcuts modal is a native <dialog> opened with showModal(): "?" opens it, a second "?" shows the hidden group, a third closes it.
 check('shortcuts-dialog', async (page) => {
   await open(page, '/bits/');

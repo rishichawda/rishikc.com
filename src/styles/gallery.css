@@ -65,22 +65,41 @@
 }
 
 /* ─── Lightbox: a boxed viewer window — the photograph whole on the left, a caption rail on the right ─── */
+/* The viewer is a modal <dialog> that fills the window; the viewer window sits inside it, so a click on the
+   dialog itself is a click outside the window. The page's reset zeroes every margin and border, so only the size is set. */
 .gallery-lightbox {
-  position: fixed;
-  inset: 0;
-  z-index: 200;
-  display: flex;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
   padding: 32px;
+  overflow: hidden;
+  /* A scroll gesture over the viewer never reaches the page behind it. */
+  overscroll-behavior: contain;
   background: rgba(10, 13, 11, 0.97);
   color: #edefec;
   opacity: 0;
-  pointer-events: none;
-  transition: opacity 200ms ease-out;
+  transition-property: opacity, display, overlay;
+  transition-duration: 200ms;
+  transition-timing-function: ease-out;
+  transition-behavior: allow-discrete;
 }
 
-.gallery-lightbox.active {
+.gallery-lightbox[open] {
+  display: flex;
   opacity: 1;
-  pointer-events: auto;
+}
+
+@starting-style {
+  .gallery-lightbox[open] {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .gallery-lightbox {
+    transition: none;
+  }
 }
 
 .viewer-window {

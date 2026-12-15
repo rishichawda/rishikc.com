@@ -2,13 +2,13 @@
 /* Rich lightbox — caption, counter, prev/next navigation, keyboard support */
 ---
 
-<div id="gallery-lightbox" class="gallery-lightbox" role="dialog" aria-modal="true" aria-label="Image viewer">
+<dialog id="gallery-lightbox" class="gallery-lightbox" aria-label="Image viewer">
   <div class="viewer-window" data-viewer-window>
     <div class="viewer-bar">
       <span id="lightbox-path" class="viewer-path"></span>
       <span class="viewer-actions">
         <span id="lightbox-counter" class="viewer-counter" aria-live="polite"></span>
-        <button type="button" class="gallery-lightbox-close" aria-label="Close image viewer">Close <span class="viewer-key" aria-hidden="true">Esc</span></button>
+        <button type="button" class="gallery-lightbox-close" autofocus>Close <span class="viewer-key" aria-hidden="true">Esc</span></button>
       </span>
     </div>
     <div class="viewer-body">
@@ -34,7 +34,7 @@
     <div id="lightbox-roll-sheet" class="viewer-roll" data-roll-sheet role="group" aria-label="All frames" hidden></div>
     <div class="viewer-foot"><span>&larr; &rarr; previous / next</span><span>Esc closes</span></div>
   </div>
-</div>
+</dialog>
 
 <script is:inline>
   document.addEventListener("astro:page-load", () => {
@@ -105,7 +105,7 @@
 
     function buildRoll() {
       if (!rollSheet) return;
-      rollSheet.innerHTML = "";
+      rollSheet.replaceChildren();
       triggers.forEach(function(trigger, i) {
         var source = trigger.querySelector("img");
         var frame = document.createElement("button");
@@ -175,7 +175,7 @@
 
       // The rail lists what is known about the frame, one row each; an unknown one is left out.
       if (metaEl) {
-        metaEl.innerHTML = "";
+        metaEl.replaceChildren();
         var shownDate = date ? new Date(date + "T00:00:00Z").toLocaleDateString("en-US", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" }) : "";
         [["Camera", camera], ["Exposure", settings], ["Place", place], ["Date", shownDate]].forEach(function(row) {
           if (!row[1]) return;
@@ -204,27 +204,15 @@
       markRoll();
     }
 
-    // The lightbox lives inside <main>, so make everything around it inert, level by level,
-    // instead of <main> itself. Inerting an ancestor would make the lightbox unclickable.
-    function setBackgroundInert(inert) {
-      for (var node = lightbox; node.parentElement; node = node.parentElement) {
-        Array.from(node.parentElement.children).forEach(function(sibling) {
-          if (sibling === node || sibling.tagName === "SCRIPT") return;
-          sibling.toggleAttribute("inert", inert);
-        });
-        if (node.parentElement === document.body) break;
-      }
-    }
-
+    // The viewer is a modal <dialog>: the browser makes the page behind it inert, keeps Tab inside it, closes it on Esc
+    // and puts focus on the close button (autofocus). The script keeps the photograph, the Roll and the history entry.
     function openLightbox(index) {
       collectTriggers();
       // The Roll is built when it is asked for, so opening the viewer fetches nothing for it.
-      if (rollSheet) rollSheet.innerHTML = "";
+      if (rollSheet) rollSheet.replaceChildren();
       showImage(index);
-      lightbox.classList.add("active");
-      document.body.style.overflow = "hidden";
-      setBackgroundInert(true);
       hasInteracted = false;
+      lightbox.showModal();
       showSwipeHint();
       // The viewer takes one history entry, so the browser's Back gesture closes it instead of leaving the page.
       // Astro's router swaps the page on any move between two entries that carry its state, and ignores entries
@@ -237,43 +225,37 @@
       } catch (error) {
         pushedEntry = false;
       }
-      // Move focus to the close button after the lightbox is visible
-      requestAnimationFrame(function() {
-        if (closeBtn) closeBtn.focus();
-      });
     }
 
-    function closeLightbox() {
-      lightbox.classList.remove("active");
+    // Every way of closing ends here: Esc, the Close button, a click outside the window, a swipe down and Back.
+    lightbox.addEventListener("close", function() {
       // The sheet and the negative do not outlast the viewer.
       closeRoll();
       lightbox.classList.remove("negative");
       if (negativeBtn) negativeBtn.setAttribute("aria-pressed", "false");
-      document.body.style.overflow = "";
-      setBackgroundInert(false);
       lightboxImg.style.transform = "";
       lightboxImg.style.opacity = "";
       lightboxImg.style.transition = "";
       lightboxImg.src = "";
-      // Return focus to the trigger element that opened the lightbox
+      // The browser returns focus to the frame that opened the viewer; the frame shown last is the better place.
       var returnTarget = triggers[currentIndex];
       if (returnTarget && typeof returnTarget.focus === "function") {
         returnTarget.focus();
       }
-    }
-
-    // Close, Escape, a tap outside and a swipe down give the history entry back, which closes the viewer through
-    // popstate. Back does the same, so every way of closing leaves the stack as it was before the viewer opened.
-    function dismissLightbox() {
+      // Give the history entry back, which leaves the stack as it was before the viewer opened. Back has already done it
+      // when it was what closed the viewer.
       if (pushedEntry) history.back();
-      else closeLightbox();
+    });
+
+    function dismissLightbox() {
+      lightbox.close();
     }
 
     window.addEventListener("popstate", function() {
-      if (!lightbox.classList.contains("active") || !pushedEntry) return;
+      if (!pushedEntry) return;
       pushedEntry = false;
       history.replaceState(routerState, "");
-      closeLightbox();
+      if (lightbox.open) lightbox.close();
     });
 
     function navigate(delta) {
@@ -321,47 +303,17 @@
     });
 
     document.addEventListener("keydown", (e) => {
-      if (!lightbox.classList.contains("active")) return;
-      if (e.key === "Escape") {
-        // An open Roll closes first; a second Escape closes the viewer.
-        if (rollSheet && !rollSheet.hidden) {
-          closeRoll();
-          if (rollBtn) rollBtn.focus();
-        } else {
-          dismissLightbox();
-        }
-      }
+      if (!lightbox.open) return;
       if (e.key === "ArrowLeft") navigate(-1);
       if (e.key === "ArrowRight") navigate(1);
     });
 
-    // ─── Focus Trap ───
-    lightbox.addEventListener("keydown", function(e) {
-      if (e.key !== "Tab" || !lightbox.classList.contains("active")) return;
-
-      var focusable = Array.from(
-        lightbox.querySelectorAll('button:not([disabled]):not([style*="display: none"]):not([style*="display:none"])')
-      ).filter(function(el) {
-        return el.offsetParent !== null; // visible only
-      });
-
-      if (focusable.length === 0) return;
-
-      var first = focusable[0];
-      var last = focusable[focusable.length - 1];
-
-      if (e.shiftKey) {
-        // Shift+Tab: if focus is on the first element, wrap to the last
-        if (document.activeElement === first) {
-          e.preventDefault();
-          last.focus();
-        }
-      } else {
-        // Tab: if focus is on the last element, wrap to the first
-        if (document.activeElement === last) {
-          e.preventDefault();
-          first.focus();
-        }
+    // Esc is the browser's close request. An open Roll closes first; a second Escape closes the viewer.
+    lightbox.addEventListener("cancel", (e) => {
+      if (rollSheet && !rollSheet.hidden) {
+        e.preventDefault();
+        closeRoll();
+        if (rollBtn) rollBtn.focus();
       }
     });
 
@@ -377,7 +329,7 @@
     var DISMISS_THRESHOLD = 120;
 
     lightbox.addEventListener("touchstart", function(e) {
-      if (!lightbox.classList.contains("active")) return;
+      if (!lightbox.open) return;
       // A finger inside the Roll scrolls the Roll; the swipe gestures belong to the photograph.
       if (e.target.closest && e.target.closest("[data-roll-sheet]")) {
         isSwiping = false;
@@ -393,7 +345,7 @@
     }, { passive: true });
 
     lightbox.addEventListener("touchmove", function(e) {
-      if (!isSwiping || !lightbox.classList.contains("active")) return;
+      if (!isSwiping || !lightbox.open) return;
       var touch = e.touches[0];
       var dx = touch.clientX - touchStartX;
       var dy = touch.clientY - touchStartY;
@@ -423,7 +375,7 @@
     }, { passive: false });
 
     lightbox.addEventListener("touchend", function(e) {
-      if (!isSwiping || !lightbox.classList.contains("active")) return;
+      if (!isSwiping || !lightbox.open) return;
       isSwiping = false;
       hasInteracted = true;
 
