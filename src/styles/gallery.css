@@ -8,8 +8,25 @@
   height: 3px;
   background: var(--color-brand);
   z-index: 100;
-  width: 0%;
-  transition: width 50ms linear;
+  width: 100%;
+  transform: scaleX(0);
+  transform-origin: 0 50%;
+}
+
+/* The bar is decorative, so it is a progressive enhancement: the page's own scroll position drives it, and browsers
+   without scroll-driven animations, or visitors who ask for less motion, simply get no bar. */
+@supports (animation-timeline: scroll()) {
+  @media (prefers-reduced-motion: no-preference) {
+    @keyframes gallery-scroll-progress {
+      from { transform: scaleX(0); }
+      to { transform: scaleX(1); }
+    }
+
+    .gallery-progress-bar {
+      animation: gallery-scroll-progress auto linear;
+      animation-timeline: scroll(root);
+    }
+  }
 }
 
 /* ─── Story Card Hover ─── */
