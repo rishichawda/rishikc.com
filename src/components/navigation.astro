@@ -41,6 +41,8 @@ const rooms = (await getCollection("rooms")).map((room) => room.data).sort((a, b
         aria-label="Open menu"
         aria-expanded="false"
         aria-controls="mobile-menu"
+        popovertarget="mobile-menu"
+        popovertargetaction="toggle"
         data-mobile-menu-toggle
       >
         <span class="hamburger-line"></span>
@@ -51,7 +53,7 @@ const rooms = (await getCollection("rooms")).map((room) => room.data).sort((a, b
   </nav>
 </header>
 
-<div id="mobile-menu" class="mobile-menu" role="dialog" aria-label="Navigation menu" aria-hidden="true" data-mobile-menu>
+<div id="mobile-menu" class="mobile-menu" popover data-mobile-menu data-cursor-baseline>
   <nav class="mobile-menu-nav" aria-label="Mobile navigation">
     <RoomsNav rooms={rooms} variant="stack" current={activeRoute} />
     <div class="mobile-find"><FindControl /></div>
@@ -127,17 +129,29 @@ const rooms = (await getCollection("rooms")).map((room) => room.data).sort((a, b
     height: 2px;
     background: var(--color-text);
   }
+  /* The menu is a popover: the browser opens it from the toggle and handles Esc, a click outside and the return of focus.
+     The header stays visible above it, so the panel starts where the header ends (--menu-top, set when it opens).
+     Without the Popover API the menu stays a plain list under the header and the toggle, which could not open it, is hidden. */
   .mobile-menu {
-    position: fixed;
-    inset: 0;
-    z-index: 49;
-    display: none;
-    padding: 96px var(--space-6) var(--space-8);
-    overflow-y: auto;
+    padding: var(--space-6) var(--page-gutter) var(--space-8);
     background: var(--color-bg);
   }
-  .mobile-menu.open {
-    display: block;
+  @supports selector(:popover-open) {
+    .mobile-menu {
+      position: fixed;
+      inset: var(--menu-top, 64px) 0 0 0;
+      width: auto;
+      height: auto;
+      max-width: none;
+      max-height: none;
+      margin: 0;
+      border: 0;
+      padding: var(--space-8) var(--space-6);
+      overflow-y: auto;
+      /* A scroll gesture over the menu never reaches the page behind it. */
+      overscroll-behavior: contain;
+      color: var(--color-text);
+    }
   }
   .mobile-find {
     margin-top: var(--space-8);
@@ -152,6 +166,16 @@ const rooms = (await getCollection("rooms")).map((room) => room.data).sort((a, b
     }
     .nav-container {
       padding: 9px 0;
+    }
+  }
+  @supports not selector(:popover-open) {
+    .mobile-menu-btn {
+      display: none;
+    }
+    @media (min-width: 900px) {
+      .mobile-menu {
+        display: none;
+      }
     }
   }
   /* From 900px up the header is tall at the top of the page and condenses once the page is scrolled. Its box keeps its
@@ -218,65 +242,27 @@ const rooms = (await getCollection("rooms")).map((room) => room.data).sort((a, b
       window.addEventListener('scroll', () => { if (!frame) frame = requestAnimationFrame(update); }, { passive: true, signal });
       update();
     }
-    const mobileMenuBtn = document.querySelector<HTMLButtonElement>('[data-mobile-menu-toggle]');
-    const mobileMenu = document.querySelector<HTMLElement>('[data-mobile-menu]');
-    if (!mobileMenuBtn || !mobileMenu) return;
-    const menu = mobileMenu;
-    const button = mobileMenuBtn;
+    const button = document.querySelector<HTMLButtonElement>('[data-mobile-menu-toggle]');
+    const menu = document.querySelector<HTMLElement>('[data-mobile-menu]');
+    if (!button || !menu || !('showPopover' in menu)) return;
 
-    // The page behind the open menu must not take focus or be read.
-    const inertTargets = () =>
-      ['#main-content', 'footer'].map((selector) => document.querySelector<HTMLElement>(selector)).filter((el): el is HTMLElement => el !== null);
-    // The toggle closes the menu, so it is part of the trap. It comes before the menu in the document, so the list is
-    // in document order: the trap wraps from the last menu control to the toggle and back, and Tab never leaves it.
-    const menuControls = () => Array.from(menu.querySelectorAll<HTMLElement>('a[href], button:not([disabled]), [tabindex]:not([tabindex="-1"])'));
-    const focusable = () => [button, ...menuControls()];
-
-    function trapFocus(event: KeyboardEvent) {
-      if (event.key !== 'Tab') return;
-      const items = focusable();
-      if (items.length === 0) return;
-      const first = items[0];
-      const last = items[items.length - 1];
-      if (event.shiftKey && document.activeElement === first) {
-        event.preventDefault();
-        last.focus();
-      } else if (!event.shiftKey && document.activeElement === last) {
-        event.preventDefault();
-        first.focus();
-      }
-    }
-
-    function setOpen(open: boolean) {
-      menu.classList.toggle('open', open);
-      button.setAttribute('aria-expanded', String(open));
-      button.setAttribute('aria-label', open ? 'Close menu' : 'Open menu');
-      menu.setAttribute('aria-hidden', String(!open));
-      document.body.style.overflow = open ? 'hidden' : '';
-      inertTargets().forEach((el) => (open ? el.setAttribute('inert', '') : el.removeAttribute('inert')));
-      if (open) {
-        document.addEventListener('keydown', trapFocus, { signal });
-        menuControls()[0]?.focus();
-      } else {
-        document.removeEventListener('keydown', trapFocus);
-      }
-    }
-
-    button.addEventListener('click', () => {
-      const wasOpen = menu.classList.contains('open');
-      setOpen(!wasOpen);
-      if (wasOpen) button.focus();
-    });
-    document.addEventListener('keydown', (event) => {
-      if (event.key === 'Escape' && menu.classList.contains('open')) {
-        setOpen(false);
-        button.focus();
+    // The menu is a popover opened by the toggle (popovertarget). The browser provides the top layer, Esc, a click outside
+    // to close, and focus back on the toggle. The header stays usable above the menu, so the panel starts at its bottom edge.
+    menu.addEventListener('beforetoggle', (event) => {
+      if ((event as ToggleEvent).newState === 'open') {
+        menu.style.setProperty('--menu-top', `${Math.round(header?.getBoundingClientRect().bottom ?? 64)}px`);
       }
     }, { signal });
-    menu.querySelectorAll('a').forEach((link) => link.addEventListener('click', () => setOpen(false)));
+    menu.addEventListener('toggle', (event) => {
+      const open = (event as ToggleEvent).newState === 'open';
+      button.setAttribute('aria-expanded', String(open));
+      button.setAttribute('aria-label', open ? 'Close menu' : 'Open menu');
+    }, { signal });
+    // A link to this same page does not swap the header, so the menu must be put away by hand.
+    menu.querySelectorAll('a').forEach((link) => link.addEventListener('click', () => menu.hidePopover()));
     // Past the breakpoint the toggle disappears and the rooms are in the header, so an open menu must not stay.
     window.matchMedia('(min-width: 900px)').addEventListener('change', (event) => {
-      if (event.matches && menu.classList.contains('open')) setOpen(false);
+      if (event.matches && menu.matches(':popover-open')) menu.hidePopover();
     }, { signal });
   }
 

@@ -1691,34 +1691,54 @@ check('search-a11y', async (page) => {
   assert(/nothing|no results/i.test(live), `the live status line says "${live.trim()}" for a search with no results`);
 });
 
+// Below 900px the rooms live in a menu: a native popover opened by the header toggle. The header stays usable above it.
 check('mobile-menu-resize', async (page) => {
   await page.setViewportSize({ width: 390, height: 800 });
   await open(page, '/');
   const button = page.locator('[data-mobile-menu-toggle]');
+  const menu = page.locator('[data-mobile-menu]');
+  const isOpen = () => menu.evaluate((el) => el.matches(':popover-open'));
+  const toggleCaughtUp = (label) => page.waitForFunction((want) => document.querySelector('[data-mobile-menu-toggle]').getAttribute('aria-label') === want, label, { timeout: 2000 })
+    .catch(async () => { throw new Error(`the toggle reads "${await button.getAttribute('aria-label')}", expected "${label}"`); });
   await button.click();
-  assert((await button.getAttribute('aria-label')) === 'Close menu', `the toggle reads "${await button.getAttribute('aria-label')}" while the menu is open`);
-  // Tab must cycle through the menu's controls and the toggle that closes it, and never leave them.
-  const controls = await page.locator('[data-mobile-menu] a[href], [data-mobile-menu] button:not([disabled])').count();
-  let reachedToggle = false;
-  for (let i = 0; i < controls + 2; i++) {
-    await page.keyboard.press('Tab');
-    const where = await page.evaluate(() => {
-      const el = document.activeElement;
-      if (el?.hasAttribute('data-mobile-menu-toggle')) return 'toggle';
-      return el?.closest('[data-mobile-menu]') ? 'menu' : `outside: ${el?.tagName.toLowerCase()} ${(el?.textContent ?? '').trim().slice(0, 20)}`;
-    });
-    assert(where === 'toggle' || where === 'menu', `Tab left the open menu for ${where}`);
-    reachedToggle ||= where === 'toggle';
-  }
-  assert(reachedToggle, 'the toggle is outside the focus trap: Tab never reaches it');
+  assert(await isOpen(), 'the toggle did not open the menu');
+  await toggleCaughtUp('Close menu');
+  assert((await button.getAttribute('aria-expanded')) === 'true', 'the toggle does not say the menu is open');
+  // The header stays visible and clickable above the menu, so the toggle is still the way to close it.
+  const layout = await page.evaluate(() => {
+    const toggle = document.querySelector('[data-mobile-menu-toggle]');
+    const rect = toggle.getBoundingClientRect();
+    const hit = document.elementFromPoint(rect.left + rect.width / 2, rect.top + rect.height / 2);
+    return {
+      toggleHit: hit === toggle || toggle.contains(hit),
+      headerBottom: Math.round(document.querySelector('.site-header').getBoundingClientRect().bottom),
+      menuTop: Math.round(document.querySelector('[data-mobile-menu]').getBoundingClientRect().top),
+      pageInert: document.querySelector('#main-content').hasAttribute('inert'),
+    };
+  });
+  assert(layout.toggleHit, 'the open menu covers the toggle');
+  assert(layout.menuTop === layout.headerBottom, `the menu starts at ${layout.menuTop}px, not at the header's bottom edge (${layout.headerBottom}px)`);
+  assert(!layout.pageInert, 'the page behind the menu is inert; the menu is a popover, not a modal');
+  // Tab goes from the toggle into the menu (the browser treats an open popover as following its invoker).
+  await button.focus();
+  await page.keyboard.press('Tab');
+  assert(await page.evaluate(() => Boolean(document.activeElement?.closest('[data-mobile-menu]'))), 'Tab from the toggle did not enter the open menu');
+  // Esc closes it and focus goes back to the toggle.
+  await page.keyboard.press('Escape');
+  await page.waitForFunction(() => !document.querySelector('[data-mobile-menu]').matches(':popover-open'));
+  await toggleCaughtUp('Open menu');
+  assert(await button.evaluate((el) => el === document.activeElement), 'focus did not return to the toggle after Esc');
+  // The toggle closes it too.
+  await button.click();
+  assert(await isOpen(), 'the toggle did not reopen the menu');
+  await button.click();
+  await page.waitForFunction(() => !document.querySelector('[data-mobile-menu]').matches(':popover-open'));
+  // An open menu does not stay when the window grows past the breakpoint, where the toggle disappears.
+  await button.click();
+  assert(await isOpen(), 'the toggle did not open the menu a third time');
   await page.setViewportSize({ width: 1200, height: 800 });
-  await page.waitForTimeout(300);
-  const state = await page.evaluate(() => ({
-    open: document.querySelector('[data-mobile-menu]').classList.contains('open'),
-    overflow: document.body.style.overflow,
-    inert: document.querySelector('#main-content').hasAttribute('inert'),
-  }));
-  assert(!state.open && state.overflow === '' && !state.inert, `the menu is still locking the page after growing to 1200px: ${JSON.stringify(state)}`);
+  await page.waitForFunction(() => !document.querySelector('[data-mobile-menu]').matches(':popover-open'), null, { timeout: 2000 })
+    .catch(() => { throw new Error('the menu is still open after growing to 1200px'); });
 });
 
 check('darkroom-reentry', async (page) => {
