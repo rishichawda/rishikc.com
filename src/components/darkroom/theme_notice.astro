@@ -70,7 +70,7 @@ const notice = (await getEntry("darkroomNotice", "notice"))?.data;
   .notice-text {
     flex: 1 1 560px;
     margin: 0;
-    font-size: 17px;
+    font-size: var(--text-body);
     line-height: 1.45;
     color: var(--color-text);
   }
@@ -88,7 +88,7 @@ const notice = (await getEntry("darkroomNotice", "notice"))?.data;
     background: transparent;
     color: var(--color-text);
     font-family: var(--font-mono);
-    font-size: 13px;
+    font-size: 0.8125rem;
     cursor: pointer;
   }
   .notice-button.primary,

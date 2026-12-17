@@ -224,13 +224,13 @@ const pageSchemaEntities = [
   }
   .work-note-title {
     margin: 0 0 8px;
-    font-size: 18px;
+    font-size: 1.125rem;
     font-weight: 800;
     letter-spacing: -0.02em;
   }
   .work-note-text {
     margin: 0 0 8px;
-    font-size: 15px;
+    font-size: var(--text-body);
     line-height: 1.5;
   }
   .work-note-text:last-child {
@@ -238,7 +238,7 @@ const pageSchemaEntities = [
   }
   .work-note-kinds {
     font-family: var(--font-mono);
-    font-size: 12px;
+    font-size: 0.75rem;
     letter-spacing: 0.08em;
     text-transform: uppercase;
     color: var(--color-text-secondary);
@@ -300,7 +300,7 @@ const pageSchemaEntities = [
   
   .step-label {
     font-family: var(--font-mono);
-    font-size: 11px;
+    font-size: 0.75rem;
     color: var(--color-text-muted);
     text-align: center;
     width: 32px;
@@ -352,7 +352,7 @@ const pageSchemaEntities = [
   }
   .subject-hint {
     font-family: var(--font-body);
-    font-size: 12px;
+    font-size: 0.75rem;
     color: var(--color-text-tertiary);
     line-height: 1.4;
   }
@@ -422,7 +422,7 @@ const pageSchemaEntities = [
   /* Error */
   .error-text {
     font-family: var(--font-ui);
-    font-size: 13px;
+    font-size: 0.8125rem;
     color: #ef4444;
     margin-top: var(--space-2);
   }
@@ -584,7 +584,7 @@ const pageSchemaEntities = [
     text-align: left;
   }
   .page-title {
-    font-size: clamp(48px, 8vw, 96px);
+    font-size: clamp(3rem, 8vw, 6rem);
     font-weight: 800;
     line-height: 0.95;
     letter-spacing: -0.045em;
@@ -635,7 +635,7 @@ const pageSchemaEntities = [
   .page-subtitle {
     flex: 0 1 460px;
     margin: 0;
-    font-size: 20px;
+    font-size: var(--text-lead);
     color: var(--color-text-secondary);
   }
   .form-container {
@@ -693,7 +693,7 @@ const pageSchemaEntities = [
     background: transparent;
     color: var(--color-text);
     font-family: var(--font-mono);
-    font-size: 11px;
+    font-size: 0.75rem;
   }
   .step-dot.active,
   .step-dot.completed {
@@ -703,12 +703,12 @@ const pageSchemaEntities = [
   .step-label,
   .step-label.active {
     font-family: var(--font-mono);
-    font-size: 12px;
+    font-size: 0.75rem;
     font-weight: 400;
     color: var(--color-text);
   }
   .step-title {
-    font-size: clamp(32px, 4vw, 44px);
+    font-size: clamp(2rem, 4vw, 2.75rem);
     font-weight: 800;
     letter-spacing: -0.03em;
   }
@@ -750,14 +750,14 @@ const pageSchemaEntities = [
   .subject-card.selected .subject-label {
     padding-left: 22px;
     font-family: var(--font-display);
-    font-size: 22px;
+    font-size: 1.375rem;
     font-weight: 800;
     letter-spacing: -0.02em;
     color: inherit;
   }
   .subject-card .subject-hint,
   .subject-card.selected .subject-hint {
-    font-size: 15px;
+    font-size: var(--text-body);
     color: inherit;
     opacity: 0.85;
   }
@@ -768,7 +768,7 @@ const pageSchemaEntities = [
     background: var(--color-text);
     color: var(--color-bg);
     font-family: var(--font-body);
-    font-size: 16px;
+    font-size: 1rem;
     font-weight: 600;
     transition: background-color 0.15s ease, color 0.15s ease;
   }
@@ -786,7 +786,7 @@ const pageSchemaEntities = [
     background: transparent;
     color: var(--color-text);
     font-family: var(--font-body);
-    font-size: 16px;
+    font-size: 1rem;
     font-weight: 600;
   }
   .nav-prev:hover {
@@ -822,7 +822,7 @@ const pageSchemaEntities = [
       border-bottom: 1px solid var(--color-border-strong);
     }
     .step-label {
-      font-size: 11px;
+      font-size: 0.75rem;
       overflow-wrap: anywhere;
     }
   }

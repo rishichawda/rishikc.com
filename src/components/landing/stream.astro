@@ -60,14 +60,14 @@ const month = (date: Date) => date.toLocaleDateString("en-US", { month: "short",
   }
   .stream-title {
     margin: 0;
-    font-size: clamp(32px, 4vw, 44px);
+    font-size: clamp(2rem, 4vw, 2.75rem);
     font-weight: 800;
     letter-spacing: -0.03em;
   }
   .stream-note {
     margin: 0;
     font-family: var(--font-mono);
-    font-size: 13px;
+    font-size: 0.8125rem;
     color: var(--color-text-secondary);
   }
   .stream-list {
@@ -87,7 +87,7 @@ const month = (date: Date) => date.toLocaleDateString("en-US", { month: "short",
   .stream-kind,
   .stream-aside {
     font-family: var(--font-mono);
-    font-size: 14px;
+    font-size: 0.875rem;
     letter-spacing: 0.08em;
     text-transform: uppercase;
     color: var(--color-text-tertiary);
@@ -100,7 +100,7 @@ const month = (date: Date) => date.toLocaleDateString("en-US", { month: "short",
   .stream-link {
     min-width: 0;
     color: inherit;
-    font-size: 24px;
+    font-size: 1.5rem;
     font-weight: 600;
     letter-spacing: -0.01em;
     line-height: 1.25;
@@ -112,14 +112,14 @@ const month = (date: Date) => date.toLocaleDateString("en-US", { month: "short",
     text-underline-offset: 4px;
   }
   .stream-attribution {
-    font-size: 15px;
+    font-size: var(--text-body-sm);
     font-weight: 400;
     color: var(--color-text-tertiary);
   }
   /* Maturity reads as a quiet word in the stream; the accent chip is for the Notebook's own cards. */
   .stream-stamp {
     margin-right: 28px;
-    font-size: 13px;
+    font-size: 0.8125rem;
     letter-spacing: 0;
     text-transform: lowercase;
     color: var(--color-text-secondary);
@@ -133,18 +133,18 @@ const month = (date: Date) => date.toLocaleDateString("en-US", { month: "short",
     }
     .stream-kind,
     .stream-aside {
-      font-size: 11px;
+      font-size: 0.75rem;
     }
     .stream-link {
       grid-column: 1 / -1;
       grid-row: 2;
-      font-size: 19px;
+      font-size: 1.125rem;
     }
     .stream-attribution {
-      font-size: 13px;
+      font-size: 0.8125rem;
     }
     .stream-stamp {
-      font-size: 12px;
+      font-size: 0.75rem;
     }
   }
 </style>

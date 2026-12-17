@@ -182,7 +182,7 @@ const pageSchemaEntities = [
     }
     .page-title {
         margin: 0;
-        font-size: clamp(56px, 9vw, 122px);
+        font-size: clamp(3.5rem, 9vw, 7.625rem);
         font-weight: 800;
         line-height: 0.95;
         letter-spacing: -0.045em;
@@ -190,7 +190,7 @@ const pageSchemaEntities = [
     .page-subtitle {
         flex: 0 1 460px;
         margin: 0;
-        font-size: 20px;
+        font-size: var(--text-lead);
         line-height: 1.5;
         color: var(--color-text-secondary);
     }
@@ -203,14 +203,14 @@ const pageSchemaEntities = [
     }
     .section-title {
         margin: 0;
-        font-size: clamp(32px, 4vw, 44px);
+        font-size: clamp(2rem, 4vw, 2.75rem);
         font-weight: 800;
         letter-spacing: -0.03em;
     }
     .section-note {
         margin: 0;
         font-family: var(--font-mono);
-        font-size: 13px;
+        font-size: 0.8125rem;
         color: var(--color-text-secondary);
     }
     /* Each section opens on a 2px rule; the first one doubles as the rule under the page title. */
@@ -250,13 +250,13 @@ const pageSchemaEntities = [
     }
     .series-kind {
         font-family: var(--font-mono);
-        font-size: 11px;
+        font-size: 0.75rem;
         letter-spacing: 0.08em;
         text-transform: uppercase;
         color: var(--color-text-secondary);
     }
     .series-name {
-        font-size: 26px;
+        font-size: 1.625rem;
         font-weight: 800;
         line-height: 1.15;
         letter-spacing: -0.02em;
@@ -292,7 +292,7 @@ const pageSchemaEntities = [
         background: transparent;
         color: var(--color-text);
         font-family: var(--font-body);
-        font-size: 20px;
+        font-size: 1.25rem;
         appearance: none;
     }
     .search-input::placeholder {
@@ -305,7 +305,7 @@ const pageSchemaEntities = [
     .search-hint {
         padding-right: 10px;
         font-family: var(--font-mono);
-        font-size: 12px;
+        font-size: 0.75rem;
         color: var(--color-text-tertiary);
     }
     .search-clear {
@@ -318,7 +318,7 @@ const pageSchemaEntities = [
         background: transparent;
         color: var(--color-text);
         font-family: var(--font-mono);
-        font-size: 13px;
+        font-size: 0.8125rem;
         cursor: pointer;
     }
     .search-clear[hidden],
@@ -329,7 +329,7 @@ const pageSchemaEntities = [
         padding: 1px 6px;
         border: 1px solid var(--color-text-tertiary);
         font-family: inherit;
-        font-size: 11px;
+        font-size: 0.75rem;
         color: var(--color-text-secondary);
     }
     .category-filter {
@@ -342,7 +342,7 @@ const pageSchemaEntities = [
         gap: 10px;
     }
     .chip-count {
-        font-size: 11px;
+        font-size: 0.75rem;
         color: var(--color-text-tertiary);
     }
     .chip:hover .chip-count,
@@ -357,7 +357,7 @@ const pageSchemaEntities = [
         min-height: 20px;
         margin: 18px 0 12px;
         font-family: var(--font-mono);
-        font-size: 13px;
+        font-size: 0.8125rem;
         color: var(--color-text-secondary);
     }
     /* The marks are made by the script, so they carry no scoped-style attribute. */
@@ -376,7 +376,7 @@ const pageSchemaEntities = [
         background: transparent;
         color: var(--color-text);
         font-family: var(--font-mono);
-        font-size: 13px;
+        font-size: 0.8125rem;
         cursor: pointer;
     }
     .chip:hover,
@@ -396,7 +396,7 @@ const pageSchemaEntities = [
     .row-desc {
         display: block;
         margin-top: 6px;
-        font-size: 16px;
+        font-size: var(--text-body);
         line-height: 1.5;
         color: var(--color-text-secondary);
     }
@@ -404,21 +404,21 @@ const pageSchemaEntities = [
         display: block;
         margin-top: 4px;
         font-family: var(--font-mono);
-        font-size: 12px;
+        font-size: 0.75rem;
         font-weight: 600;
         color: var(--color-text-secondary);
     }
     .row-cat {
         margin: 0;
         font-family: var(--font-mono);
-        font-size: 14px;
+        font-size: 0.875rem;
         text-align: right;
         color: var(--color-text-secondary);
     }
     .tag-note {
         margin: 8px 0;
         font-family: var(--font-mono);
-        font-size: 13px;
+        font-size: 0.8125rem;
     }
     .archive {
         margin: 0;
@@ -446,11 +446,11 @@ const pageSchemaEntities = [
     }
     .row-date {
         font-family: var(--font-mono);
-        font-size: 14px;
+        font-size: 0.875rem;
         color: var(--color-text-secondary);
     }
     .row-link {
-        font-size: clamp(20px, 2.2vw, 24px);
+        font-size: clamp(1.25rem, 2.2vw, 1.5rem);
         font-weight: 600;
         letter-spacing: -0.01em;
         line-height: 1.2;
@@ -473,7 +473,7 @@ const pageSchemaEntities = [
     .row-meta {
         margin: 6px 0 0;
         font-family: var(--font-mono);
-        font-size: 12px;
+        font-size: 0.75rem;
         color: var(--color-text-tertiary);
     }
     /* The banner waits off the right edge and slides in under the pointer. */
@@ -518,7 +518,7 @@ const pageSchemaEntities = [
     }
     .empty-head {
         margin: 0;
-        font-size: 28px;
+        font-size: 1.75rem;
         font-weight: 700;
         line-height: 1.15;
         letter-spacing: -0.02em;
@@ -528,7 +528,7 @@ const pageSchemaEntities = [
         max-width: 62ch;
         margin: 0;
         font-family: var(--font-mono);
-        font-size: 13px;
+        font-size: 0.8125rem;
         line-height: 1.6;
         color: var(--color-text-secondary);
     }
@@ -546,7 +546,7 @@ const pageSchemaEntities = [
         background: transparent;
         color: var(--color-text);
         font-family: var(--font-mono);
-        font-size: 13px;
+        font-size: 0.8125rem;
         cursor: pointer;
     }
     .act-primary {
@@ -570,7 +570,7 @@ const pageSchemaEntities = [
             min-height: 56px;
         }
         .search-input {
-            font-size: 17px;
+            font-size: var(--text-body);
         }
         .search-hint {
             display: none;
@@ -587,7 +587,7 @@ const pageSchemaEntities = [
             padding: 24px 20px;
         }
         .empty-head {
-            font-size: 22px;
+            font-size: 1.375rem;
         }
     }
     @media (prefers-reduced-motion: reduce) {

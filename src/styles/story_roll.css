@@ -24,14 +24,14 @@
 .story-title {
   margin: 0;
   font-family: var(--font-display);
-  font-size: 40px;
+  font-size: 2.5rem;
   font-weight: 700;
   line-height: 1;
   letter-spacing: -0.02em;
   overflow-wrap: anywhere;
 }
 .story-prologue {
-  font-size: 15px;
+  font-size: var(--text-body);
   line-height: 1.55;
   color: var(--color-text-secondary);
 }
@@ -44,7 +44,7 @@
 .story-meta {
   margin: 0;
   font-family: var(--font-mono);
-  font-size: 11px;
+  font-size: 0.75rem;
   letter-spacing: 0.06em;
   text-transform: uppercase;
   color: var(--color-text-tertiary);
@@ -100,7 +100,7 @@
   gap: 12px;
   padding-top: 6px;
   font-family: var(--font-mono);
-  font-size: 10px;
+  font-size: 0.8125rem;
   line-height: 1.5;
   letter-spacing: 0.02em;
   color: var(--ink-3);
@@ -126,7 +126,7 @@
 }
 .story-block-time {
   font-family: var(--font-mono);
-  font-size: 20px;
+  font-size: 1.25rem;
   font-weight: 500;
   letter-spacing: 0.02em;
   color: var(--color-accent);
@@ -134,14 +134,14 @@
 .story-block-title {
   margin: 0;
   font-family: var(--font-display);
-  font-size: 26px;
+  font-size: 1.625rem;
   font-weight: 700;
   line-height: 1.1;
   letter-spacing: -0.02em;
 }
 .story-block-when {
   font-family: var(--font-mono);
-  font-size: 11px;
+  font-size: 0.75rem;
   letter-spacing: 0.06em;
   text-transform: uppercase;
   color: var(--color-accent);
@@ -150,7 +150,7 @@
   padding: 2px 8px;
   border: 1px solid var(--color-accent);
   font-family: var(--font-mono);
-  font-size: 12px;
+  font-size: 0.75rem;
   color: var(--color-text);
 }
 .story-block-label {
@@ -164,7 +164,7 @@
 }
 .story-block-span {
   font-family: var(--font-mono);
-  font-size: 11px;
+  font-size: 0.75rem;
   color: var(--color-text-tertiary);
 }
 .story-block-progress {
@@ -181,7 +181,7 @@
 .story-words {
   margin: 0;
   padding: 14px 0 22px;
-  font-size: 15px;
+  font-size: var(--text-body);
   line-height: 1.6;
   color: var(--ink-2);
 }
@@ -191,7 +191,7 @@
   padding: 18px 0 24px 20px;
   border-left: 2px solid var(--color-accent);
   font-family: var(--font-display);
-  font-size: 22px;
+  font-size: 1.375rem;
   font-style: italic;
   line-height: 1.4;
   color: var(--ink);
@@ -200,7 +200,7 @@
   content: "\201C";
   display: block;
   height: 28px;
-  font-size: 64px;
+  font-size: 4rem;
   font-style: normal;
   line-height: 0.9;
   color: var(--color-accent);
@@ -208,7 +208,7 @@
 .story-quote footer {
   margin-top: 10px;
   font-family: var(--font-mono);
-  font-size: 12px;
+  font-size: 0.75rem;
   font-style: normal;
   color: var(--ink-3);
 }
@@ -220,7 +220,7 @@
   padding-top: 14px;
   border-top: 1px solid var(--color-border);
   font-family: var(--font-mono);
-  font-size: 11px;
+  font-size: 0.75rem;
   letter-spacing: 0.12em;
   text-transform: uppercase;
   color: var(--color-text-tertiary);
@@ -234,7 +234,7 @@
 }
 .story-epilogue-body p {
   margin: 0;
-  font-size: 18px;
+  font-size: var(--text-body);
   line-height: 1.6;
 }
 .story-epilogue-body p + p {
@@ -247,7 +247,7 @@
 .story-gear {
   margin-top: 18px !important;
   font-family: var(--font-mono);
-  font-size: 12px !important;
+  font-size: 0.75rem !important;
   color: var(--color-text-tertiary);
 }
 .story-note {
@@ -293,11 +293,11 @@
   }
 
   .story-title {
-    font-size: 60px;
+    font-size: 3.75rem;
   }
   .story-prologue {
     max-width: 620px;
-    font-size: 16px;
+    font-size: var(--text-body);
   }
   /* The map's own cue already counts the frames and blocks. */
   .story-layout.has-map .story-meta {
@@ -322,7 +322,7 @@
     margin: 0 auto;
   }
   .story-caption {
-    font-size: 11px;
+    font-size: 0.8125rem;
   }
   /* A row of frames shares one panel, with its sprocket holes down the two outer sides. */
   .story-row {
@@ -370,10 +370,10 @@
     padding-top: 18px;
   }
   .story-block-title {
-    font-size: 30px;
+    font-size: 1.875rem;
   }
   .story-block-when {
-    font-size: 12px;
+    font-size: 0.75rem;
   }
   .story-block-meta {
     flex-direction: row;
@@ -381,7 +381,7 @@
     gap: 14px;
   }
   .story-block-span {
-    font-size: 12px;
+    font-size: 0.75rem;
   }
   .story-block-progress {
     flex: 1;
@@ -389,7 +389,7 @@
   .story-words {
     max-width: 640px;
     padding: 0 0 28px;
-    font-size: 17px;
+    font-size: var(--text-body);
     line-height: 1.5;
   }
   .story-epilogue-body {
@@ -413,7 +413,7 @@
   .story-map-cue {
     margin: 0;
     font-family: var(--font-mono);
-    font-size: 12px;
+    font-size: 0.75rem;
     letter-spacing: 0.08em;
     color: var(--color-text-secondary);
   }
@@ -443,7 +443,7 @@
   }
   .story-map-title {
     font-family: var(--font-mono);
-    font-size: 11px;
+    font-size: 0.75rem;
     color: var(--color-text-secondary);
   }
   /* A block's frames wrap in rows, so a block of many frames stays short. */
@@ -471,7 +471,7 @@
     padding: 0 12px;
     border: 1px solid var(--color-border-strong);
     font-family: var(--font-mono);
-    font-size: 13px;
+    font-size: 0.8125rem;
     color: var(--color-text);
     text-decoration: none;
   }
@@ -491,7 +491,7 @@
 .story-sheet-count {
   margin: 4px 0 14px;
   font-family: var(--font-mono);
-  font-size: 12px;
+  font-size: 0.75rem;
   color: var(--color-text-tertiary);
 }
 .story-sheet-paper {
@@ -551,7 +551,7 @@
   display: flex;
   justify-content: space-between;
   font-family: var(--font-mono);
-  font-size: 8px;
+  font-size: 0.5rem;
   letter-spacing: 0.06em;
   color: #c98a3e;
 }
@@ -567,7 +567,7 @@
     grid-template-columns: repeat(6, minmax(0, 1fr));
   }
   .story-sheet-edge {
-    font-size: 9px;
+    font-size: 0.5625rem;
   }
 }
 
@@ -629,7 +629,7 @@
   letter-spacing: 0.06em;
 }
 .story-roll-label {
-  font-size: 11px;
+  font-size: 0.75rem;
   text-transform: uppercase;
   color: var(--color-text-tertiary);
 }
@@ -643,7 +643,7 @@
   border: 2px solid var(--color-text);
   background: transparent;
   color: var(--color-text);
-  font-size: 18px;
+  font-size: 1.125rem;
   cursor: pointer;
 }
 .story-roll-btn:disabled {
@@ -689,7 +689,7 @@
   gap: 12px;
   max-width: 260px;
   padding-top: 6px;
-  font-size: 10px;
+  font-size: 0.8125rem;
   color: var(--color-text-tertiary);
 }
 .story-roll-number {
@@ -702,7 +702,7 @@
   padding-top: 10px;
 }
 .story-roll-count {
-  font-size: 12px;
+  font-size: 0.75rem;
   color: var(--color-text);
 }
 .story-roll-bar {
@@ -716,7 +716,7 @@
   background: var(--color-accent);
 }
 .story-roll-all {
-  font-size: 12px;
+  font-size: 0.75rem;
   color: var(--color-text-tertiary);
   text-decoration: underline;
   white-space: nowrap;
@@ -738,7 +738,7 @@
   }
   .story-roll-caption {
     color: var(--ink-3);
-    font-size: 11px;
+    font-size: 0.8125rem;
   }
 }
 
@@ -804,7 +804,7 @@
   justify-content: space-between;
   padding-right: 8px;
   font-family: var(--font-mono);
-  font-size: 10px;
+  font-size: 0.75rem;
   letter-spacing: 0.02em;
   color: var(--ink-3);
 }
@@ -822,7 +822,7 @@
 }
 .focus-kicker {
   font-family: var(--font-mono);
-  font-size: 11px;
+  font-size: 0.75rem;
   letter-spacing: 0.06em;
   text-transform: uppercase;
   color: var(--color-text-tertiary);
@@ -842,7 +842,7 @@
 }
 .focus-step-tag {
   font-family: var(--font-mono);
-  font-size: 11px;
+  font-size: 0.75rem;
   letter-spacing: 0.06em;
   color: var(--color-accent);
 }
@@ -863,7 +863,7 @@
 }
 .focus-thumbs-label {
   font-family: var(--font-mono);
-  font-size: 11px;
+  font-size: 0.75rem;
   letter-spacing: 0.06em;
   text-transform: uppercase;
   color: var(--color-text-tertiary);
@@ -924,7 +924,7 @@
     height: auto;
   }
   .focus-foot {
-    font-size: 11px;
+    font-size: 0.75rem;
   }
   .focus-text {
     max-width: 520px;
@@ -935,13 +935,13 @@
     gap: 20px;
   }
   .focus-head .story-title {
-    font-size: 58px;
+    font-size: 3.625rem;
   }
   .focus-head .story-prologue {
-    font-size: 16px;
+    font-size: var(--text-body);
   }
   .focus-kicker {
-    font-size: 12px;
+    font-size: 0.75rem;
   }
   .focus-inflow {
     display: none;
@@ -953,11 +953,11 @@
   .focus-step .story-words {
     max-width: none;
     padding: 0;
-    font-size: 15px;
+    font-size: var(--text-body);
     line-height: 1.6;
   }
   .focus-step-tag {
-    font-size: 12px;
+    font-size: 0.75rem;
   }
   /* A frame with no paragraph after it gets a little scrolling of its own; the last one, enough to be seen before the page ends. */
   .focus-step-anchor {
@@ -971,7 +971,7 @@
     margin-bottom: 40px;
   }
   .focus-thumbs-label {
-    font-size: 12px;
+    font-size: 0.75rem;
   }
   .focus-thumbs-row {
     gap: 10px;

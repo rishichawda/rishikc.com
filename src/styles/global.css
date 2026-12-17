@@ -57,13 +57,15 @@
   --text-h2: clamp(1.5rem, 2.5vw, 2.25rem);
   --text-h3: clamp(1.25rem, 2vw, 1.75rem);
   --text-h4: clamp(1.125rem, 1.5vw, 1.375rem);
-  --text-body-lg: 1.125rem;
-  --text-body: 1rem;
+  --text-lead: clamp(1.1875rem, 1.0625rem + 0.5vw, 1.3125rem);
+  --text-prose-h2: clamp(1.5rem, 2.2vw, 2rem);
+  --text-prose-h3: clamp(1.25rem, 1.6vw, 1.4375rem);
+  --text-body: 1.0625rem;
   --text-body-sm: 0.875rem;
   --text-ui-label: 0.875rem;
   --text-ui-small: 0.75rem;
   --text-caption: 0.75rem;
-  --text-overline: 0.6875rem;
+  --text-overline: 0.75rem;
 
   /* ─── Spacing (4px base grid) ─── */
   --space-1: 4px;
@@ -239,6 +241,7 @@
     background-color: var(--color-bg);
     font-family: var(--font-body);
     -webkit-font-smoothing: antialiased;
+    font-size: var(--text-body);
     -moz-osx-font-smoothing: grayscale;
   }
 
@@ -396,6 +399,7 @@ main {
   padding: 6px 14px;
   border-bottom: 1px solid color-mix(in srgb, var(--rn-accent) 35%, var(--color-border-strong));
   background: color-mix(in srgb, var(--rn-accent) 16%, transparent);
+  font-size: inherit; /* the plugin stylesheet fixes 1rem; the callout follows the prose size */
   color: var(--color-text);
 }
 .prose-content blockquote[class*="remark-note"] .remark-note-content {
@@ -413,7 +417,7 @@ main {
 .remark-note-title,
 .prose-content blockquote[class*="remark-note"] .remark-note-title {
   font-family: var(--font-mono);
-  font-size: 12px;
+  font-size: 0.75rem;
   font-weight: 500;
   letter-spacing: 0.08em;
   text-transform: uppercase;
@@ -468,7 +472,7 @@ main {
 .celebration-text {
   margin: 0;
   font-family: var(--font-display);
-  font-size: 17px;
+  font-size: var(--text-body);
   font-weight: 800;
   line-height: 1.15;
   letter-spacing: -0.01em;
@@ -676,7 +680,7 @@ main {
   fill: #101412;
   font-family: var(--font-display);
   font-weight: 800;
-  font-size: 14px;
+  font-size: 0.875rem;
 }
 
 .nav-mark [data-mark-digit].show {
@@ -730,7 +734,7 @@ main {
   gap: 8px;
   min-height: 48px;
   font-family: var(--font-mono);
-  font-size: 11px;
+  font-size: 0.75rem;
   letter-spacing: 0.1em;
   text-transform: uppercase;
   color: #4a4f4c;
@@ -757,7 +761,7 @@ main {
   text-align: center;
   font-family: var(--font-display);
   font-weight: 800;
-  font-size: 38px;
+  font-size: 2.375rem;
   line-height: 1.05;
   letter-spacing: -0.02em;
   color: #f3f4f3;
@@ -835,7 +839,7 @@ main {
 /* The caption is written by hand, like a line on an instant print. */
 .ee-print-lead {
   font-family: var(--font-gochi-hand);
-  font-size: 21px;
+  font-size: 1.25rem;
   font-weight: 400;
   line-height: 1.1;
   letter-spacing: 0;
@@ -861,7 +865,7 @@ main {
   padding: 6px 10px;
   text-align: center;
   font-family: var(--font-mono);
-  font-size: 11px;
+  font-size: 0.75rem;
   letter-spacing: 0.1em;
   text-transform: uppercase;
   color: #f3f4f3;
@@ -891,18 +895,18 @@ main {
 .ee-nophoto-label p {
   margin: 0 0 8px;
   font-family: var(--font-mono);
-  font-size: 13px;
+  font-size: 0.8125rem;
   line-height: 1.45;
 }
 
 .ee-nophoto-label p:nth-child(2) {
-  font-size: 12px;
+  font-size: 0.75rem;
   color: #c9cdc9;
 }
 
 .ee-nophoto-label .ee-nophoto-again {
   margin: 0;
-  font-size: 11px;
+  font-size: 0.75rem;
   color: #ff5a1f;
 }
 
@@ -1115,7 +1119,7 @@ main {
 .ee-achievement-label {
   margin: 0 0 4px;
   font-family: var(--font-mono);
-  font-size: 15px;
+  font-size: var(--text-body-sm);
   letter-spacing: 0.14em;
   text-transform: uppercase;
   color: var(--color-accent);
@@ -1163,7 +1167,7 @@ main {
   align-items: center;
   gap: 4px;
   font-family: var(--font-ui);
-  font-size: 12px;
+  font-size: 0.75rem;
   color: var(--color-text-secondary);
   background: none;
   border: none;

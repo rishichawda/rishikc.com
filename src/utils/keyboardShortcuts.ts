@@ -161,7 +161,7 @@ function injectTipStyles() {
       background: var(--color-surface);
       color: var(--color-text-secondary);
       font-family: var(--font-ui);
-      font-size: 13px;
+      font-size: 0.8125rem;
       padding: 10px 20px;
       border-radius: 8px;
       border: 1px solid var(--color-border);

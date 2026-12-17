@@ -60,7 +60,7 @@
 .card-kind {
     margin: 0 0 8px;
     font-family: var(--font-mono);
-    font-size: 11px;
+    font-size: 0.75rem;
     letter-spacing: 0.08em;
     text-transform: uppercase;
     color: var(--color-text-secondary);
@@ -78,7 +78,7 @@
 }
 .card-title {
     margin: 0;
-    font-size: 26px;
+    font-size: 1.625rem;
     font-weight: 600;
     line-height: 1.12;
     letter-spacing: -0.02em;
@@ -86,13 +86,13 @@
 }
 .sheet[data-kind="note"] .card-title,
 .sheet[data-kind="pattern"] .card-title {
-    font-size: 25px;
+    font-size: 1.5625rem;
     line-height: var(--beat);
 }
 .card-about {
     margin: 8px 0 0;
     font-family: var(--font-mono);
-    font-size: 12px;
+    font-size: 0.75rem;
     color: var(--color-text-secondary);
     overflow-wrap: anywhere;
 }
@@ -100,7 +100,7 @@
     margin: 12px 0 0;
     padding-top: 10px;
     border-top: 1px solid var(--color-border);
-    font-size: 17px;
+    font-size: var(--text-body);
     color: var(--color-text-secondary);
     line-height: 1.5;
 }
@@ -132,7 +132,7 @@
 }
 .card-stamp {
     font-family: var(--font-caveat), cursive;
-    font-size: 24px;
+    font-size: 1.5rem;
     font-weight: 400;
     line-height: 1.1;
     text-transform: none;

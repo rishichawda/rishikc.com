@@ -154,7 +154,7 @@ const pageSchemaEntities = [
     }
     .page-title {
         margin: 0;
-        font-size: clamp(56px, 9vw, 122px);
+        font-size: clamp(3.5rem, 9vw, 7.625rem);
         font-weight: 800;
         line-height: 0.95;
         letter-spacing: -0.045em;
@@ -162,7 +162,7 @@ const pageSchemaEntities = [
     .page-subtitle {
         flex: 0 1 460px;
         margin: 0;
-        font-size: 20px;
+        font-size: var(--text-lead);
         line-height: 1.5;
         color: var(--color-text-secondary);
     }
@@ -183,7 +183,7 @@ const pageSchemaEntities = [
     }
     .porting-notice-label {
         font-family: var(--font-mono);
-        font-size: 12px;
+        font-size: 0.75rem;
         letter-spacing: 0.08em;
         text-transform: uppercase;
         color: var(--color-text-secondary);
@@ -192,7 +192,7 @@ const pageSchemaEntities = [
     .porting-notice-text {
         column-width: 26rem;
         column-gap: 40px;
-        font-size: 17px;
+        font-size: var(--text-body);
         line-height: 1.55;
         color: var(--color-text-secondary);
     }
@@ -202,7 +202,7 @@ const pageSchemaEntities = [
             padding: 16px 20px;
         }
         .porting-notice-text {
-            font-size: 16px;
+            font-size: var(--text-body);
             line-height: 1.5;
         }
     }
@@ -224,7 +224,7 @@ const pageSchemaEntities = [
         background: transparent;
         color: var(--color-text);
         font-family: var(--font-mono);
-        font-size: 13px;
+        font-size: 0.8125rem;
         cursor: pointer;
         transition: background-color 0.15s ease, color 0.15s ease;
     }
@@ -246,7 +246,7 @@ const pageSchemaEntities = [
     .maturity-key-label {
         margin: 0 0 12px;
         font-family: var(--font-mono);
-        font-size: 12px;
+        font-size: 0.75rem;
         letter-spacing: 0.08em;
         text-transform: uppercase;
         color: var(--color-text-secondary);
@@ -272,12 +272,12 @@ const pageSchemaEntities = [
     .maturity-key-name {
         margin: 0;
         font-family: var(--font-caveat), cursive;
-        font-size: 28px;
+        font-size: 1.75rem;
         line-height: 1;
     }
     .maturity-key-desc {
         margin: 4px 0 0;
-        font-size: 15px;
+        font-size: var(--text-body-sm);
         line-height: 1.4;
         color: var(--color-text-secondary);
     }
@@ -286,7 +286,7 @@ const pageSchemaEntities = [
         padding: 24px;
         border: 2px dashed var(--color-border-strong);
         font-family: var(--font-mono);
-        font-size: 14px;
+        font-size: 0.875rem;
         color: var(--color-text-secondary);
     }
     .empty[hidden] {

@@ -63,13 +63,13 @@ const { doors } = Astro.props;
   }
   .door-audience {
     font-family: var(--font-mono);
-    font-size: 12px;
+    font-size: 0.75rem;
     letter-spacing: 0.08em;
     text-transform: uppercase;
     color: var(--color-text-tertiary);
   }
   .door-title {
-    font-size: 34px;
+    font-size: 2.125rem;
     font-weight: 800;
     letter-spacing: -0.03em;
     line-height: 1.05;
@@ -81,7 +81,7 @@ const { doors } = Astro.props;
     text-underline-offset: 6px;
   }
   .door-description {
-    font-size: 17px;
+    font-size: var(--text-body);
     color: var(--color-text-secondary);
   }
   @media (prefers-reduced-motion: reduce) {

@@ -141,7 +141,7 @@ const isoDate = content.date ? new Date(content.date).toISOString() : "";
 		display: block;
 		text-align: right;
 		font-family: var(--font-mono);
-		font-size: 12px;
+		font-size: 0.75rem;
 		color: var(--color-text-secondary);
 		margin-top: 10px;
 	}
@@ -172,7 +172,7 @@ const isoDate = content.date ? new Date(content.date).toISOString() : "";
 	}
 	.article-subtitle {
 		font-family: var(--font-display);
-		font-size: 22px;
+		font-size: var(--text-lead);
 		color: var(--color-text-secondary);
 		font-weight: 400;
 		max-width: 30em;
@@ -181,7 +181,7 @@ const isoDate = content.date ? new Date(content.date).toISOString() : "";
 	}
 	.article-meta {
 		font-family: var(--font-mono);
-		font-size: 12px;
+		font-size: 0.75rem;
 		letter-spacing: 0.04em;
 		text-transform: uppercase;
 		color: var(--color-text-secondary);
@@ -205,7 +205,7 @@ const isoDate = content.date ? new Date(content.date).toISOString() : "";
 	}
 	.tag-pill {
 		font-family: var(--font-mono);
-		font-size: 12px;
+		font-size: 0.75rem;
 		padding: 3px 10px;
 		border: 1px solid var(--color-border-strong);
 		border-radius: 0;
@@ -417,7 +417,7 @@ const isoDate = content.date ? new Date(content.date).toISOString() : "";
 		border-radius: 9999px;
 		padding: 8px 20px;
 		font-family: var(--font-ui);
-		font-size: 13px;
+		font-size: 0.8125rem;
 		color: var(--color-text-secondary);
 		box-shadow: 0 4px 12px rgba(0,0,0,0.1);
 		opacity: 0;
@@ -436,7 +436,7 @@ const isoDate = content.date ? new Date(content.date).toISOString() : "";
 		border: none;
 		color: var(--color-brand);
 		font-family: var(--font-ui);
-		font-size: 13px;
+		font-size: 0.8125rem;
 		font-weight: 600;
 		cursor: pointer;
 		padding: 0;
@@ -460,7 +460,7 @@ const isoDate = content.date ? new Date(content.date).toISOString() : "";
 	.marginalia-label {
 		margin: 0;
 		font-family: var(--font-mono);
-		font-size: 13px;
+		font-size: 0.8125rem;
 		text-transform: uppercase;
 		color: var(--color-text);
 	}
@@ -468,7 +468,7 @@ const isoDate = content.date ? new Date(content.date).toISOString() : "";
 	.marginalia-hint {
 		margin: 4px 0 0;
 		font-family: var(--font-mono);
-		font-size: 12px;
+		font-size: 0.75rem;
 		line-height: 1.6;
 		color: var(--color-text-secondary);
 		transition: opacity 0.4s ease, visibility 0.4s;
@@ -501,7 +501,7 @@ const isoDate = content.date ? new Date(content.date).toISOString() : "";
 		padding-left: 12px;
 		border-left: 2px solid var(--color-accent);
 		font-family: var(--font-mono);
-		font-size: 12px;
+		font-size: 0.8125rem;
 		line-height: 1.6;
 		color: var(--color-text-secondary);
 	}
@@ -572,7 +572,7 @@ const isoDate = content.date ? new Date(content.date).toISOString() : "";
 		border-width: 0;
 		white-space: normal;
 		font-family: var(--font-mono);
-		font-size: 13px;
+		font-size: 0.8125rem;
 		font-weight: 400;
 		line-height: 1.4;
 		letter-spacing: 0;
@@ -594,7 +594,7 @@ const isoDate = content.date ? new Date(content.date).toISOString() : "";
 		border-left: 2px solid var(--color-accent);
 		counter-increment: footnote;
 		font-family: var(--font-mono);
-		font-size: 12px;
+		font-size: 0.75rem;
 		line-height: 1.6;
 		color: var(--color-text-secondary);
 	}
@@ -626,7 +626,7 @@ const isoDate = content.date ? new Date(content.date).toISOString() : "";
 		content: '↑ Back to text';
 		content: '↑ Back to text' / '';
 		font-family: var(--font-mono);
-		font-size: 12px;
+		font-size: 0.75rem;
 	}
 	/* Whichever way the reader came, the mark or the note they landed on is tinted. */
 	.prose-content a[data-footnote-ref]:target,

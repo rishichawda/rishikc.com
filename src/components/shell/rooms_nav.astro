@@ -52,7 +52,7 @@ const isCurrent = (room: Room) => [room.href, ...(room.also ?? [])].some((prefix
     padding: 0;
     color: var(--color-text);
     font-family: var(--font-mono);
-    font-size: 13px;
+    font-size: 0.8125rem;
     letter-spacing: 0.04em;
     text-transform: uppercase;
     text-decoration: none;
@@ -61,7 +61,7 @@ const isCurrent = (room: Room) => [room.href, ...(room.also ?? [])].some((prefix
     transition: text-decoration-color 0.15s ease;
   }
   .rooms-stack .room-link {
-    font-size: 20px;
+    font-size: 1.25rem;
     min-height: 56px;
   }
   .room-link:hover {

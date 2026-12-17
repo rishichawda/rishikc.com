@@ -1033,13 +1033,14 @@ check('essay-toc-stays-reachable', async (page) => {
 check('essay-marginalia', async (page) => {
   await open(page, '/articles/threejs-offscreencanvas-web-worker-pagespeed/');
   // Give the page two footnotes the way markdown renders them and run its own script. The essay already has real
-  // ones now, so they go first: the check pins the placement of exactly these two.
+  // ones now, so they go first: the check pins the placement of exactly these two. They sit on the second and fourth
+  // paragraphs: a note is never placed above the column's hint, so a mark in a one-line first paragraph sits under that floor.
   const result = await page.evaluate(async () => {
     const body = document.getElementById('article-body');
     body.querySelectorAll('.marginalia, section[data-footnotes]').forEach((el) => el.remove());
     body.querySelectorAll('a[data-footnote-ref]').forEach((ref) => (ref.closest('sup') ?? ref).remove());
     const paragraphs = [...body.querySelectorAll('.prose-content > p')];
-    [0, 2].forEach((at, i) => {
+    [1, 3].forEach((at, i) => {
       const sup = document.createElement('sup');
       sup.innerHTML = `<a href="#user-content-fn-${i + 1}" data-footnote-ref id="user-content-fnref-${i + 1}">${i + 1}</a>`;
       paragraphs[at].append(sup);
@@ -2787,7 +2788,8 @@ cursorCheck('tooltip-after-navigation', async (page) => {
   await page.waitForTimeout(600);
   const link = page.locator('a[data-spatial-tooltip]').first();
   await link.scrollIntoViewIfNeeded();
-  const box = await link.boundingBox();
+  // A link that wraps has a bounding box wider than its first line: aim at the first line box.
+  const box = await link.evaluate((a) => { const r = a.getClientRects()[0]; return { x: r.x, y: r.y, width: r.width, height: r.height }; });
   await page.mouse.move(box.x - 40, box.y - 30);
   await page.mouse.move(box.x + Math.min(8, box.width / 2), box.y + box.height / 2, { steps: 6 });
   await page

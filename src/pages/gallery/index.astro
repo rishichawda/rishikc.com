@@ -248,7 +248,7 @@ const pageSchemaEntities = [
   }
   .page-title {
     margin: 0;
-    font-size: clamp(48px, 8vw, 112px);
+    font-size: clamp(3rem, 8vw, 7rem);
     font-weight: 800;
     line-height: 0.95;
     letter-spacing: -0.045em;
@@ -256,7 +256,7 @@ const pageSchemaEntities = [
   .page-subtitle {
     max-width: 58ch;
     margin: 20px 0 0;
-    font-size: 19px;
+    font-size: var(--text-lead);
     line-height: 1.5;
     color: var(--color-text-secondary);
   }
@@ -266,7 +266,7 @@ const pageSchemaEntities = [
     min-height: 44px;
     margin-top: 12px;
     font-family: var(--font-mono);
-    font-size: 13px;
+    font-size: 0.8125rem;
     color: var(--color-text);
     text-decoration: underline;
     text-underline-offset: 4px;
@@ -282,7 +282,7 @@ const pageSchemaEntities = [
     padding: 12px 16px;
     border-bottom: 2px solid var(--color-text);
     font-family: var(--font-mono);
-    font-size: 13px;
+    font-size: 0.8125rem;
   }
   .path,
   .path-meta {
@@ -312,7 +312,7 @@ const pageSchemaEntities = [
     background: transparent;
     color: var(--color-text);
     font-family: var(--font-mono);
-    font-size: 13px;
+    font-size: 0.8125rem;
     text-align: left;
     cursor: pointer;
   }
@@ -355,7 +355,7 @@ const pageSchemaEntities = [
   .open-folder {
     margin: 0 0 8px;
     font-family: var(--font-mono);
-    font-size: 13px;
+    font-size: 0.8125rem;
   }
   .open-folder a {
     display: inline-flex;
@@ -370,7 +370,7 @@ const pageSchemaEntities = [
     padding: 14px 16px;
     border-top: 2px solid var(--color-text);
     font-family: var(--font-mono);
-    font-size: 13px;
+    font-size: 0.8125rem;
     color: var(--color-text-secondary);
     overflow-wrap: anywhere;
   }
@@ -386,14 +386,14 @@ const pageSchemaEntities = [
   }
   .section-title {
     margin: 0;
-    font-size: clamp(28px, 4vw, 44px);
+    font-size: clamp(1.75rem, 4vw, 2.75rem);
     font-weight: 800;
     letter-spacing: -0.03em;
   }
   .section-note {
     margin: 0;
     font-family: var(--font-mono);
-    font-size: 12px;
+    font-size: 0.75rem;
     color: var(--color-text-tertiary);
   }
   /* Two stories across in the first row, three in every row after: each cover is shown smaller, so its file can be too.
@@ -426,7 +426,7 @@ const pageSchemaEntities = [
     padding: 24px;
     border: 2px dashed var(--color-border-strong);
     font-family: var(--font-mono);
-    font-size: 14px;
+    font-size: 0.875rem;
     color: var(--color-text-secondary);
   }
   .copyright-footer {
@@ -434,7 +434,7 @@ const pageSchemaEntities = [
     padding-top: 20px;
     border-top: 1px solid var(--color-border);
     font-family: var(--font-mono);
-    font-size: 12px;
+    font-size: 0.8125rem;
     line-height: 1.6;
     color: var(--color-text-tertiary);
   }
@@ -462,12 +462,12 @@ const pageSchemaEntities = [
     padding: 72px 0 40px;
   }
   .page-title {
-    font-size: clamp(56px, 9vw, 122px);
+    font-size: clamp(3.5rem, 9vw, 7.625rem);
   }
   .page-subtitle {
     flex: 0 1 440px;
     margin: 0;
-    font-size: 20px;
+    font-size: var(--text-lead);
   }
   .instagram-link {
     flex-basis: 100%;
@@ -486,7 +486,7 @@ const pageSchemaEntities = [
     content: "Folders";
     padding: 16px 18px 8px;
     font-family: var(--font-mono);
-    font-size: 12px;
+    font-size: 0.75rem;
     letter-spacing: 0.08em;
     text-transform: uppercase;
     color: var(--color-text-secondary);
@@ -495,7 +495,7 @@ const pageSchemaEntities = [
     min-height: 38px;
     padding: 0 18px;
     border-bottom: 0;
-    font-size: 14px;
+    font-size: 0.875rem;
   }
   .frames {
     padding: 20px;
@@ -512,7 +512,7 @@ const pageSchemaEntities = [
     padding: 16px 18px;
     background: var(--color-text);
     color: var(--color-bg);
-    font-size: 13px;
+    font-size: 0.8125rem;
   }
   /* The frames sit in a viewport two rows tall; more rows scroll, and a fade with a label says so. */
   .frames {
@@ -551,7 +551,7 @@ const pageSchemaEntities = [
     padding-bottom: 8px;
     background: linear-gradient(transparent, var(--color-bg) 85%);
     font-family: var(--font-mono);
-    font-size: 12px;
+    font-size: 0.75rem;
     letter-spacing: 0.04em;
     text-transform: uppercase;
     pointer-events: none;

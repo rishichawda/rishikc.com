@@ -52,7 +52,7 @@ function ensureStyles(): void {
         display: none;
         padding: 6px 12px;
         font-family: var(--font-mono);
-        font-size: 12px;
+        font-size: 0.75rem;
         color: var(--color-bg);
         background: var(--color-text);
         border-radius: 6px;

@@ -40,14 +40,14 @@ const { title, description, cover_image, cover_image_alt, tags } = story.data;
     </h3>
     <p class:list={[
       "text-gallery-text/80 font-light leading-relaxed",
-      wide ? "text-base line-clamp-3" : "text-sm line-clamp-2"
+      wide ? "text-[length:var(--text-body)] line-clamp-3" : "text-sm line-clamp-2"
     ]}>
       {description}
     </p>
     {tags && tags.length > 0 && (
       <div class="flex flex-wrap gap-2 mt-3">
         {tags.map((tag) => (
-          <span class="text-[0.65rem] bg-white/15 text-gallery-text/80 px-2.5 py-1 tracking-wider uppercase font-mono border border-white/30">
+          <span class="text-[0.75rem] bg-white/15 text-gallery-text/80 px-2.5 py-1 tracking-wider uppercase font-mono border border-white/30">
             {tag}
           </span>
         ))}
