@@ -192,7 +192,7 @@
       }
 
       var hasContent = caption || camera || settings || place || date;
-      if (rail) rail.style.display = hasContent ? "" : "none";
+      if (rail) rail.toggleAttribute("data-empty", !hasContent);
 
       updateCounter();
       preloadNeighbours();
