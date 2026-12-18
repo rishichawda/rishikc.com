@@ -429,6 +429,26 @@ const pageSchemaEntities = [
     .figures figure:only-child {
         max-width: 680px;
     }
+    /* Three figures: one column below 1024px. From 1024px the first two stack on the left and the third spans both rows on the right. Where :has() is missing the auto-fit grid above still applies. */
+    .figures:has(> figure:nth-child(3):last-child) {
+        grid-template-columns: minmax(0, 1fr);
+    }
+    @media (min-width: 1024px) {
+        .figures:has(> figure:nth-child(3):last-child) {
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            grid-template-rows: auto 1fr;
+            align-items: start;
+        }
+        .figures:has(> figure:nth-child(3):last-child) figure:nth-child(1) {
+            grid-area: 1 / 1;
+        }
+        .figures:has(> figure:nth-child(3):last-child) figure:nth-child(2) {
+            grid-area: 2 / 1;
+        }
+        .figures:has(> figure:nth-child(3):last-child) figure:nth-child(3) {
+            grid-area: 1 / 2 / span 2;
+        }
+    }
     .figures img {
         display: block;
         width: 100%;
