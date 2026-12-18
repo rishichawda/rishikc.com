@@ -85,20 +85,25 @@
   transition-behavior: allow-discrete;
 }
 
+/* The fade-in is a keyframe animation, not @starting-style: the build's HTML minifier (clean-css) cannot parse
+   @starting-style and drops it along with the rules that follow it. */
 .gallery-lightbox[open] {
   display: flex;
   opacity: 1;
+  animation: viewer-open 200ms ease-out;
 }
 
-@starting-style {
-  .gallery-lightbox[open] {
+@keyframes viewer-open {
+  from {
     opacity: 0;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .gallery-lightbox {
+  .gallery-lightbox,
+  .gallery-lightbox[open] {
     transition: none;
+    animation: none;
   }
 }
 
