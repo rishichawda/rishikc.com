@@ -11,8 +11,7 @@ import { hasContents } from "../../utils/patternContents.ts";
 import { authorRef, buildWebPageEntity, websiteRef } from "../../utils/jsonLd";
 import { CONTENT_LICENSE, LOCALE } from "../../utils/topics";
 import { patternCardImage } from "../../utils/cards";
-import "remark-notes-plugin/styles.css";
-import "remark-notes-plugin/looks/terminal.css";
+import "../../styles/notes.css";
 
 export async function getStaticPaths() {
     const patterns = await getCollection("patterns");

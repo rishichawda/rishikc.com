@@ -1,0 +1,7 @@
+/* Callout styles from remark-notes-plugin. The plugin puts its rules in the layer "remark-notes", and a layer's priority comes from
+   the order it is first named. The built page puts this page-level CSS ahead of Tailwind's, so without this line the plugin's layer
+   ranks below Tailwind's preflight and the callout loses its border and padding. Naming the order first fixes it. */
+@layer theme, base, remark-notes, components, utilities;
+
+@import "remark-notes-plugin/styles.css";
+@import "remark-notes-plugin/looks/terminal.css";

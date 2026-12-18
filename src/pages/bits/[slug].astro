@@ -11,8 +11,7 @@ import { CONTENT_LICENSE, LOCALE, entity } from "../../utils/topics";
 import { findMentions } from "../../utils/mentions";
 import Breadcrumbs from "../../components/common/breadcrumbs.astro";
 import LinkPost from "../../components/notebook/link_post.astro";
-import "remark-notes-plugin/styles.css";
-import "remark-notes-plugin/looks/terminal.css";
+import "../../styles/notes.css";
 
 export async function getStaticPaths() {
     let bits = await getCollection("bits");

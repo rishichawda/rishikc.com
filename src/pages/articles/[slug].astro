@@ -15,8 +15,7 @@ import { findMentions } from "../../utils/mentions";
 import { getImage } from "astro:assets";
 import { isPhotograph, previewImage } from "../../utils/shareImage";
 import { articleCardAlt, articleCardImage } from "../../utils/cards";
-import "remark-notes-plugin/styles.css";
-import "remark-notes-plugin/looks/terminal.css";
+import "../../styles/notes.css";
 
 export async function getStaticPaths() {
 	let posts = await getCollection("articles");
