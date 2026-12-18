@@ -377,6 +377,11 @@ main {
 }
 
 /* ─── Typography Utilities ─── */
+/* Tailwind's reset sets bold to `bolder`, which is 700 on 400 body text. 600 reads as emphasis, not as a heading. */
+:is(.prose-content, .chapter-main) :is(p, li, td, dd) :is(strong, b) {
+  font-weight: 600;
+}
+
 .font-display { font-family: var(--font-display); }
 .font-body { font-family: var(--font-body); }
 .font-ui { font-family: var(--font-ui); }
