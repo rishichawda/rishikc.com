@@ -280,15 +280,15 @@ check('essay-measure', async (page) => {
 
 check('essay-callouts', async (page) => {
   await open(page, '/articles/threejs-offscreencanvas-web-worker-pagespeed/');
-  const notes = page.locator('blockquote[class*="remark-note"]');
+  const notes = page.locator('aside[data-remark-note]');
   const count = await notes.count();
   assert(count > 0, 'no callouts on the essay page');
   for (let i = 0; i < count; i++) {
     const note = notes.nth(i);
     await note.scrollIntoViewIfNeeded();
-    const label = note.locator('.remark-note-title');
+    const label = note.locator('[data-remark-part="title"]');
     assert((await label.count()) === 1 && (await label.textContent()).trim() !== '', `callout ${i} has no label text`);
-    await page.waitForFunction((el) => getComputedStyle(el.querySelector('.remark-note-header')).opacity === '1', await note.elementHandle(), { timeout: 4000 }).catch(() => {});
+    await page.waitForFunction((el) => getComputedStyle(el.querySelector('[data-remark-part="header"]')).opacity === '1', await note.elementHandle(), { timeout: 4000 }).catch(() => {});
     assert(await label.isVisible(), `callout ${i} label is not visible`);
     const font = await label.evaluate((el) => getComputedStyle(el).fontFamily);
     assert(/IBM Plex Mono/.test(font), `callout ${i} label is not set in the mono face: ${font}`);
@@ -297,11 +297,11 @@ check('essay-callouts', async (page) => {
 
 check('essay-callouts-quiet', async (page) => {
   await open(page, '/articles/threejs-offscreencanvas-web-worker-pagespeed/');
-  await page.waitForFunction(() => [...document.querySelectorAll('blockquote[class*="remark-note"] .remark-note-header')].every((el) => getComputedStyle(el).opacity === '1'), undefined, { timeout: 6000 }).catch(() => {});
-  const note = page.locator('blockquote[class*="remark-note"]').first();
+  await page.waitForFunction(() => [...document.querySelectorAll('aside[data-remark-note] [data-remark-part="header"]')].every((el) => getComputedStyle(el).opacity === '1'), undefined, { timeout: 6000 }).catch(() => {});
+  const note = page.locator('aside[data-remark-note]').first();
   await note.scrollIntoViewIfNeeded();
   const read = () => note.evaluate((el) => {
-    const header = getComputedStyle(el.querySelector('.remark-note-header'));
+    const header = getComputedStyle(el.querySelector('[data-remark-part="header"]'));
     const box = getComputedStyle(el);
     return { ground: box.backgroundColor, header: header.backgroundColor, transform: box.transform, shadow: box.boxShadow };
   });
@@ -311,7 +311,7 @@ check('essay-callouts-quiet', async (page) => {
   await note.hover();
   await page.waitForTimeout(300);
   assert(JSON.stringify(await read()) === JSON.stringify(before), 'a callout changes on hover');
-  const loud = await page.locator('blockquote[class*="remark-note"] .remark-note-header').evaluateAll((els) =>
+  const loud = await page.locator('aside[data-remark-note] [data-remark-part="header"]').evaluateAll((els) =>
     els.filter((el) => { const [r, g, b, a = 1] = getComputedStyle(el).backgroundColor.match(/\d*\.?\d+/g).map(Number); return a > 0.5 && ((r > 200 && g < 140 && b < 90) || (r + g + b) / 3 < 60); }).length);
   assert(loud === 0, `${loud} callout headers are orange or solid black`);
 });

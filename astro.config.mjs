@@ -142,7 +142,8 @@ export default defineConfig({
       remarkPlugins: [
         remarkToc,
         remarkReadingTime,
-        remarkNotes
+        // The page templates import the plugin's stylesheets, so the per-document copy it injects by default is left off.
+        [remarkNotes, { variant: 'terminal', injectStyles: false }]
       ],
       remarkRehype: { footnoteLabel: 'Footnotes' },
       // Spread the preset's plugins: the rehype plugin list rejects preset objects.

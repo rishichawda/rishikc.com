@@ -360,68 +360,20 @@ main {
   flex: 1 0 auto;
 }
 
-.remark-note-content {
-  font-family: var(--font-body);
+/* Callouts (remark-notes-plugin, terminal look): the plugin's stylesheets carry the type colors and the dark-mode switch.
+   The site sets the spacing, the mono face and the reading color. Unlayered rules here win over the plugin's layers. */
+:is(.prose-content, .chapter-main) aside[data-remark-note] {
+  margin-block: var(--space-6);
+}
+:is(.prose-content, .chapter-main) aside[data-remark-note] :is([data-remark-part="title"], [data-remark-part="content"]) {
+  font-family: var(--font-mono);
+}
+:is(.prose-content, .chapter-main) aside[data-remark-note] [data-remark-part="content"] {
   color: var(--color-text-secondary);
 }
-
-/* Callouts (remark-notes-plugin): a box tinted in the shade of its type, with a quiet mono label strip. The plugin
-   hard-codes its colors and a hover shift, so each type's shade is set here for both themes and the hover is undone. */
-.prose-content blockquote[class*="remark-note"] {
-  --rn-accent: #6b7280;
-}
-.prose-content blockquote[class*="remark-note-note"] { --rn-accent: #318ce7; }
-.prose-content blockquote[class*="remark-note-tip"] { --rn-accent: #4d9a00; }
-.prose-content blockquote[class*="remark-note-important"] { --rn-accent: #d98a00; }
-.prose-content blockquote[class*="remark-note-quote"] { --rn-accent: #7d849f; }
-.prose-content blockquote[class*="remark-note-bonus"] { --rn-accent: #8855cc; }
-[data-theme="dark"] .prose-content blockquote[class*="remark-note-note"] { --rn-accent: #60a5fa; }
-[data-theme="dark"] .prose-content blockquote[class*="remark-note-tip"] { --rn-accent: #86e62b; }
-[data-theme="dark"] .prose-content blockquote[class*="remark-note-important"] { --rn-accent: #fbbf24; }
-[data-theme="dark"] .prose-content blockquote[class*="remark-note-quote"] { --rn-accent: #a5b4c9; }
-[data-theme="dark"] .prose-content blockquote[class*="remark-note-bonus"] { --rn-accent: #a78bfa; }
-.prose-content blockquote[class*="remark-note"],
-.prose-content blockquote[class*="remark-note"]:hover {
-  margin: var(--space-6) 0;
-  padding: 0;
-  border: 1px solid color-mix(in srgb, var(--rn-accent) 45%, var(--color-border-strong));
-  border-radius: 0;
-  background: color-mix(in srgb, var(--rn-accent) 9%, transparent);
-  box-shadow: none;
-  transform: none;
-  font-style: normal;
-  overflow: hidden;
-}
-.prose-content blockquote[class*="remark-note"] .remark-note-header {
-  display: flex;
-  align-items: center;
-  margin: 0;
-  padding: 6px 14px;
-  border-bottom: 1px solid color-mix(in srgb, var(--rn-accent) 35%, var(--color-border-strong));
-  background: color-mix(in srgb, var(--rn-accent) 16%, transparent);
-  font-size: inherit; /* the plugin stylesheet fixes 1rem; the callout follows the prose size */
-  color: var(--color-text);
-}
-.prose-content blockquote[class*="remark-note"] .remark-note-content {
-  padding: 14px 16px 16px;
-}
-.prose-content blockquote[class*="remark-note"] .remark-note-content > :first-child {
-  margin-top: 0;
-}
-.prose-content blockquote[class*="remark-note"] .remark-note-content > :last-child {
-  margin-bottom: 0;
-}
-.prose-content blockquote[class*="remark-note"] .remark-note-icon {
-  display: none;
-}
-.remark-note-title,
-.prose-content blockquote[class*="remark-note"] .remark-note-title {
-  font-family: var(--font-mono);
-  font-size: 0.75rem;
-  font-weight: 500;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: inherit;
+/* The plugin zeroes the last child's bottom margin inside its layer, but the unlayered prose `p` margin beats it. */
+:is(.prose-content, .chapter-main) aside[data-remark-note] [data-remark-part="content"] > :last-child {
+  margin-block-end: 0;
 }
 
 /* ─── Typography Utilities ─── */
