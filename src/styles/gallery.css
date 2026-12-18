@@ -327,7 +327,9 @@
      whatever its caption holds; a long caption scrolls inside the rail. */
   .viewer-stage {
     flex: 3 1 0;
-    min-height: 0;
+    /* A floor below the stage's share on every phone, so the photograph never collapses if a browser leaves the
+       flex height unresolved. */
+    min-height: 30vh;
     padding: 12px;
   }
   .gallery-lightbox img {
