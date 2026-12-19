@@ -73,7 +73,7 @@
     "remark-toc": "^9.0.0",
     "satori": "0.65.0",
     "tailwindcss": "^4.3.5",
-    "typescript": "^6.0.3",
+    "typescript": "^7.0.2",
     "vite": "^8.4.2"
   },
   "resolutions": {
