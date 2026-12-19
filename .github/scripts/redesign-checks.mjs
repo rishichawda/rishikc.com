@@ -1410,12 +1410,26 @@ check('library-empty', async (page) => {
     return;
   }
   assert((await page.locator('[data-library-empty]').count()) === 0, 'an empty-state message shows beside books');
-  const shown = await page.locator('[data-books] .book').count();
-  assert(shown === books.length, `${shown} books show, books.json has ${books.length}`);
-  // The status chips filter in place.
-  await page.locator('[data-status-filter] button[data-status="read"]').click();
-  const read = await page.locator('[data-books] .book:not([hidden])').count();
-  assert(read === books.filter((book) => book.status === 'read').length, `${read} books show under Read, expected ${books.filter((book) => book.status === 'read').length}`);
+  assert((await page.locator('[data-library-count]').textContent()).trim() === `${books.length} ${books.length === 1 ? 'book' : 'books'}`, 'the book count does not match books.json');
+  const reading = await page.locator('[data-reading-book]').count();
+  const spines = await page.locator('[data-spine]').count();
+  assert(reading === books.filter((book) => book.status === 'reading').length, `${reading} reading books show, books.json has ${books.filter((book) => book.status === 'reading').length}`);
+  assert(spines === books.filter((book) => book.status === 'read').length, `${spines} spines show, books.json has ${books.filter((book) => book.status === 'read').length} read books`);
+  assert((await page.locator('dialog.book-dialog').count()) === books.length, 'there is not one dialog per book');
+  // Spine widths spread between the narrowest and widest, and no spine is under the minimum.
+  const widths = await page.locator('[data-spine]').evaluateAll((nodes) => nodes.map((node) => node.getBoundingClientRect().width));
+  assert(Math.min(...widths) >= 30 && Math.max(...widths) <= 72.5, `spine widths run ${Math.min(...widths)} to ${Math.max(...widths)}, expected 30 to 72`);
+  // A click opens the book's own dialog with its take; Escape closes it.
+  const first = page.locator('[data-spine]').first();
+  const id = await first.getAttribute('data-book-open');
+  await first.click();
+  assert(await page.locator(`#${id}`).evaluate((node) => node.open), 'clicking a spine did not open its dialog');
+  await page.keyboard.press('Escape');
+  assert(!(await page.locator(`#${id}`).evaluate((node) => node.open)), 'Escape did not close the dialog');
+  // A phone-width page must not scroll sideways.
+  await page.setViewportSize({ width: 390, height: 844 });
+  const scrollWidth = await page.evaluate(() => document.documentElement.scrollWidth);
+  assert(scrollWidth <= 390, `the library scrolls sideways at 390px (${scrollWidth}px)`);
 });
 
 check('library-quotes', async (page) => {
@@ -2232,6 +2246,21 @@ check('shortcuts-dialog-backdrop-fallback', async (page) => {
   assert(await page.locator('#shortcuts-modal').evaluate((el) => el.open), 'the fallback closed the dialog on a click inside it');
   await page.mouse.click(5, 5);
   await page.waitForFunction(() => !document.getElementById('shortcuts-modal').open);
+});
+
+check('library-dialog-backdrop-fallback', async (page) => {
+  // Without native closedby the page's own click-outside script must close the book dialog, and a click inside must not.
+  await page.addInitScript(() => { delete HTMLDialogElement.prototype.closedBy; });
+  await open(page, '/library/');
+  await page.evaluate(() => document.querySelectorAll('dialog.book-dialog').forEach((dialog) => dialog.removeAttribute('closedby')));
+  const spine = page.locator('[data-spine]').first();
+  const id = await spine.getAttribute('data-book-open');
+  await spine.click();
+  const box = await page.locator(`#${id}`).boundingBox();
+  await page.mouse.click(box.x + box.width / 2, box.y + 20);
+  assert(await page.locator(`#${id}`).evaluate((el) => el.open), 'the fallback closed the book dialog on a click inside it');
+  await page.mouse.click(5, 5);
+  await page.waitForFunction((dialogId) => !document.getElementById(dialogId).open, id);
 });
 
 check('shortcuts-dialog-page-scroll', async (page) => {

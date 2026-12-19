@@ -238,6 +238,9 @@ const library = defineCollection({
             title: z.string(),
             author: z.string(),
             status: z.enum(['reading', 'read']),
+            // The genre id (an entry of libraryGenres) and the page count, both as the book's Google Books page gives them.
+            genre: z.string(),
+            pages: z.number().int().positive(),
             take: z.string().optional(),
             cover: image().optional(),
             // Where to read about the book: a Google Books page.
@@ -258,6 +261,12 @@ const credentials = defineCollection({
 const statTiles = defineCollection({
     loader: file("content/projects/stat-tiles.json", { parser: (text) => JSON.parse(text) }),
     schema: z.object({ order: z.number(), label: z.string() }),
+})
+
+// The genres the shelves are grouped by; a book names one by id.
+const libraryGenres = defineCollection({
+    loader: file("content/library/genres.json", { parser: (text) => JSON.parse(text) }),
+    schema: z.object({ label: z.string() }),
 })
 
 const libraryStatuses = defineCollection({
@@ -467,4 +476,4 @@ const series = defineCollection({
     }),
 });
 
-export const collections = { articles, leadCluster, stopWords, bits, patterns, patternDomains, quotes, logo, gallery, photo_stories, rooms, cursorCopy, storyCopy, footerLines, footerLinks, library, libraryStatuses, changelog, colophonFacts, credentials, statTiles, contactIntents, searchTypes, pageCopy, threads, notFound, darkroomNotice, consent, privacy, shortcuts, eggMemes, notebookKinds, maturityKinds, homeActions, doors, profile, services, projects, projectPages, highlights, series, wikidata, structuredData, shareCards, llms };
+export const collections = { articles, leadCluster, stopWords, bits, patterns, patternDomains, quotes, logo, gallery, photo_stories, rooms, cursorCopy, storyCopy, footerLines, footerLinks, library, libraryStatuses, libraryGenres, changelog, colophonFacts, credentials, statTiles, contactIntents, searchTypes, pageCopy, threads, notFound, darkroomNotice, consent, privacy, shortcuts, eggMemes, notebookKinds, maturityKinds, homeActions, doors, profile, services, projects, projectPages, highlights, series, wikidata, structuredData, shareCards, llms };
