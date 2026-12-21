@@ -1,5 +1,6 @@
 import { getCollection } from "astro:content";
 import { plainText } from "./plainText.ts";
+import { takeSummary } from "./libraryTake.ts";
 import type { SearchItem } from "./searchEngine";
 
 const searchable = (...parts: (string | undefined)[]) => parts.filter(Boolean).join(" ").toLowerCase();
@@ -77,7 +78,7 @@ export async function getSearchEntries(): Promise<Entry[]> {
                 id: `book:${book.data.title}`,
                 type: "book",
                 title: book.data.title,
-                description: [book.data.author, book.data.take].filter(Boolean).join(". "),
+                description: [book.data.author, takeSummary(book.data.take)].filter(Boolean).join(". "),
                 href: "/library/",
                 tags: [],
             },

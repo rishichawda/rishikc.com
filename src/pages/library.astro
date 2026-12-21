@@ -5,6 +5,7 @@ import BaseLayout from "../layouts/base_layout.astro";
 import { AUTHOR_NAME, buildWebPageEntity } from "../utils/jsonLd";
 import { groupShelf, spineHeight, spineTitle, spineWidths } from "../utils/librarySpines";
 import { spineInk } from "../utils/spineInk";
+import { takeParagraphs, takeSummary } from "../utils/libraryTake";
 import type { ImportedImage } from "../utils/photograph";
 
 const page_info = {
@@ -63,7 +64,7 @@ const pageSchemaEntities = [
                     numberOfPages: book.data.pages,
                     ...(book.data.link ? { url: book.data.link } : {}),
                     ...(coverUrls[index] ? { image: coverUrls[index] } : {}),
-                    ...(book.data.take ? { description: book.data.take } : {}),
+                    ...(book.data.take ? { description: takeSummary(book.data.take) } : {}),
                 },
             })),
         },
@@ -164,7 +165,7 @@ const spineStyle = (id: string) => {
                     <p class="eyebrow">{book.data.status === "reading" ? readingLabel : genreLabels[book.data.genre]}</p>
                     <h2 id={`${dialogId(book.id)}-title`}>{book.data.title}</h2>
                     <p class="byline">{book.data.author} · {book.data.pages} pages</p>
-                    {book.data.take && <p class="take">{book.data.take}</p>}
+                    {takeParagraphs(book.data.take).map((paragraph) => <p class="take">{paragraph}</p>)}
                     <div class="dialog-actions">
                         {book.data.link && (
                             <a class="book-link" href={book.data.link} target="_blank" rel="noopener noreferrer">
@@ -474,6 +475,9 @@ const spineStyle = (id: string) => {
         margin: 14px 0 0;
         font-size: var(--text-body);
         line-height: 1.5;
+    }
+    .take + .take {
+        margin-top: 10px;
     }
     .dialog-actions {
         display: flex;

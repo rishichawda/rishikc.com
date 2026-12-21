@@ -23,7 +23,7 @@
     "test:facts": "node --test .github/scripts/photo-facts.test.mjs",
     "test:projects": "node --test .github/scripts/project-bench.test.mjs .github/scripts/project-ld.test.mjs",
     "test:dates": "node --test .github/scripts/page-dates.test.mjs",
-    "test:library": "node --test .github/scripts/library-spines.test.mjs .github/scripts/spine-ink.test.mjs",
+    "test:library": "node --test .github/scripts/library-spines.test.mjs .github/scripts/library-take.test.mjs .github/scripts/spine-ink.test.mjs",
     "test:ranking": "node --test .github/scripts/plain-text.test.mjs .github/scripts/related.test.mjs .github/scripts/search-engine.test.mjs"
   },
   "dependencies": {
