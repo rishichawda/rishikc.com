@@ -6916,16 +6916,16 @@ __metadata:
   languageName: node
   linkType: hard
 
-"remark-notes-plugin@npm:^3.0.0":
-  version: 3.0.0
-  resolution: "remark-notes-plugin@npm:3.0.0"
+"remark-notes-plugin@npm:^3.2.0":
+  version: 3.2.0
+  resolution: "remark-notes-plugin@npm:3.2.0"
   dependencies:
     "@types/hast": "npm:^3.0.4"
     "@types/unist": "npm:^3.0.3"
     hast-util-sanitize: "npm:^5.0.2"
     unified: "npm:^11.0.4"
     unist-util-visit: "npm:^5.0.0"
-  checksum: 10c0/2ff5ab93e08e03f82bb455dfc5a135c39da43128b25992fc44f6f36eaa0d36503802070f51b09acdb9c800820220561391109f7498b9337ae12e3bca5df702f7
+  checksum: 10c0/cd724df3ee70a3960d3e07d0fe4b2057174e7e345cc472ebbd006893ada6126fa09bf3fad9d4e805fb67dc5027c74f579e0e3e2c3ecf143f6c03591a2d96b09b
   languageName: node
   linkType: hard
 
@@ -7107,7 +7107,7 @@ __metadata:
     rehype-highlight: "npm:^7.0.2"
     rehype-preset-minify: "npm:^7.0.1"
     rehype-slug: "npm:^6.0.0"
-    remark-notes-plugin: "npm:^3.0.0"
+    remark-notes-plugin: "npm:^3.2.0"
     remark-smartypants: "npm:^3.1.0"
     remark-toc: "npm:^9.0.0"
     satori: "npm:0.65.0"

@@ -364,6 +364,8 @@ main {
    The site sets the spacing, the mono face and the reading color. Unlayered rules here win over the plugin's layers. */
 :is(.prose-content, .chapter-main) aside[data-remark-note] {
   margin-block: var(--space-6);
+  /* terminal renders note text at 0.875 of this, so body text is 13.5px. */
+  --rn-font-size: calc(13.5rem / 14);
 }
 :is(.prose-content, .chapter-main) aside[data-remark-note] :is([data-remark-part="title"], [data-remark-part="content"]) {
   font-family: var(--font-mono);
