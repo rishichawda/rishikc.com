@@ -77,7 +77,7 @@
     "vite": "^8.4.2"
   },
   "resolutions": {
-    "@tailwindcss/typography/postcss-selector-parser": "^6.1.5",
+    "@tailwindcss/typography/postcss-selector-parser": "^6.1.6",
     "satori/fflate": "^0.7.5",
     "css-what": "^8.1.0"
   },
