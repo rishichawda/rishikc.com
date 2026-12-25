@@ -74,7 +74,7 @@
     "satori": "0.65.0",
     "tailwindcss": "^4.3.5",
     "typescript": "^6.0.3",
-    "vite": "^8.4.2"
+    "vite": "^8.4.3"
   },
   "resolutions": {
     "@tailwindcss/typography/postcss-selector-parser": "^6.1.5",
