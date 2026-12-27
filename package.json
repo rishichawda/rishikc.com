@@ -61,7 +61,7 @@
     "hastscript": "^9.0.3",
     "lighthouse": "13.8.0",
     "mdast-util-to-string": "^4.0.0",
-    "playwright-core": "1.66.0",
+    "playwright-core": "1.66.1",
     "postcss": "^8.5.35",
     "reading-time": "^1.5.0",
     "rehype-autolink-headings": "^7.1.0",
