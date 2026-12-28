@@ -6976,7 +6976,7 @@ __metadata:
     remark-notes-plugin: "npm:^3.2.0"
     remark-smartypants: "npm:^3.1.0"
     remark-toc: "npm:^9.0.0"
-    satori: "npm:0.65.0"
+    satori: "npm:0.67.1"
     sharp: "npm:^0.35.6"
     stemmer: "npm:2.0.1"
     tailwindcss: "npm:^4.3.5"
@@ -7124,9 +7124,9 @@ __metadata:
   languageName: node
   linkType: hard
 
-"satori@npm:0.65.0":
-  version: 0.65.0
-  resolution: "satori@npm:0.65.0"
+"satori@npm:0.67.1":
+  version: 0.67.1
+  resolution: "satori@npm:0.67.1"
   dependencies:
     "@shuding/opentype.js": "npm:1.4.0-beta.0"
     css-background-parser: "npm:^0.1.0"
@@ -7138,7 +7138,7 @@ __metadata:
     linebreak: "npm:^1.1.0"
     parse-css-color: "npm:^0.2.1"
     postcss-value-parser: "npm:^4.2.0"
-  checksum: 10c0/6d3d16012907fbd48ef11edf8d06b233102a0eef04736a57e6a6c32270064e248bd253f179b312e388af5bb64013a4a5c485fc16613d27bc0a27b086e9760d1f
+  checksum: 10c0/b9af68ee9f64c30ba7211f90ce92cde852639a440e506bec5dac0251b2b4e55e4169fed5ac145de97cf267b489454312ac09f1714c04289efe052280aed12513
   languageName: node
   linkType: hard
 
