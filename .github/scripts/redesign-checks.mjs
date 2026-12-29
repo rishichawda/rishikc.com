@@ -3048,6 +3048,46 @@ cursorCheck('cursor-inspector-leaves', async (page) => {
   assert((await page.locator('[data-inspector-readout]').count()) === 0, 'the Colophon readout is still on the home page');
 });
 
+// A callout looks the same on every template that renders one. The same sample goes into an essay, a bit and a pattern, so
+// a rule that reaches the inside of a callout on one template only shows up as a difference.
+check('callouts-uniform', async (page) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await open(page, ESSAY);
+  const note = await page.locator('aside[data-remark-note]').first().evaluate((el) => {
+    el.querySelector('[data-remark-part="content"]').innerHTML =
+      '<p>Text with <a href="#sample">a link</a>, <code>code</code> and <strong>bold</strong>.</p><ul><li>One</li><li>Two</li></ul><p>More text.</p><div class="expressive-code" style="font-size: 16px">Code</div><ol><li>First</li><li>Second</li></ol>';
+    return el.outerHTML;
+  });
+  const templates = { essay: ESSAY, bit: await firstQuoteBitPath(), pattern: await firstPatternPath() };
+  const seen = {};
+  for (const [name, path] of Object.entries(templates)) {
+    if (!path) continue;
+    await open(page, path);
+    seen[name] = await page.evaluate((html) => {
+      const PROPS = ['color', 'background-color', 'font-family', 'font-size', 'font-weight', 'font-style', 'line-height', 'letter-spacing', 'list-style-type', 'text-decoration-line', 'text-decoration-thickness', 'text-underline-offset', 'transition-property',
+        ...['top', 'right', 'bottom', 'left'].flatMap((side) => [`margin-${side}`, `padding-${side}`, `border-${side}-width`, `border-${side}-style`])];
+      const container = document.querySelector('.chapter-main, .prose-content');
+      container.innerHTML = html;
+      const aside = container.querySelector('aside');
+      const styles = {};
+      [aside, ...aside.querySelectorAll('*:not(svg, svg *)')].forEach((el, i) => {
+        const label = `${i} ${el.dataset.remarkPart ?? el.className.split(' ')[0] ?? ''} ${el.tagName.toLowerCase()}`;
+        const read = (pseudo, props) => { const style = getComputedStyle(el, pseudo); for (const prop of props) styles[`${label}${pseudo ?? ''} ${prop}`] = style.getPropertyValue(prop); };
+        read(undefined, PROPS);
+        if (el.tagName === 'LI') read('::marker', ['color']);
+      });
+      const blocks = [...aside.querySelector('[data-remark-part="content"]').children].map((el) => el.getBoundingClientRect());
+      return { styles, gaps: blocks.slice(1).map((box, i) => Math.round(box.top - blocks[i].bottom)) };
+    }, note);
+  }
+  assert(Object.keys(seen).length >= 3, `only ${Object.keys(seen).join(', ')} could be compared`);
+  for (const [name, { styles, gaps }] of Object.entries(seen)) {
+    const different = Object.keys(styles).filter((key) => styles[key] !== seen.essay.styles[key]).map((key) => `${key} is ${styles[key]}, ${seen.essay.styles[key]} on an essay`);
+    assert(different.length === 0, `${different.length} callout styles on a ${name} differ from an essay: ${different.slice(0, 5).join('; ')}`);
+    assert(gaps.every((gap) => gap === 18), `the gaps between blocks in a callout on a ${name} are ${gaps.join(', ')}px, expected 18 each`);
+  }
+});
+
 const onlyIndex = process.argv.indexOf('--only');
 const only = onlyIndex === -1 ? undefined : process.argv[onlyIndex + 1];
 if (onlyIndex !== -1 && !only) {

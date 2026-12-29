@@ -361,9 +361,11 @@ main {
 }
 
 /* Callouts (remark-notes-plugin, terminal look): the plugin's stylesheets carry the type colors and the dark-mode switch.
-   The site sets the spacing, the mono face and the reading color. Unlayered rules here win over the plugin's layers. */
+   The site sets the spacing, the mono face, the reading color, and the lists and links in the text. All of it lives here, not
+   with a page's prose styles, so a callout looks the same on every page. Unlayered rules here win over the plugin's layers. */
 :is(.prose-content, .chapter-main) aside[data-remark-note] {
   margin-block: var(--space-6);
+  line-height: 1.6;
   /* terminal renders note text at 0.875 of this, so body text is 13.5px. */
   --rn-font-size: calc(13.5rem / 14);
 }
@@ -373,9 +375,41 @@ main {
 :is(.prose-content, .chapter-main) aside[data-remark-note] [data-remark-part="content"] {
   color: var(--color-text-secondary);
 }
-/* The plugin zeroes the last child's bottom margin inside its layer, but the unlayered prose `p` margin beats it. */
-:is(.prose-content, .chapter-main) aside[data-remark-note] [data-remark-part="content"] > :last-child {
-  margin-block-end: 0;
+/* One gap between blocks, none above the first or below the last. In rem, because a code block has its own font size. */
+:is(.prose-content, .chapter-main) aside[data-remark-note] [data-remark-part="content"] > * {
+  margin-block: 0;
+}
+:is(.prose-content, .chapter-main) aside[data-remark-note] [data-remark-part="content"] > * + * {
+  margin-block-start: 1.125rem;
+}
+:is(.prose-content, .chapter-main) aside[data-remark-note] [data-remark-part="content"] :is(ul, ol) {
+  padding-inline-start: var(--space-6);
+}
+:is(.prose-content, .chapter-main) aside[data-remark-note] [data-remark-part="content"] ul {
+  list-style: disc;
+}
+:is(.prose-content, .chapter-main) aside[data-remark-note] [data-remark-part="content"] ol {
+  list-style: decimal;
+}
+:is(.prose-content, .chapter-main) aside[data-remark-note] [data-remark-part="content"] li {
+  margin-block: 0;
+}
+:is(.prose-content, .chapter-main) aside[data-remark-note] [data-remark-part="content"] li + li {
+  margin-block-start: var(--space-2);
+}
+:is(.prose-content, .chapter-main) aside[data-remark-note] [data-remark-part="content"] li::marker {
+  color: var(--color-text-tertiary);
+}
+/* :where() keeps these as weak as the prose link rule, so an essay's footnote markers keep their own style. */
+:is(.prose-content, .chapter-main) :where(aside[data-remark-note] [data-remark-part="content"]) a {
+  color: var(--color-brand-dark);
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+  transition: color 200ms, text-decoration-thickness 200ms;
+}
+:is(.prose-content, .chapter-main) :where(aside[data-remark-note] [data-remark-part="content"]) a:hover {
+  text-decoration-thickness: 2px;
 }
 
 /* ─── Typography Utilities ─── */
